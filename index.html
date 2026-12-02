@@ -226,7 +226,7 @@
     <div class="sx-group">
       <div class="sx-row"><h3>Dis « Louis… »</h3><p>Quand il dort, il écoute son prénom. Tu peux enchaîner directement : « Louis, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
       <div class="sx-row"><h3>Appui long, n’importe où</h3><p>Garde le doigt sur l’écran une demi-seconde : il t’écoute tout de suite. C’est le moyen le plus fiable.</p></div>
-      <div class="sx-row"><h3>Gratuit, même sans Internet d’IA</h3><p>L’heure, la date, la météo (aujourd’hui), « mets un minuteur de 5 minutes », « allume la lampe du salon », « qu’est-ce qui est allumé ? », la température de la maison.</p></div>
+      <div class="sx-row"><h3>Gratuit, même sans Internet d’IA</h3><p>L’heure, la date, la météo (aujourd’hui heure par heure et demain), « mets un minuteur de 5 minutes », « allume la lampe du salon », « qu’est-ce qui est allumé ? », la température de la maison.</p></div>
       <div class="sx-row"><h3>L’actualité</h3><p>Demande un résultat, une info récente, un prix : il cherche sur Internet avec ta clé gratuite.</p></div>
       <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Comportement), ou touche deux fois l’écran.</p></div>
     </div>
@@ -245,8 +245,8 @@
     </div>
     <div class="sx-gh">Ce qu’il fait tout seul</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, ses yeux suivent ton visage. Il dit coucou quand tu reviens.</p></div>
-      <div class="sx-row"><h3>Il s’endort</h3><p>Après quelques minutes sans personne (plus vite la nuit). L’heure s’affiche en pixels.</p></div>
+      <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, ses yeux suivent ton visage. Pars au moins 20 secondes hors de son champ de vision : à ton retour, il dit coucou (pas pendant une conversation, ni si tu l’as endormi d’un double appui).</p></div>
+      <div class="sx-row"><h3>Il s’endort</h3><p>Après 4 minutes sans personne (1 min 30 la nuit). L’heure s’affiche en grands pixels, avec la météo de ta ville si tu l’as indiquée.</p></div>
     </div>
     <div class="sx-gh">Ce que disent ses yeux</div>
     <div class="sx-group">
@@ -288,7 +288,7 @@
     <div class="sx-group sx-swatches" id="themeList"></div>
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Bouche</span><input type="checkbox" class="sw" id="cfgMouth"></label>
-      <label class="sx-row"><span class="sx-lbl">Horloge quand il dort</span><input type="checkbox" class="sw" id="cfgClock"></label>
+      <label class="sx-row"><span class="sx-lbl">Heure et météo quand il dort<br><span class="hint">la météo utilise ta ville (Moi et souvenirs)</span></span><input type="checkbox" class="sw" id="cfgClock"></label>
       <label class="sx-row"><span class="sx-lbl">Inverser le regard</span><input type="checkbox" class="sw" id="cfgMirror"></label>
     </div>
   </div></section>
@@ -297,7 +297,6 @@
   <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
-      <label class="sx-row"><span class="sx-lbl">Ne pas écouter pendant qu’il parle</span><input type="checkbox" class="sw" id="cfgHalf"></label>
       <label class="sx-row"><span class="sx-lbl">Afficher le texte (sous-titres)</span><input type="checkbox" class="sw" id="cfgSubs"></label>
     </div>
     <div class="sx-gh">Il raccroche après <span id="idleOut"></span> de silence</div>
@@ -305,6 +304,7 @@
     <div class="sx-gh">Mode direct (Gemini Live)</div>
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Conversation en direct</span><input type="checkbox" class="sw" id="cfgDirect"></label>
+      <label class="sx-row"><span class="sx-lbl">Ne pas écouter pendant qu’il parle<br><span class="hint">en mode économique, c’est toujours le cas</span></span><input type="checkbox" class="sw" id="cfgHalf"></label>
       <label class="sx-row"><span class="sx-lbl">Timbre</span><select id="cfgVoice"></select></label>
       <label class="sx-row"><span class="sx-lbl">Modèle</span><select id="cfgModel">
         <option value="gemini-3.1-flash-live-preview">3.1 Flash Live</option>
@@ -573,7 +573,23 @@ function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
   ctx.restore();
 }
 
-const LED_FONT = { '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', ':': '0101', ' ': '00000' };
+const LED_ICONS = {
+  soleil: ['1000001', '0011100', '0111110', '0111110', '0111110', '0011100', '1000001'],
+  nuit_claire: ['0011100', '0110000', '1100000', '1100000', '1100000', '0110000', '0011100'],
+  nuageux: ['0000101', '0000010', '0011101', '0111100', '1111110', '1111111', '0111110'],
+  couvert: ['0000000', '0011000', '0111100', '1111110', '1111111', '0111110', '0000000'],
+  pluie: ['0011000', '0111100', '1111110', '1111111', '0000000', '0101010', '1010100'],
+  neige: ['0011000', '0111100', '1111110', '1111111', '0000000', '1010101', '0101010'],
+  orage: ['0011000', '0111100', '1111110', '1111111', '0001100', '0011000', '0010000'],
+  brouillard: ['0000000', '1111110', '0000000', '0111111', '0000000', '1111110', '0000000']
+};
+function drawLedIcon(name, cx, cy, s, color) {
+  const g = LED_ICONS[name] || LED_ICONS.couvert, p = new Path2D(), r = s * 0.38;
+  g.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') { const x = cx + (i - 3) * s, y = cy + (j - 3) * s; p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2); } }));
+  ctx.save(); ctx.fillStyle = color; ctx.fill(p); ctx.restore();
+}
+const ledTextCols = (str) => [...str].reduce((a, ch) => a + ((LED_FONT[ch] || LED_FONT[' ']).length === 15 ? 3 : 1) + 1, -1);
+const LED_FONT = { '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', ':': '0101', ' ': '00000', '-': '000000111000000', '°': '111101111000000' };
 function drawLedText(str, cx, cy, s, color) {
   const glyphs = [...str].map(ch => LED_FONT[ch] || LED_FONT[' ']); const widths = glyphs.map(g => g.length === 15 ? 3 : 1);
   const total = widths.reduce((a, w) => a + w + 1, -1); let x = cx - (total - 1) * s / 2; const p = new Path2D(), r = s * 0.38;
@@ -652,7 +668,7 @@ function draw(now) {
   const weatherOn = weather && now < weather.until, cardOn = cardEl.classList.contains('on'), panel = weatherOn || cardOn, portrait = Hv > Wv;
   let fxp, fyp, W;
   if (panel) { if (portrait) { fxp = Wv / 2; fyp = Hv * 0.1; W = Wv * 0.1; } else { fxp = Wv * 0.14; fyp = Hv * 0.3; W = Math.min(Wv * 0.06, Hv * 0.13); } }
-  else { fxp = Wv / 2; fyp = sleeping && cfg.clock ? Hv * 0.34 : Hv * 0.43; W = Math.min(Wv * 0.16, Hv * 0.28); }
+  else { fxp = Wv / 2; fyp = sleeping && cfg.clock ? Hv * (portrait ? 0.24 : 0.26) : Hv * 0.43; W = Math.min(Wv * 0.16, Hv * 0.28); }
   const H = W * 1.2 * (1 + eye.level * 0.08), gap = W * 0.8;
   const hopT = (now - eye.hop) / 520, hopY = hopT < 1 ? Math.sin(hopT * Math.PI) * W * 0.28 : 0;
   const wigT = (now - eye.wiggle) / 900, wigX = wigT < 1 ? Math.sin(wigT * Math.PI * 10) * W * 0.12 * (1 - wigT) : 0;
@@ -681,10 +697,22 @@ function draw(now) {
   drawParts(now);
   if (sleeping && cfg.clock && !panel) {
     const d = new Date(); ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = mix(themeColor(), 0, 0.3);
-    if (cfg.eyes === 'classique') { ctx.font = `200 ${Math.round(Math.min(Hv * 0.17, Wv * 0.14))}px system-ui`; ctx.fillText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), Wv / 2, Hv * 0.80); }
-    else drawLedText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), Wv / 2, Hv * 0.76, Math.min(Hv * 0.028, Wv * 0.02), mix(themeColor(), 0, 0.35));
-    ctx.font = `400 ${Math.round(Math.min(Hv * 0.035, 22))}px system-ui`; ctx.fillStyle = mix(themeColor(), 0, 0.5);
-    ctx.fillText(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), Wv / 2, Hv * 0.91); ctx.restore();
+    const hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), col = mix(themeColor(), 0, 0.35), wcol = mix(themeColor(), 0, 0.5);
+    const wTxt = ambient ? `${ambient.temp}°` : '';
+    if (portrait) {
+      const s = Math.min(Wv * 0.82 / 17, Hv * 0.13 / 5), cyc = Hv * 0.53;
+      if (cfg.eyes === 'classique') { ctx.font = `200 ${Math.round(s * 7)}px system-ui`; ctx.textBaseline = 'middle'; ctx.fillText(hm, Wv / 2, cyc); } else drawLedText(hm, Wv / 2, cyc, s, col);
+      if (ambient) { const s2 = s * 0.55, wcols = 7 + 2 + ledTextCols(wTxt), x = Wv / 2 - (wcols - 1) * s2 / 2; drawLedIcon(ambient.cond, x + 3 * s2, Hv * 0.70, s2, wcol); drawLedText(wTxt, x + 9 * s2 + (ledTextCols(wTxt) - 1) * s2 / 2, Hv * 0.70, s2, wcol); }
+      ctx.textBaseline = 'alphabetic'; ctx.font = `400 ${Math.round(Math.min(Wv * 0.05, 22))}px system-ui`; ctx.fillStyle = wcol;
+      ctx.fillText(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), Wv / 2, Hv * 0.82);
+    } else {
+      const s = Math.min(Wv * 0.42 / 17, Hv * 0.2 / 5), cyc = Hv * 0.62, cx0 = ambient ? Wv * 0.42 : Wv / 2;
+      if (cfg.eyes === 'classique') { ctx.font = `200 ${Math.round(s * 7)}px system-ui`; ctx.textBaseline = 'middle'; ctx.fillText(hm, cx0, cyc); } else drawLedText(hm, cx0, cyc, s, col);
+      if (ambient) { const s2 = s * 0.6, x = cx0 + 8.5 * s + 2 * s; drawLedIcon(ambient.cond, x + 3 * s2, cyc, s2, wcol); drawLedText(wTxt, x + 9 * s2 + (ledTextCols(wTxt) - 1) * s2 / 2, cyc, s2, wcol); }
+      ctx.textBaseline = 'alphabetic'; ctx.font = `400 ${Math.round(Math.min(Hv * 0.05, 22))}px system-ui`; ctx.fillStyle = wcol;
+      ctx.fillText(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), Wv / 2, Hv * 0.88);
+    }
+    ctx.restore();
   }
   requestAnimationFrame(draw);
 }
@@ -706,7 +734,8 @@ async function startCamera() {
     trackLoop();
   } catch (e) { console.warn('Caméra / suivi indisponible', e); }
 }
-let lastTrack = 0;
+let lastTrack = 0, helloAt = 0;
+const HELLO_AWAY = 20000; // absence avant le « coucou » (ms)
 function trackLoop(now = performance.now()) {
   if (detector && video.readyState >= 2 && now - lastTrack > 100) {
     lastTrack = now;
@@ -715,9 +744,10 @@ function trackLoop(now = performance.now()) {
     if (d) {
       const b = d.boundingBox, fcx = (b.originX + b.width / 2) / video.videoWidth, fcy = (b.originY + b.height / 2) / video.videoHeight;
       eye.tx = clamp((0.5 - fcx) * 2.2 * (cfg.mirror ? -1 : 1), -1, 1); eye.ty = clamp((fcy - 0.45) * 2, -1, 1);
-      const away = now - eye.faceSeen;
-      if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
-      else { stim(); if (mode === 'sleep' && away > 120000) { setEmotion('content', 1500); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !'])); } }
+      const away = now - eye.faceSeen, back = eye.faceSeen > 0 && away > HELLO_AWAY && now - helloAt > 45000;
+      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); if (cfg.bips) astro('content'); }
+      else if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
+      else stim();
       eye.faceSeen = now; lastFace = { x: eye.tx, size: b.width / video.videoWidth, t: now };
       followStep();
     }
@@ -1076,20 +1106,39 @@ function wmo(c, day = 1) {
   if (c >= 95) return ['orage', 'Orage'];
   return ['nuageux', 'Variable'];
 }
-async function meteo(ville) {
-  const name = (ville || cfg.city || 'Paris').trim();
+async function geoOf(name) {
   let geo = store.get('louis.geo.' + norm(name), null);
   if (!geo) {
     const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=fr&format=json`)).json();
-    if (!g.results || !g.results.length) return `ville introuvable : ${name}`;
+    if (!g.results || !g.results.length) return null;
     geo = { lat: g.results[0].latitude, lon: g.results[0].longitude, nom: g.results[0].name }; store.set('louis.geo.' + norm(name), geo);
   }
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+  return geo;
+}
+// météo discrète affichée en pixels quand il dort (ville des réglages, toutes les 30 min)
+let ambient = null, ambientAt = 0;
+async function ambientWeather() {
+  if (!cfg.city || Date.now() - ambientAt < 30 * 60000) return; ambientAt = Date.now();
+  try { const geo = await geoOf(cfg.city.trim()); if (!geo) return;
+    const m = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,weather_code,is_day&timezone=auto`)).json();
+    ambient = { temp: Math.round(m.current.temperature_2m), cond: wmo(m.current.weather_code, m.current.is_day)[0] };
+  } catch { ambientAt = Date.now() - 25 * 60000; }
+}
+setInterval(ambientWeather, 60000);
+async function meteo(ville) {
+  const name = (ville || cfg.city || 'Paris').trim();
+  const geo = await geoOf(name); if (!geo) return `ville introuvable : ${name}`;
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
   const m = await (await fetch(u)).json();
   const [cond, desc] = wmo(m.current.weather_code, m.current.is_day);
   const days = m.daily.time.map((d, i) => { const [c, dd] = wmo(m.daily.weather_code[i]); return { nom: i === 0 ? 'auj.' : DAYS[new Date(d + 'T12:00').getDay()], cond: c, desc: dd, min: Math.round(m.daily.temperature_2m_min[i]), max: Math.round(m.daily.temperature_2m_max[i]), pluie: m.daily.precipitation_probability_max[i] }; });
+  // créneaux horaires : de l'heure en cours jusqu'à la fin de la journée (au moins 6 créneaux)
+  const nowIso = (m.current.time || '').slice(0, 13), i0 = Math.max(0, m.hourly.time.findIndex(t => t.slice(0, 13) === nowIso));
+  const left = 24 - new Date(m.hourly.time[i0]).getHours(), step = left > 12 ? 3 : 2, hours = [];
+  for (let k = 1; hours.length < 6 && i0 + k * step < m.hourly.time.length; k++) { const i = i0 + k * step, [c] = wmo(m.hourly.weather_code[i], m.hourly.is_day[i]); hours.push({ h: new Date(m.hourly.time[i]).getHours() + 'h', cond: c, temp: Math.round(m.hourly.temperature_2m[i]), pluie: m.hourly.precipitation_probability[i] }); }
   hideCard();
-  weather = { ville: geo.nom, cond, desc, temp: Math.round(m.current.temperature_2m), ressenti: Math.round(m.current.apparent_temperature), vent: Math.round(m.current.wind_speed_10m), days, until: performance.now() + 35000 };
+  ambient = { temp: Math.round(m.current.temperature_2m), cond }; if (name === (cfg.city || '').trim()) ambientAt = Date.now();
+  weather = { ville: geo.nom, cond, desc, temp: Math.round(m.current.temperature_2m), ressenti: Math.round(m.current.apparent_temperature), vent: Math.round(m.current.wind_speed_10m), days, hours, until: performance.now() + 35000 };
   if (cond === 'soleil') setEmotion('content', 2500); else if (cond === 'pluie' || cond === 'orage') setEmotion('triste', 2000);
   const d = days.slice(1).map(x => `${x.nom} ${x.desc.toLowerCase()} ${x.min}/${x.max}°, pluie ${x.pluie}%`).join(' ; ');
   return `${geo.nom} : ${weather.temp}° (ressenti ${weather.ressenti}°), ${desc.toLowerCase()}, vent ${weather.vent} km/h. Aujourd'hui ${days[0].min}/${days[0].max}°, pluie ${days[0].pluie}%. ${d}. Affiché à l'écran : résume en une ou deux phrases.`;
@@ -1129,17 +1178,34 @@ function drawWeather(now, Wv, Hv, portrait) {
   ctx.textAlign = 'left'; ctx.fillStyle = themeColor(); ctx.font = `600 ${Math.round(R * 0.34)}px system-ui`; ctx.fillText(w.ville, tx, iy - R * 0.8);
   ctx.fillStyle = '#F2F5F8'; ctx.font = `200 ${Math.round(R * 1.5)}px system-ui`; ctx.fillText(`${w.temp}°`, tx, iy + R * 0.45);
   ctx.fillStyle = '#AEB9C4'; ctx.font = `400 ${Math.round(R * 0.26)}px system-ui`;
-  ctx.fillText(`${w.desc} · ressenti ${w.ressenti}° · vent ${w.vent} km/h`, tx, iy + R * 0.95);
-  // prévisions
-  const n = w.days.length, cw = ww / n, fy = y0 + hh * 0.77, fr = Math.min(cw * 0.15, hh * 0.065);
-  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 20, y0 + hh * 0.58); ctx.lineTo(x0 + ww - 20, y0 + hh * 0.58); ctx.stroke();
-  w.days.forEach((d, i) => {
-    const cx = x0 + cw * (i + 0.5);
-    ctx.textAlign = 'center'; ctx.fillStyle = i === 0 ? themeColor() : '#AEB9C4'; ctx.font = `600 ${Math.round(fr * 0.7)}px system-ui`; ctx.fillText(d.nom, cx, y0 + hh * 0.655);
-    wIcon(d.cond, cx, fy, fr, t);
-    ctx.fillStyle = '#F2F5F8'; ctx.font = `500 ${Math.round(fr * 0.75)}px system-ui`; ctx.fillText(`${d.min}° / ${d.max}°`, cx, y0 + hh * 0.9);
-    ctx.fillStyle = '#5FA8FF'; ctx.font = `400 ${Math.round(fr * 0.6)}px system-ui`; ctx.fillText(`${d.pluie ?? 0} %`, cx, y0 + hh * 0.96);
-  });
+  if (portrait) { ctx.textAlign = 'center'; ctx.font = `400 ${Math.round(Math.min(R * 0.26, ww / 22))}px system-ui`; ctx.fillText(`${w.desc} · ressenti ${w.ressenti}° · vent ${w.vent} km/h`, x0 + ww / 2, y0 + hh * 0.5); }
+  else ctx.fillText(`${w.desc} · ressenti ${w.ressenti}° · vent ${w.vent} km/h`, tx, iy + R * 0.95);
+  // aujourd'hui heure par heure, puis demain
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 20, y0 + hh * 0.58); ctx.lineTo(x0 + ww - 20, y0 + hh * 0.58); ctx.stroke();
+  const hs = w.hours || [], dm = w.days[1];
+  const col = (cx, top, bot, cw, label, cond, temp, pluie, hi) => {
+    const fr = Math.min(cw * 0.2, (bot - top) * 0.16), hgt = bot - top;
+    ctx.textAlign = 'center'; ctx.fillStyle = hi ? themeColor() : '#AEB9C4'; ctx.font = `600 ${Math.round(fr * 0.8)}px system-ui`; ctx.fillText(label, cx, top + hgt * 0.16);
+    wIcon(cond, cx, top + hgt * 0.45, fr * 1.05, t);
+    ctx.fillStyle = '#F2F5F8'; ctx.font = `500 ${Math.round(fr * 0.85)}px system-ui`; ctx.fillText(temp, cx, top + hgt * 0.8);
+    ctx.fillStyle = '#5FA8FF'; ctx.font = `400 ${Math.round(fr * 0.7)}px system-ui`; ctx.fillText(`${pluie ?? 0} %`, cx, top + hgt * 0.96);
+  };
+  if (portrait) {
+    const top = y0 + hh * 0.6, bot = y0 + hh * 0.8, cw = ww / Math.max(1, hs.length);
+    hs.forEach((h, i) => col(x0 + cw * (i + 0.5), top, bot, cw, h.h, h.cond, `${h.temp}°`, h.pluie, i === 0));
+    if (dm) { const ty = y0 + hh * 0.9, fr = Math.min(ww * 0.05, hh * 0.035);
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.moveTo(x0 + 20, y0 + hh * 0.83); ctx.lineTo(x0 + ww - 20, y0 + hh * 0.83); ctx.stroke();
+      wIcon(dm.cond, x0 + ww * 0.14, ty, fr * 1.3, t);
+      ctx.textAlign = 'left'; ctx.fillStyle = themeColor(); ctx.font = `600 ${Math.round(fr)}px system-ui`; ctx.fillText('Demain', x0 + ww * 0.27, ty - fr * 0.25);
+      ctx.fillStyle = '#AEB9C4'; ctx.font = `400 ${Math.round(fr * 0.8)}px system-ui`; ctx.fillText(dm.desc, x0 + ww * 0.27, ty + fr * 0.9);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#F2F5F8'; ctx.font = `500 ${Math.round(fr)}px system-ui`; ctx.fillText(`${dm.min}° / ${dm.max}°`, x0 + ww * 0.94, ty - fr * 0.25);
+      ctx.fillStyle = '#5FA8FF'; ctx.font = `400 ${Math.round(fr * 0.8)}px system-ui`; ctx.fillText(`pluie ${dm.pluie ?? 0} %`, x0 + ww * 0.94, ty + fr * 0.9); }
+  } else {
+    const top = y0 + hh * 0.6, bot = y0 + hh * 0.98, wh = ww * 0.76, cw = wh / Math.max(1, hs.length);
+    hs.forEach((h, i) => col(x0 + cw * (i + 0.5), top, bot, cw, h.h, h.cond, `${h.temp}°`, h.pluie, i === 0));
+    ctx.beginPath(); ctx.moveTo(x0 + wh, top + 6); ctx.lineTo(x0 + wh, bot - 6); ctx.stroke();
+    if (dm) col(x0 + wh + (ww - wh) / 2, top, bot, ww - wh, 'Demain', dm.cond, `${dm.min}° / ${dm.max}°`, dm.pluie, true);
+  }
   ctx.restore();
 }
 
@@ -1764,7 +1830,8 @@ $('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').t
 $('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
 $('cfgModel').onchange = () => { cfg.model = $('cfgModel').value; saveCfg(); };
 $('cfgBudget').oninput = () => { cfg.budget = Math.max(0, +$('cfgBudget').value || 0); saveCfg(); };
-$('cfgCity').oninput = () => { cfg.city = $('cfgCity').value.trim(); saveCfg(); };
+$('cfgCity').oninput = () => { cfg.city = $('cfgCity').value.trim(); saveCfg(); ambient = null; ambientAt = 0; };
+$('cfgCity').onchange = () => ambientWeather();
 $('cfgFiche').oninput = () => { cfg.fiche = $('cfgFiche').value; saveCfg(); };
 $('cfgHaUrl').oninput = () => { cfg.haUrl = $('cfgHaUrl').value.trim().replace(/\/+$/, ''); haCache.t = 0; saveCfg(); };
 document.querySelectorAll('.sx-key').forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) { cfg[inp.dataset.key] = v; saveCfg(); buzz(15); refreshSettings(); } });
@@ -1841,7 +1908,7 @@ function wzShow(n) {
 }
 function openWizard() { $('wiz').classList.add('on'); wzShow(0); }
 $('wzName').oninput = () => { cfg.name = $('wzName').value.trim(); saveCfg(); };
-$('wzCity').oninput = () => { cfg.city = $('wzCity').value.trim(); saveCfg(); };
+$('wzCity').oninput = () => { cfg.city = $('wzCity').value.trim(); saveCfg(); ambient = null; ambientAt = 0; };
 $('wzFiche').oninput = () => { cfg.fiche = $('wzFiche').value; saveCfg(); };
 $('wzVoice').onclick = testVoice;
 $('wzBack').onclick = () => wzShow(Math.max(0, wzStep - 1));
@@ -1856,11 +1923,11 @@ $('startBtn').onclick = async () => {
   $('start').style.display = 'none';
   try { await document.documentElement.requestFullscreen(); } catch {}
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
-  startCamera(); startWake(); initDroid(); preparePiper();
+  startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { setEmotion, showSym, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { setEmotion, showSym, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
