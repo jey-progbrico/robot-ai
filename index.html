@@ -254,6 +254,8 @@
       <div class="sx-row"><h3>Dis « Louis… »</h3><p>Quand il dort, il écoute son prénom. Tu peux enchaîner directement : « Louis, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
       <div class="sx-row"><h3>Appui long, n’importe où</h3><p>Garde le doigt sur l’écran une demi-seconde : il t’écoute tout de suite. C’est le moyen le plus fiable.</p></div>
       <div class="sx-row"><h3>Gratuit, même sans Internet d’IA</h3><p>L’heure, la date, la météo (aujourd’hui heure par heure et demain), « mets un minuteur de 5 minutes », « allume la lampe du salon », « qu’est-ce qui est allumé ? », la température de la maison.</p></div>
+      <div class="sx-row"><h3>Regarder</h3><p>« Regarde, qu’est-ce que je tiens ? », « Qu’est-ce que tu vois ? » : il prend une image avec la caméra avant et la décrit (il faut une clé Gemini, Groq ne voit pas).</p></div>
+      <div class="sx-row"><h3>Prendre une photo</h3><p>« Prends une photo » : compte à rebours dans ses yeux, flash, clic, et la photo est enregistrée sur le téléphone (album Téléchargements de la Galerie).</p></div>
       <div class="sx-row"><h3>L’actualité</h3><p>Demande un résultat, une info récente, un prix : il cherche sur Internet avec ta clé gratuite.</p></div>
       <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Comportement), ou touche deux fois l’écran.</p></div>
     </div>
@@ -554,6 +556,7 @@ const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, 
 let ledAspect = 1;
 function ledSymbol(sym, px, py, now) {
   px *= ledAspect;
+  if (sym[0] === 'n') { const g = LED_FONT[sym[1]]; const col = Math.floor((px + 0.75) / 0.5), row = Math.floor((py + 1.05) / 0.42); return col >= 0 && col < 3 && row >= 0 && row < 5 && g[row * 3 + col] === '1' ? 1 : 0; }
   if (sym === 'ok') return Math.min(segDist(px, py, -0.62, 0.02, -0.18, 0.45), segDist(px, py, -0.18, 0.45, 0.62, -0.5)) < 0.17 ? 1 : 0;
   if (sym === 'erreur') return Math.abs(px) < 0.7 && Math.abs(py) < 0.7 && Math.min(Math.abs(px - py), Math.abs(px + py)) < 0.2 ? 1 : 0;
   if (sym === 'charge') { const r = Math.hypot(px, py); if (r < 0.55 || r > 0.98) return 0; let a = Math.atan2(py, px) - now / 150; a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return a < 2.2 ? 1 - a / 3 : 0.18; }
@@ -761,6 +764,16 @@ function draw(now) {
     }
     ctx.restore();
   }
+  const ft = (now - flashAt) / 700;
+  if (ft >= 0 && ft < 1) {
+    ctx.save(); const f = eye.face, R = Math.hypot(Wv, Hv) * (0.25 + ft * 0.9);
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, R); const a = Math.pow(1 - ft, 2);
+    g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.35, `rgba(255,248,230,${a * 0.8})`); g.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, Wv, Hv);
+    ctx.strokeStyle = `rgba(255,255,255,${a * 0.9})`; ctx.lineWidth = 3;
+    for (let k = 0; k < 3; k++) { const r = (ft * 1.6 - k * 0.18) * Math.min(Wv, Hv) * 0.7; if (r > 0) { ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.stroke(); } }
+    ctx.restore();
+  }
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
@@ -800,6 +813,37 @@ function trackLoop(now = performance.now()) {
     }
   }
   requestAnimationFrame(trackLoop);
+}
+// ---- Prendre une photo : compte à rebours dans les yeux, flash, déclic, enregistrement ----
+const PHOTO_RE = /\b(prends?|prendre|fais|faire|tire|tirer)[ -](moi |nous |moi en |nous en |en )?(une |la |un |)(photo|selfie|portrait)\b(?! (de|du|des) )|\bsouris(ez)?\b.*photo|\bclic clac\b/;
+let flashAt = 0;
+function shutter() {
+  ensurePlay(); const t = playCtx.currentTime + 0.01, out = playCtx.createGain(); out.gain.value = 0.5; out.connect(playCtx.destination);
+  for (const [dt, dur, f] of [[0, 0.035, 3200], [0.085, 0.05, 1800]]) {
+    const n = playCtx.createBuffer(1, Math.round(playCtx.sampleRate * dur), playCtx.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    const src = playCtx.createBufferSource(), bp = playCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.8;
+    src.buffer = n; src.connect(bp); bp.connect(out); src.start(t + dt);
+  }
+}
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+async function takePhoto() {
+  const track = camStream && camStream.getVideoTracks()[0];
+  if (!track || track.readyState !== 'live') return false;
+  setEmotion('content', 4000);
+  for (const n of [3, 2, 1]) { showSym('n' + n, 700); if (cfg.bips) astro('ok', 0.35); await wait(700); }
+  let blob = null;
+  try { if ('ImageCapture' in window) blob = await Promise.race([new ImageCapture(track).takePhoto(), wait(2500).then(() => null)]); } catch {}
+  if (!blob && video.videoWidth) { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }
+  flashAt = performance.now(); shutter(); if (navigator.vibrate) navigator.vibrate(30);
+  if (!blob) return false;
+  const d = new Date(), p = (x) => String(x).padStart(2, '0');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = `Louis_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  await wait(250); eye.winkSide = 'R'; eye.winkUntil = performance.now() + 650; setEmotion('malicieux', 1600); pSparks(6);
+  await wait(700); showSym('ok', 1200);
+  return true;
 }
 function grabFrame() {
   if (!video.videoWidth) return null;
@@ -995,7 +1039,8 @@ const TOOLS = [
   { name: 'minuteur', description: 'Minuteur visible avec alarme.', parameters: { type: 'OBJECT', properties: { secondes: { type: 'INTEGER' }, libelle: { type: 'STRING' } }, required: ['secondes'] } },
   { name: 'retenir', description: "Mémorise un fait durable sur l'utilisateur (phrase courte).", parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
   { name: 'oublier', description: 'Efface un fait mémorisé.', parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
-  { name: 'regarder', description: 'Photo avec la caméra pour voir devant Louis.' },
+  { name: 'regarder', description: 'Regarder avec la caméra ce qu’il y a devant Louis (pour décrire, pas pour enregistrer).' },
+  { name: 'prendre_photo', description: 'Prendre une photo et l’enregistrer dans la galerie du téléphone (quand on te dit « prends une photo »).' },
   { name: 'se_deplacer', description: 'Fait bouger le corps à roues.',
     parameters: { type: 'OBJECT', properties: { action: { type: 'STRING', enum: ['avancer','reculer','tourner_gauche','tourner_droite','stop','me_suivre','danser'] }, duree_ms: { type: 'INTEGER' } }, required: ['action'] } },
   { name: 'dormir', description: "Termine la conversation (au revoir, merci c'est tout, tais-toi, dors)." }
@@ -1033,6 +1078,7 @@ async function runTool(name, args) {
       memory = memory.filter(m => !norm(m.fait).includes(q) && !q.includes(norm(m.fait))); saveMem();
       return before > memory.length ? 'oublié' : 'rien trouvé';
     }
+    case 'prendre_photo': return (await takePhoto()) ? 'photo enregistrée dans la galerie' : 'caméra indisponible';
     case 'regarder': {
       const img = grabFrame(); if (!img) return 'caméra indisponible';
       if (eco.on) { eco.img = img; return 'photo jointe ci-dessous : décris-la'; }
@@ -1490,7 +1536,7 @@ function toOpenAI(body) {
   for (const c of body.contents) {
     const calls = c.parts.filter(p => p.functionCall), resps = c.parts.filter(p => p.functionResponse), txt = c.parts.filter(p => p.text).map(p => p.text).join('');
     if (c.role === 'model') { ids = calls.map(() => 'c' + (++n)); msgs.push({ role: 'assistant', content: txt || null, ...(calls.length ? { tool_calls: calls.map((p, i) => ({ id: ids[i], type: 'function', function: { name: p.functionCall.name, arguments: JSON.stringify(p.functionCall.args || {}) } })) } : {}) }); }
-    else if (resps.length) { resps.forEach((p, i) => msgs.push({ role: 'tool', tool_call_id: ids[i] || ('c' + (++n)), content: String(p.functionResponse.response.result) })); if (c.parts.some(p => p.inlineData)) msgs.push({ role: 'user', content: '(photo non transmise à cette IA)' }); }
+    else if (resps.length) { resps.forEach((p, i) => msgs.push({ role: 'tool', tool_call_id: ids[i] || ('c' + (++n)), content: String(p.functionResponse.response.result) })); if (c.parts.some(p => p.inlineData)) msgs.push({ role: 'user', content: '(la photo n’a pas pu t’être transmise : dis simplement que tu n’arrives pas à voir pour l’instant)' }); }
     else msgs.push({ role: 'user', content: txt });
   }
   const tools = body.tools[0].functionDeclarations.map(f => ({ type: 'function', function: { name: f.name, description: f.description, parameters: f.parameters ? oaSchema(f.parameters) : { type: 'object', properties: {} } } }));
@@ -1542,6 +1588,18 @@ async function brain(body) {
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
 
+// ---- Vision : la photo part directement chez Gemini (seule IA gratuite qui voit) ----
+async function visionAsk(question, img) {
+  const body = { systemInstruction: { parts: [{ text: systemPrompt() + "\nOn te montre ce que voit ta caméra (l'avant du téléphone, donc la personne qui te parle et ce qui l'entoure). Réponds en 1 à 3 phrases courtes, à l'oral, sans mise en forme. Ne prétends jamais reconnaître une personne précise d'après son visage : décris ce que tu vois." }] },
+    contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType: 'image/jpeg', data: img } }] }] };
+  const errs = [], GM = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
+  const text = (j) => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
+  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, body); return { say: text(j) || 'Je ne distingue pas grand-chose.', who: 'Gemini gratuit (vue)', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 100)); } }
+  if (cfg.apiKey && budgetLeft() > 0) { try { const { j, model } = await geminiKey(cfg.apiKey, GM, body); return { say: text(j) || 'Je ne distingue pas grand-chose.', who: 'Gemini payant (vue)', tier: 2, model, cost: costOf(model, j.usageMetadata) }; } catch (e) { errs.push('Gemini payant : ' + e.message.slice(0, 100)); } }
+  return { say: errs.length ? 'Je n’arrive pas à voir pour l’instant, mon cerveau visuel ne répond pas.' : 'Pour voir, il me faut une clé Gemini : Groq ne sait pas regarder.', err: errs.join(' · ') || 'vue : pas de clé Gemini' };
+}
+const VISION_RE = /\b(regardes?( moi| ca| ce| cette| cet| qui| ici| bien| mon| ma| mes| devant| a cote|$)|tu vois|vois[- ]tu|qu.est[- ]ce que tu vois|que vois[- ]tu|decris (moi )?(ce|ca|la|le|ma|mon|qui)|qui (est|se trouve|c.est|il y a) (a cote|derriere|devant|la|ici|avec)|c.est quoi (ca|ce|cette)|qu.est[- ]ce que (c.est|je tiens|j.ai)|de quelle couleur|combien (de doigts|j.ai)|montre|tu peux voir)\b/;
+
 // ---- Étage 0 : ce que le téléphone sait faire seul (gratuit, instantané) ----
 const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50 };
 const VERB = { allume: 'allumer', allumer: 'allumer', active: 'allumer', lance: 'allumer', eteins: 'eteindre', eteint: 'eteindre', eteindre: 'eteindre', coupe: 'eteindre', arrete: 'eteindre', ouvre: 'ouvrir', ouvrir: 'ouvrir', ferme: 'fermer', fermer: 'fermer', monte: 'ouvrir', baisse: 'fermer', descends: 'fermer' };
@@ -1556,6 +1614,8 @@ async function haFind(words, domains) {
 }
 async function local(raw) {
   const t = norm(raw).replace(/^(ok |dis |hey |he )?louis[ ,]*/, '').trim();
+  if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Et voilà, photo enregistrée !', 'Clic ! C’est dans ta galerie.', 'Magnifique ! Photo enregistrée.']) : 'Ma caméra n’est pas disponible.' }; }
+  if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
   if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['À plus tard.', 'Bonne journée.', 'Je me mets en veille.']) }; }
   if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Salut ! Je t’écoute.', 'Coucou ! Qu’est-ce que je peux faire ?', 'Bonjour ! Je suis là.']) };
@@ -1627,6 +1687,8 @@ async function ecoAsk(text) {
   try {
     let loc = null; try { loc = await local(text); } catch (e) { entry.err = 'téléphone : ' + String(e.message).slice(0, 120); }
     if (loc) {
+      if (loc.who) { entry.tier = loc.tier; entry.who = loc.who; entry.model = loc.model; entry.cost = loc.cost; addSpend(loc.tier, loc.cost); }
+      if (loc.err) entry.err = loc.err;
       reply = loc.say; entry.reply = reply || '(bip)'; if (loc.ok) astro('ok'); if (loc.quick) quickEnd = true;
       if (reply) eco.hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: reply }] });
     } else {
@@ -1985,7 +2047,7 @@ $('startBtn').onclick = async () => {
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { setEmotion, showSym, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
