@@ -44,10 +44,10 @@
   button.big { font: inherit; font-size: 18px; padding: 14px 26px; border-radius: 14px; border: 0; background: var(--eye); color: #1A1206; font-weight: 600; cursor: pointer; }
   dialog#settings { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0B0D10; color: var(--txt); overflow: hidden; }
   dialog#settings::backdrop { background: #000; }
-  .sx-page { position: absolute; inset: 0; overflow-y: auto; background: #0B0D10; transition: transform .28s cubic-bezier(.2,.8,.2,1); padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; }
+  .sx-page { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: #0B0D10; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
   .sx-sub { transform: translateX(100%); } .sx-page.on { transform: none; } #pg-main.off { transform: translateX(-25%); }
-  .sx-wrap { max-width: 640px; margin: 0 auto; }
-  .sx-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 50px; background: #0B0D10; }
+  .sx-wrap { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px max(14px, env(safe-area-inset-right), calc((100% - 640px) / 2)) 40px max(14px, env(safe-area-inset-left), calc((100% - 640px) / 2)); }
+  .sx-bar { flex: 0 0 auto; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 50px; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right), calc((100% - 640px) / 2)) 0 max(14px, env(safe-area-inset-left), calc((100% - 640px) / 2)); background: #0B0D10; border-bottom: 1px solid #1B1F25; }
   .sx-bar h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; color: var(--txt); }
   .sx-bar button { justify-self: start; background: none; border: 0; color: var(--eye); font: inherit; font-size: 16px; padding: 10px 4px; cursor: pointer; }
   .sx-bar .sx-done { justify-self: end; font-weight: 600; }
@@ -60,7 +60,8 @@
   .sx-foot { font-size: 12.5px; color: var(--muted); margin: -14px 14px 22px; line-height: 1.45; }
   .sx-row { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 14px; border: 0; border-bottom: 1px solid #23272E; width: 100%; background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; text-decoration: none; }
   .sx-row:last-child { border-bottom: 0; } .sx-row:active { background: #1E232A; }
-  .sx-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 30px; font-size: 15px; color: #fff; }
+  .sx-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 30px; color: var(--eye); background: color-mix(in srgb, var(--eye) 15%, transparent); }
+  .sx-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .sx-lbl { flex: 1; } .sx-val { color: var(--muted); font-size: 14.5px; text-align: right; }
   .sx-chev::after { content: '›'; color: #59616C; font-size: 24px; line-height: 1; margin-left: 2px; }
   .sx-link { color: var(--eye); justify-content: space-between; } .sx-danger { color: #FF6B6B; }
@@ -111,33 +112,31 @@
 
 <dialog id="settings" aria-label="Réglages">
   <!-- Accueil -->
-  <section class="sx-page" id="pg-main"><div class="sx-wrap">
-    <div class="sx-bar"><span></span><h2></h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page" id="pg-main"><div class="sx-bar"><span></span><h2></h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-title">Réglages</div>
     <div class="sx-hero">
       <div><b id="heroName">Louis</b><span id="heroState" class="sx-val"></span></div>
       <button class="sx-pill" id="voiceTest">▶︎ Écouter</button>
     </div>
     <div class="sx-group">
-      <button class="sx-row sx-chev" data-go="cerveau"><span class="sx-ico" style="background:#5B4BDB">🧠</span><span class="sx-lbl">Cerveau et clés</span><span class="sx-val" id="vCerveau"></span></button>
-      <button class="sx-row sx-chev" data-go="depenses"><span class="sx-ico" style="background:#1F9D55">$</span><span class="sx-lbl">Dépenses et journal</span><span class="sx-val" id="vDepenses"></span></button>
+      <button class="sx-row sx-chev" data-go="cerveau"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg></span><span class="sx-lbl">Cerveau et clés</span><span class="sx-val" id="vCerveau"></span></button>
+      <button class="sx-row sx-chev" data-go="depenses"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></svg></span><span class="sx-lbl">Dépenses et journal</span><span class="sx-val" id="vDepenses"></span></button>
     </div>
     <div class="sx-group">
-      <button class="sx-row sx-chev" data-go="voix"><span class="sx-ico" style="background:#E0702B">🔊</span><span class="sx-lbl">Voix</span><span class="sx-val" id="vVoix"></span></button>
-      <button class="sx-row sx-chev" data-go="apparence"><span class="sx-ico" style="background:#C2410C">👀</span><span class="sx-lbl">Apparence</span><span class="sx-val" id="vApparence"></span></button>
-      <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico" style="background:#4B5563">⚙︎</span><span class="sx-lbl">Comportement</span><span class="sx-val" id="vComportement"></span></button>
+      <button class="sx-row sx-chev" data-go="voix"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="sx-lbl">Voix</span><span class="sx-val" id="vVoix"></span></button>
+      <button class="sx-row sx-chev" data-go="apparence"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Apparence</span><span class="sx-val" id="vApparence"></span></button>
+      <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="sx-lbl">Comportement</span><span class="sx-val" id="vComportement"></span></button>
     </div>
     <div class="sx-group">
-      <button class="sx-row sx-chev" data-go="moi"><span class="sx-ico" style="background:#BE185D">♥</span><span class="sx-lbl">Moi et souvenirs</span><span class="sx-val" id="vMoi"></span></button>
-      <button class="sx-row sx-chev" data-go="maison"><span class="sx-ico" style="background:#0E7490">⌂</span><span class="sx-lbl">Maison</span><span class="sx-val" id="vMaison"></span></button>
-      <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico" style="background:#1D4ED8">⚡</span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
+      <button class="sx-row sx-chev" data-go="moi"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><span class="sx-lbl">Moi et souvenirs</span><span class="sx-val" id="vMoi"></span></button>
+      <button class="sx-row sx-chev" data-go="maison"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="sx-lbl">Maison</span><span class="sx-val" id="vMaison"></span></button>
+      <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
     </div>
     <p class="sx-foot">Tout s’enregistre tout seul. Tes clés, ton jeton et tes souvenirs restent sur ce téléphone.</p>
   </div></section>
 
   <!-- Cerveau -->
-  <section class="sx-page sx-sub" id="pg-cerveau"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Cerveau et clés</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-cerveau"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Cerveau et clés</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-welcome" id="welcome">Bienvenue ! Une seule étape pour réveiller Louis : crée ta <b>clé gratuite</b> avec le lien ci-dessous, copie-la, reviens ici et touche « Coller ».</div>
     <div class="sx-gh">Ordre d’essai</div>
     <div class="sx-group sx-text">Téléphone seul (gratuit) → clé Gemini gratuite → Groq gratuit → clé payante, seulement en dernier recours et sous ton plafond.</div>
@@ -163,8 +162,7 @@
   </div></section>
 
   <!-- Dépenses -->
-  <section class="sx-page sx-sub" id="pg-depenses"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Dépenses et journal</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-depenses"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Dépenses et journal</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div id="spend" class="spend"></div>
     <div class="sx-gh" style="margin-top:20px">Journal des échanges</div>
     <div class="sx-group">
@@ -175,8 +173,7 @@
   </div></section>
 
   <!-- Voix -->
-  <section class="sx-page sx-sub" id="pg-voix"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Voix</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-voix"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Voix</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Voix de Louis</div>
     <div class="sx-group" id="voiceList"></div>
     <div class="sx-gh">Effet droïde</div>
@@ -188,8 +185,7 @@
   </div></section>
 
   <!-- Apparence -->
-  <section class="sx-page sx-sub" id="pg-apparence"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Apparence</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-apparence"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Apparence</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Style des yeux</div>
     <div class="sx-group" id="eyesList"></div>
     <div class="sx-gh">Couleur des yeux</div>
@@ -202,8 +198,7 @@
   </div></section>
 
   <!-- Comportement -->
-  <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
       <label class="sx-row"><span class="sx-lbl">Ne pas écouter pendant qu’il parle</span><input type="checkbox" class="sw" id="cfgHalf"></label>
@@ -224,8 +219,7 @@
   </div></section>
 
   <!-- Moi -->
-  <section class="sx-page sx-sub" id="pg-moi"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Moi et souvenirs</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-moi"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Moi et souvenirs</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Ville (météo)</span><input class="sx-txt" id="cfgCity" type="text" autocomplete="off" placeholder="Ta ville"></label>
     </div>
@@ -241,8 +235,7 @@
   </div></section>
 
   <!-- Maison -->
-  <section class="sx-page sx-sub" id="pg-maison"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Maison</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-maison"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Maison</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Home Assistant</div>
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Adresse</span><input class="sx-txt" id="cfgHaUrl" type="text" autocomplete="off" placeholder="https://…/ha"></label>
@@ -254,8 +247,7 @@
   </div></section>
 
   <!-- Corps -->
-  <section class="sx-page sx-sub" id="pg-corps"><div class="sx-wrap">
-    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Corps</h2><button class="sx-done" data-close>Terminé</button></div>
+  <section class="sx-page sx-sub" id="pg-corps"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Corps</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
       <button class="sx-row sx-link" id="bleBtn">Connecter le corps<span class="sx-val" id="bleState">Non connecté</span></button>
     </div>
@@ -457,7 +449,6 @@ function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
     }
   }
   ctx.save();
-  ctx.fillStyle = mix(color, 0, 0.9); ctx.fill(off);
   for (let l = 0; l < 6; l++) {
     if (!levels[l].length) continue; const a = (l + 1) / 6;
     const glow = new Path2D(), dot = new Path2D();
@@ -1526,7 +1517,7 @@ function showPage(p) {
   curPage = p || '';
   $('pg-main').classList.toggle('off', !!curPage);
   SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
-  if (curPage) $('pg-' + curPage).scrollTop = 0;
+  if (curPage) $('pg-' + curPage).querySelector('.sx-wrap').scrollTop = 0;
   refreshSettings();
 }
 function saveCfg() { store.set('louis.cfg', cfg); }
