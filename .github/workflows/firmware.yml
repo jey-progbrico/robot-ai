@@ -1,0 +1,46 @@
+# Compile le programme du corps de Louis à chaque modification du dossier firmware/
+# et dépose le fichier prêt à installer dans flash/ (servi par Vercel avec la page d'installation).
+name: Programme du corps
+on:
+  push:
+    branches: [main]
+    paths: ['firmware/**', '.github/workflows/firmware.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - name: Installer la carte ESP32 et les bibliothèques
+        run: |
+          arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli lib install "Adafruit NeoPixel"
+      - name: Compiler
+        run: |
+          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app --output-dir build firmware/louis-corps
+          ls -la build
+      - name: Fichier unique à installer
+        run: |
+          python3 -m pip install --quiet esptool
+          python3 -m esptool --chip esp32 merge_bin -o flash/louis-corps.bin --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 build/louis-corps.ino.bootloader.bin 0x8000 build/louis-corps.ino.partitions.bin \
+            0xe000 "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -1)" 0x10000 build/louis-corps.ino.bin
+          VERSION=$(grep -oP '#define VERSION "\K[^"]+' firmware/louis-corps/louis-corps.ino)
+          python3 - "$VERSION" <<'PY'
+          import json, sys
+          v = sys.argv[1]
+          json.dump({"name": "Louis — corps", "version": v, "new_install_prompt_erase": True,
+                     "builds": [{"chipFamily": "ESP32", "parts": [{"path": "louis-corps.bin", "offset": 0}]}]},
+                    open("flash/manifest.json", "w"), ensure_ascii=False, indent=2)
+          PY
+          ls -la flash
+      - name: Enregistrer dans le dépôt
+        run: |
+          git config user.name "Jérémy Courjeau"
+          git config user.email "jey-progbrico@users.noreply.github.com"
+          git add flash/louis-corps.bin flash/manifest.json
+          git diff --cached --quiet || (git commit -m "Programme du corps compilé" && git push)
