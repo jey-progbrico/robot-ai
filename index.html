@@ -89,6 +89,16 @@
   .mem li span { flex: 1; } .mem li button { background: none; border: 0; color: #FF6B6B; font: inherit; font-size: 14px; cursor: pointer; }
   .hint { font-size: 13px; color: var(--muted); line-height: 1.4; }
   .sx-hero .sx-val { text-align: left; }
+  #wiz { position: fixed; inset: 0; z-index: 6; background: #0B0D10; color: var(--txt); display: none; flex-direction: column; }
+  #wiz.on { display: flex; }
+  #wiz .wz-top { display: flex; justify-content: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 16px) 0 6px; }
+  #wiz .wz-dot { width: 8px; height: 8px; border-radius: 50%; background: #2A3038; } #wiz .wz-dot.on { background: var(--eye); }
+  #wiz .wz-step { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 10px max(18px, calc((100% - 560px) / 2)) 20px; } #wiz .wz-step.on { display: block; }
+  #wiz h1 { font-size: 28px; margin: 14px 4px 6px; color: var(--eye); } #wiz p.lead { color: var(--muted); margin: 0 4px 20px; line-height: 1.5; font-size: 15px; }
+  #wiz .wz-nav { display: flex; gap: 10px; padding: 12px max(18px, calc((100% - 560px) / 2)) calc(env(safe-area-inset-bottom) + 16px); }
+  #wiz .wz-nav button { flex: 1; } #wiz .wz-ghost { background: #1E232A; color: var(--txt); }
+  .help h3 { font-size: 15px; margin: 0; color: var(--eye); } .help p { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .help .sx-row { display: block; cursor: default; padding: 12px 14px; }
   video { display: none; }
   #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
@@ -108,6 +118,44 @@
   <h1>LOUIS</h1>
   <p>Touche pour réveiller Louis. Ensuite, dis « Louis… » ou garde le doigt sur son visage pour lui parler.</p>
   <button class="big" id="startBtn">Réveiller Louis</button>
+</div>
+
+<div id="wiz" aria-label="Premier lancement">
+  <div class="wz-top"><span class="wz-dot on"></span><span class="wz-dot"></span><span class="wz-dot"></span></div>
+  <section class="wz-step on" data-step="0">
+    <h1>Bonjour !</h1>
+    <p class="lead">Je suis ton droïde de bureau. Pour réfléchir, j’ai besoin d’une clé gratuite de Google. Ça prend une minute, et ça ne coûte rien.</p>
+    <div class="sx-gh">1 · Crée la clé (gratuit, sans carte)</div>
+    <div class="sx-group"><a class="sx-row sx-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Ouvrir Google AI Studio ↗<span class="sx-val">« Create API key »</span></a></div>
+    <div class="sx-gh">2 · Copie-la, reviens ici, puis colle</div>
+    <div class="sx-group"><div class="sx-row"><input class="sx-key" id="wzKeyFree" data-key="keyFree" type="password" autocomplete="off" placeholder="Colle ta clé ici"><button class="sx-pill paste" data-for="wzKeyFree">Coller</button></div></div>
+    <div class="sx-gh">En option · clé de secours Groq (gratuite aussi)</div>
+    <div class="sx-group">
+      <div class="sx-row"><input class="sx-key" id="wzGroq" data-key="groqKey" type="password" autocomplete="off" placeholder="Colle la clé Groq ici"><button class="sx-pill paste" data-for="wzGroq">Coller</button></div>
+      <a class="sx-row sx-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer la clé Groq ↗<span class="sx-val">sans carte bancaire</span></a>
+    </div>
+    <p class="hint" style="margin:0 6px">Sans clé, je sais quand même donner l’heure, la météo, lancer un minuteur et piloter la maison.</p>
+  </section>
+  <section class="wz-step" data-step="1">
+    <h1>Faisons connaissance</h1>
+    <p class="lead">Tout reste sur ce téléphone. Tu pourras le changer plus tard dans les réglages.</p>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Ton prénom</span><input class="sx-txt" id="wzName" type="text" autocomplete="given-name" placeholder="Prénom"></label>
+      <label class="sx-row"><span class="sx-lbl">Ta ville (météo)</span><input class="sx-txt" id="wzCity" type="text" autocomplete="off" placeholder="Ville"></label>
+    </div>
+    <div class="sx-gh">Une chose à savoir sur toi (facultatif)</div>
+    <div class="sx-group"><textarea class="sx-area" id="wzFiche" style="min-height:80px" placeholder="Ex. : j’aime l’électronique et l’impression 3D"></textarea></div>
+  </section>
+  <section class="wz-step" data-step="2">
+    <h1>À quoi je ressemble</h1>
+    <p class="lead">Choisis mes yeux et écoute ma voix. Le premier essai télécharge la voix une seule fois (quelques secondes).</p>
+    <div class="sx-gh">Couleur des yeux</div>
+    <div class="sx-group sx-swatches" id="wzTheme"></div>
+    <div class="sx-gh">Style des yeux</div>
+    <div class="sx-group" id="wzEyes"></div>
+    <div class="sx-group"><button class="sx-row sx-link" id="wzVoice">▶︎ Écouter ma voix<span class="sx-val">Tom · protocolaire</span></button></div>
+  </section>
+  <div class="wz-nav"><button class="big wz-ghost" id="wzBack">Retour</button><button class="big" id="wzNext">Continuer</button></div>
 </div>
 
 <dialog id="settings" aria-label="Réglages">
@@ -131,6 +179,10 @@
       <button class="sx-row sx-chev" data-go="moi"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><span class="sx-lbl">Moi et souvenirs</span><span class="sx-val" id="vMoi"></span></button>
       <button class="sx-row sx-chev" data-go="maison"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="sx-lbl">Maison</span><span class="sx-val" id="vMaison"></span></button>
       <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
+    </div>
+    <div class="sx-group">
+      <button class="sx-row sx-chev" data-go="aide"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span><span class="sx-lbl">Comment interagir</span></button>
+      <button class="sx-row sx-chev" id="wzAgain"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="sx-lbl">Relancer l’assistant de départ</span></button>
     </div>
     <p class="sx-foot">Tout s’enregistre tout seul. Tes clés, ton jeton et tes souvenirs restent sur ce téléphone.</p>
   </div></section>
@@ -159,6 +211,50 @@
       <button class="sx-row sx-danger" data-clear="apiKey">Effacer cette clé</button>
     </div>
     <p class="sx-foot">Plafond atteint : la clé payante n’est plus utilisée jusqu’au mois suivant.</p>
+    <div class="sx-gh">Modèle préféré <span id="modelsState"></span></div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Gemini</span><select id="cfgGeminiModel"></select></label>
+      <label class="sx-row"><span class="sx-lbl">Groq</span><select id="cfgGroqModel"></select></label>
+      <button class="sx-row sx-link" id="modelsRefresh">Actualiser la liste<span class="sx-val">depuis tes clés</span></button>
+    </div>
+    <p class="sx-foot">« Automatique » garde l’ordre le moins cher. Prix pour 1 million de mots-clés (entrée / sortie), payés seulement avec la clé payante.</p>
+  </div></section>
+
+  <!-- Aide -->
+  <section class="sx-page sx-sub help" id="pg-aide"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comment interagir</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+    <div class="sx-gh">Lui parler</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Dis « Louis… »</h3><p>Quand il dort, il écoute son prénom. Tu peux enchaîner directement : « Louis, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
+      <div class="sx-row"><h3>Appui long, n’importe où</h3><p>Garde le doigt sur l’écran une demi-seconde : il t’écoute tout de suite. C’est le moyen le plus fiable.</p></div>
+      <div class="sx-row"><h3>Gratuit, même sans Internet d’IA</h3><p>L’heure, la date, la météo (aujourd’hui), « mets un minuteur de 5 minutes », « allume la lampe du salon », « qu’est-ce qui est allumé ? », la température de la maison.</p></div>
+      <div class="sx-row"><h3>L’actualité</h3><p>Demande un résultat, une info récente, un prix : il cherche sur Internet avec ta clé gratuite.</p></div>
+      <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Comportement), ou touche deux fois l’écran.</p></div>
+    </div>
+    <div class="sx-gh">Le toucher</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Une touche</h3><p>Il réagit. Sur le nez : « boop ». Pendant qu’il parle : il se tait.</p></div>
+      <div class="sx-row"><h3>Deux touches</h3><p>Il s’endort ou se réveille.</p></div>
+      <div class="sx-row"><h3>Trois touches ou plus</h3><p>Chatouilles !</p></div>
+      <div class="sx-row"><h3>Glisser le doigt</h3><p>Une caresse : il fond, avec des cœurs.</p></div>
+    </div>
+    <div class="sx-gh">Bouger le téléphone</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Secouer</h3><p>Il a le tournis. Trois fois de suite : il se fâche.</p></div>
+      <div class="sx-row"><h3>Pencher</h3><p>Son regard suit la pente.</p></div>
+      <div class="sx-row"><h3>Prendre en main</h3><p>Il se réveille.</p></div>
+    </div>
+    <div class="sx-gh">Ce qu’il fait tout seul</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, ses yeux suivent ton visage. Il dit coucou quand tu reviens.</p></div>
+      <div class="sx-row"><h3>Il s’endort</h3><p>Après quelques minutes sans personne (plus vite la nuit). L’heure s’affiche en pixels.</p></div>
+    </div>
+    <div class="sx-gh">Ce que disent ses yeux</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Trois points qui ondulent</h3><p>Il réfléchit. Si ça dure, un anneau tourne dans ses yeux : il attend la réponse de l’IA.</p></div>
+      <div class="sx-row"><h3>Une coche</h3><p>C’est fait (par exemple une lampe allumée).</p></div>
+      <div class="sx-row"><h3>Une croix</h3><p>Quelque chose n’a pas marché. Le détail est dans Dépenses et journal.</p></div>
+      <div class="sx-row"><h3>La bouche qui danse</h3><p>Il parle. Touche-le pour l’interrompre.</p></div>
+    </div>
   </div></section>
 
   <!-- Dépenses -->
@@ -258,7 +354,7 @@
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', bips: true, haUrl: location.origin + '/ha', haToken: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bips: true, haUrl: location.origin + '/ha', haToken: '' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -302,13 +398,16 @@ const EMO = {
   malicieux: { open: 0.62, happy: 0, brow: 0.35, browY: 0.02,  mouth: 0.5,  mo: 0,    pupil: 0.9, asym: 1, smirk: 1, color: '#C08CFF' },
   reflechit: { open: 0.85, happy: 0, brow: 0.1,  browY: -0.05, mouth: 0.05, mo: 0,    pupil: 0.9, asym: 1, lookUp: 1 },
   etourdi:   { open: 1.00, happy: 0, brow: -0.2, browY: -0.1,  mouth: -0.1, mo: 0.1,  pupil: 1.0, spiral: 1, wavy: 1, color: '#9FF5C8' },
+  confus:    { open: 0.90, happy: 0, brow: -0.3, browY: -0.1,  mouth: -0.15, mo: 0,   pupil: 0.8, asym: 1, wavy: 1 },
+  sceptique: { open: 0.70, happy: 0, brow: 0.25, browY: 0,     mouth: 0,    mo: 0,    pupil: 0.9, asym: 1, smirk: 1 },
   dort:      { open: 0.02, happy: 0, brow: -0.1, browY: 0.2,   mouth: 0,    mo: 0,    pupil: 1.0, dim: 1 }
 };
 const NUM = ['open', 'happy', 'brow', 'browY', 'mouth', 'mo', 'pupil'];
 let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false;
 const eye = { hop: 0, wiggle: 0, jitterUntil: 0, tiltX: 0, tiltY: 0, lookX: 0, lookY: 0, tx: 0, ty: 0, blink: 0, nextBlink: 0, winkUntil: 0, winkSide: 'L',
-  emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
+  sym: '', symUntil: 0, thinkAt: 0, emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
 let mode = 'off'; // off | sleep | connecting | listen | think | speak
+function showSym(name, ms = 1300) { eye.sym = name; eye.symUntil = performance.now() + ms; }
 function setEmotion(name, ms = 2500) { if (!EMO[name]) return; eye.emo = name; eye.emoUntil = performance.now() + ms; }
 function baseEmotion() {
   if (mode === 'off' || (mode === 'sleep' && !awake)) return 'dort';
@@ -404,8 +503,19 @@ function drawMouth(x, y, W, color, now) {
 // (ouverture, sourcils, sourire, cœur, spirale…), donc toutes les expressions et transitions existantes marchent.
 const LED_ROWS = 15;
 const sdBox = (x, y, hw, hh, r) => { const qx = Math.abs(x) - hw + r, qy = Math.abs(y) - hh + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+let ledAspect = 1;
+function ledSymbol(sym, px, py, now) {
+  px *= ledAspect;
+  if (sym === 'ok') return Math.min(segDist(px, py, -0.62, 0.02, -0.18, 0.45), segDist(px, py, -0.18, 0.45, 0.62, -0.5)) < 0.17 ? 1 : 0;
+  if (sym === 'erreur') return Math.abs(px) < 0.7 && Math.abs(py) < 0.7 && Math.min(Math.abs(px - py), Math.abs(px + py)) < 0.2 ? 1 : 0;
+  if (sym === 'charge') { const r = Math.hypot(px, py); if (r < 0.55 || r > 0.98) return 0; let a = Math.atan2(py, px) - now / 150; a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return a < 2.2 ? 1 - a / 3 : 0.18; }
+  return 0;
+}
 function ledEyeValue(px, py, side, blinkK, now) {
   const c = eye.cur, inner = side === 'L' ? 1 : -1;
+  const sym = now < eye.symUntil ? eye.sym : (mode === 'think' && eye.thinkAt && now - eye.thinkAt > 900 ? 'charge' : '');
+  if (sym) return ledSymbol(sym, px, py, now);
   const winking = now < eye.winkUntil && side === eye.winkSide;
   if (c.heart) { const k = 1 + Math.sin(now / 150) * 0.08, x = px * 1.45 / k, y = -py * 1.45 / k + 0.12; const f = Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y; return f <= 0 ? 1 : clamp(1 - f * 6, 0, 1); }
   if (c.spiral) { const r = Math.hypot(px, py); if (r > 0.95) return 0; const a = Math.atan2(py, px) * inner; const v = Math.sin(a * 2 + r * 11 - now / 120); return v > 0.2 ? 1 : 0; }
@@ -427,6 +537,7 @@ function ledEyeValue(px, py, side, blinkK, now) {
 }
 function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
   const s = (H * 1.15) / LED_ROWS, cols = Math.round((W * 1.25) / s) | 1, rows = LED_ROWS, rLed = s * 0.36;
+  ledAspect = (cols - 1) / (rows - 1);
   const levels = [[], [], [], [], [], []], white = [], off = new Path2D();
   const browUp = eye.cur.browY < -0.2 && !eye.cur.heart && !eye.cur.spiral && eye.cur.happy < 0.5;
   for (const [ex, side] of [[lx, 'L'], [rx, 'R']]) {
@@ -441,7 +552,9 @@ function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
   // bouche LED : égaliseur quand il parle, sinon petit sourire
   if (cfg.mouth && !eye.cur.dim) {
     const n = 11, mx0 = cx - (n - 1) * s / 2, my = cy + H * 0.95;
-    if (eye.level > 0.04 || mode === 'speak') {
+    if (mode === 'think' || mode === 'connecting') {
+      for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); levels[ph > 0.2 ? 5 : 2].push([cx + (k - 1) * s * 2, my - Math.max(0, ph) * s * 0.8]); }
+    } else if (eye.level > 0.04 || mode === 'speak') {
       for (let k = 0; k < n; k++) { const h = Math.max(1, Math.round(eye.level * 4 * (0.35 + 0.65 * Math.abs(Math.sin(now / 95 + k * 1.7))) * (1 - Math.abs(k - 5) / 7))); for (let q = 0; q < h; q++) { levels[5].push([mx0 + k * s, my - q * s + (h - 1) * s / 2]); } }
     } else {
       const m = eye.cur.mouth, mo = eye.cur.mo;
@@ -460,6 +573,15 @@ function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
   ctx.restore();
 }
 
+const LED_FONT = { '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', ':': '0101', ' ': '00000' };
+function drawLedText(str, cx, cy, s, color) {
+  const glyphs = [...str].map(ch => LED_FONT[ch] || LED_FONT[' ']); const widths = glyphs.map(g => g.length === 15 ? 3 : 1);
+  const total = widths.reduce((a, w) => a + w + 1, -1); let x = cx - (total - 1) * s / 2; const p = new Path2D(), r = s * 0.38;
+  glyphs.forEach((g, k) => { const w = widths[k];
+    for (let row = 0; row < 5; row++) for (let col = 0; col < w; col++) { const on = w === 3 ? g[row * 3 + col] === '1' : (row === 1 || row === 3); if (on) { const px = x + col * s, py = cy + (row - 2) * s; p.moveTo(px + r, py); p.arc(px, py, r, 0, Math.PI * 2); } }
+    x += (w + 1) * s; });
+  ctx.save(); ctx.fillStyle = color; ctx.fill(p); ctx.restore();
+}
 // ============ Particules (cœurs, étoiles, zzz, vapeur, bulles…) ============
 let parts = [];
 function spawn(type, o = {}) { parts.push({ type, born: performance.now(), life: 1500, x: 0, y: 0, vx: 0, vy: 0, s: 1, ...o }); }
@@ -519,7 +641,7 @@ function draw(now) {
   // regard
   if (now - eye.faceSeen > 1500 && now > eye.wanderAt && !sleeping) { eye.tx = rnd(-0.6, 0.6); eye.ty = rnd(-0.3, 0.3); eye.wanderAt = now + 1200 + Math.random() * 3000; }
   if (sleeping) { eye.tx = 0; eye.ty = 0.2; }
-  if (mode === 'think') { eye.tx = 0.5; eye.ty = -0.5; }
+  if (mode === 'think' || mode === 'connecting') { if (!eye.thinkAt) eye.thinkAt = now; eye.tx = 0.5; eye.ty = -0.5; } else eye.thinkAt = 0;
   const noFace = now - eye.faceSeen > 1500;
   eye.lookX = lerp(eye.lookX, clamp(eye.tx + (noFace ? eye.tiltX * 0.6 : 0), -1, 1), 0.14);
   eye.lookY = lerp(eye.lookY, clamp(eye.ty + (noFace ? eye.tiltY * 0.4 : 0), -1, 1), 0.14);
@@ -548,6 +670,7 @@ function draw(now) {
     drawBrow(lx, cy, W, H, 'L', color); drawBrow(rx, cy, W, H, 'R', color);
     drawEye(lx, cy, W, H, 'L', blinkK, color, now); drawEye(rx, cy, W, H, 'R', blinkK, color, now);
     drawMouth(cx, cy + H * 0.86, W, color, now);
+    if (mode === 'think' || mode === 'connecting') { ctx.save(); ctx.fillStyle = color; for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); ctx.globalAlpha = ph > 0.2 ? 1 : 0.35; ctx.beginPath(); ctx.arc(cx + (k - 1) * W * 0.16, cy + H * 1.25 - Math.max(0, ph) * W * 0.05, W * 0.045, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
   } else drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now);
   if (mode === 'listen') { // petites barres qui montrent qu'il entend
     ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.8;
@@ -558,7 +681,8 @@ function draw(now) {
   drawParts(now);
   if (sleeping && cfg.clock && !panel) {
     const d = new Date(); ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = mix(themeColor(), 0, 0.3);
-    ctx.font = `200 ${Math.round(Math.min(Hv * 0.17, Wv * 0.14))}px system-ui`; ctx.fillText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), Wv / 2, Hv * 0.80);
+    if (cfg.eyes === 'classique') { ctx.font = `200 ${Math.round(Math.min(Hv * 0.17, Wv * 0.14))}px system-ui`; ctx.fillText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), Wv / 2, Hv * 0.80); }
+    else drawLedText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), Wv / 2, Hv * 0.76, Math.min(Hv * 0.028, Wv * 0.02), mix(themeColor(), 0, 0.35));
     ctx.font = `400 ${Math.round(Math.min(Hv * 0.035, 22))}px system-ui`; ctx.fillStyle = mix(themeColor(), 0, 0.5);
     ctx.fillText(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), Wv / 2, Hv * 0.91); ctx.restore();
   }
@@ -612,27 +736,36 @@ function grabFrame() {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recWanted = false;
 const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const WAKE_RE = /\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b/;
+let wakeErrAt = 0;
 function startWake() {
   if (!SR || !cfg.wake || rec) return;
   recWanted = true;
-  rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 3; rec._born = Date.now();
   let heardAt = 0, lastRaw = '', fallback = null;
   rec.onresult = (ev) => {
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
-      const t = norm(ev.results[i][0].transcript);
-      if (/\b(louis|louie|loui)\b/.test(t)) {
-        const raw = ev.results[i][0].transcript.replace(/^.*?\blou(is|ie|i)\b[\s,.!?]*/i, '');
+      const t = [...ev.results[i]].map(a => norm(a.transcript)).join(' | ');
+      if (WAKE_RE.test(t)) {
+        const raw = ev.results[i][0].transcript.replace(/^.*?\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b[\s,.!?]*/i, '');
         if (!heardAt) { heardAt = Date.now(); wake(); setEmotion('surpris', 900); pBang('!'); fallback = setTimeout(() => { stopWake(); startSession(lastRaw); }, 1800); }
         lastRaw = raw.length > 2 ? raw : '';
         if (ev.results[i].isFinal) { clearTimeout(fallback); stopWake(); startSession(lastRaw); return; }
       }
     }
   };
-  rec.onend = () => { rec = null; if (recWanted && mode === 'sleep') setTimeout(startWake, 400); };
-  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé pour le réveil vocal'); } };
-  try { rec.start(); } catch {}
+  const me = rec;
+  rec.onend = () => { if (rec !== me) return; rec = null; if (recWanted && mode === 'sleep') setTimeout(startWake, 400); };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé pour le réveil vocal'); } else if (!['no-speech', 'aborted'].includes(e.error) && Date.now() - wakeErrAt > 60000) { wakeErrAt = Date.now(); logEx({ err: 'réveil vocal : ' + e.error }); } };
+  try { rec.start(); } catch { rec = null; }
 }
 function stopWake() { recWanted = false; if (rec) { try { rec.abort(); } catch {} rec = null; } }
+// garde-fou : si l'écoute du prénom s'est arrêtée toute seule, on la relance
+setInterval(() => {
+  if (mode !== 'sleep' || !cfg.wake || !SR || document.visibilityState !== 'visible' || document.querySelector('dialog[open]')) return;
+  if (rec && Date.now() - rec._born > 60000) { const r = rec; rec = null; try { r.abort(); } catch {} } // écoute figée : on la renouvelle chaque minute
+  if (!rec) startWake();
+}, 3000);
 
 // ============ Audio : micro (16 kHz) et haut-parleur (24 kHz) ============
 let micCtx = null, micStream = null, micNode = null, playCtx = null, analyser = null, playQueue = [], nextTime = 0;
@@ -769,10 +902,13 @@ function moodFrom(text) {
   else if (/(super|genial|parfait|bravo|chouette|top|excellent|avec plaisir|bien sur|c.est fait|voila)/.test(t)) e = 'content';
   else if (/(hmm|voyons|je reflechis|attends)/.test(t)) e = 'reflechit';
   else if (/(grr|enerv|pas content|agace)/.test(t)) e = 'colere';
+  else if (/(je ne comprends pas|pas compris|comment ca \?|hein \?|pardon \?)/.test(t)) e = 'confus';
+  else if (/(vraiment \?|tu es sur|tu es sure|mouais|bof|j.en doute)/.test(t)) e = 'sceptique';
   if (e) { moodAt = now; setEmotion(e, 2200); if (e === 'rire') pSparks(4); if (e === 'amoureux') pHearts(4); if (e === 'triste') pTear(); }
 }
 
 // ============ Outils que Gemini peut utiliser ============
+const WEB_TOOL = { name: 'chercher_web', description: 'Recherche sur Internet (actualité, résultats sportifs, prix, horaires, toute info récente ou que tu ignores). Renvoie un résumé à redire.', parameters: { type: 'OBJECT', properties: { question: { type: 'STRING' } }, required: ['question'] } };
 const TOOLS = [
   { name: 'afficher_carte', description: "Affiche un grand panneau à l'écran à la place du visage : recette, liste, étapes, chiffres, définition, adresse. Pour une recette : elements = ingrédients, etapes = préparation.",
     parameters: { type: 'OBJECT', properties: { titre: { type: 'STRING' }, sous_titre: { type: 'STRING' }, texte: { type: 'STRING' }, elements: { type: 'ARRAY', items: { type: 'STRING' } }, titre_elements: { type: 'STRING' }, etapes: { type: 'ARRAY', items: { type: 'STRING' } }, duree_secondes: { type: 'INTEGER' } }, required: ['titre'] } },
@@ -832,6 +968,7 @@ async function runTool(name, args) {
     case 'maison_allumes': { if (!haReady()) return 'Home Assistant non configuré'; const l = await haOn(); return l.length ? 'allumé : ' + l.join(', ') : 'rien n’est allumé'; }
     case 'maison_etat': return haReady() ? await haState(args.entity_id) : 'Home Assistant non configuré';
     case 'maison_commander': if (!haReady()) return 'Home Assistant non configuré'; quickEnd = true; return await haCommand(args.entity_id, args.action, args.valeur);
+    case 'chercher_web': return await webSearch(args.question);
     case 'dormir': wantSleep = true; return 'ok, dis au revoir en une phrase';
   }
   return 'outil inconnu';
@@ -1047,7 +1184,7 @@ async function haCommand(entity_id, action, valeur) {
   if (!svc) return 'action inconnue';
   if (d === 'light' && svc === 'turn_on' && valeur != null) data.brightness_pct = clamp(valeur, 1, 100);
   await ha(`/api/services/${d}/${svc}`, data); haCache.t = 0;
-  setEmotion('content', 1500); pSparks(3);
+  setEmotion('content', 1500); showSym('ok', 1300);
   return 'fait';
 }
 async function haOn() {
@@ -1083,6 +1220,7 @@ ${haReady() ? "Maison : maison_chercher avec un ou deux mots du nom, puis maison
 N'affirme jamais avoir fait une action sans la confirmation d'un outil.
 Au revoir / dors / merci c'est tout : appelle dormir.
 Nous sommes le ${now.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}. Ville : ${cfg.city || 'inconnue'}.
+Il s'appelle : ${cfg.name || '(inconnu)'}.
 Sur lui : ${cfg.fiche || '(rien)'}
 Souvenirs :
 ${mem}`;
@@ -1181,6 +1319,7 @@ const GROQ_MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
 const PRICE = {
   'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
   'gemini-3.1-flash-lite': { in: 0.25, out: 1.50 },
+  'gemini-2.5-flash': { in: 0.30, out: 2.50 },
   'gemini-2.5-flash-preview-tts': { in: 0.50, out: 10.0 },
   'gemini-3.1-flash-live-preview': { in: 0.75, inA: 3.0, out: 4.50, outA: 12.0 },
   'gemini-2.5-flash-native-audio-preview-12-2025': { in: 0.50, inA: 3.0, out: 2.0, outA: 12.0 }
@@ -1236,7 +1375,7 @@ function toOpenAI(body) {
 }
 async function groq(body) {
   const { messages, tools } = toOpenAI(body); let last;
-  for (const m of GROQ_MODELS) {
+  for (const m of cfg.groqModel ? [cfg.groqModel, ...GROQ_MODELS.filter(x => x !== cfg.groqModel)] : GROQ_MODELS) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.groqKey }, body: JSON.stringify({ model: m, messages, tools, temperature: 0.6, max_tokens: 400, ...(m.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}) }) });
     const j = await r.json().catch(() => ({}));
     if (r.ok) { const msg = j.choices[0].message, parts = [];
@@ -1261,11 +1400,22 @@ function forGemini(body) {
   }
   return { ...body, contents };
 }
+async function webSearch(question) {
+  const paidOk = cfg.apiKey && budgetLeft() > 0, key = cfg.keyFree || (paidOk ? cfg.apiKey : '');
+  if (!key) return 'recherche web indisponible : il faut une clé Gemini';
+  const body = { contents: [{ role: 'user', parts: [{ text: question + "\nRéponds en français en 3 phrases maximum : les faits essentiels, avec la date si utile." }] }], tools: [{ google_search: {} }] };
+  try {
+    const { j, model } = await geminiKey(key, ['gemini-2.5-flash-lite', 'gemini-2.5-flash'], body);
+    if (!cfg.keyFree) addSpend(2, costOf(model, j.usageMetadata));
+    return ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim() || 'rien trouvé';
+  } catch (e) { return 'recherche impossible : ' + String(e.message).slice(0, 100); }
+}
 async function brain(body) {
   const errs = [];
-  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, ECO_MODELS, forGemini(body)); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
+  const GM = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
+  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body)); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
-  if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, ECO_MODELS, forGemini(body)); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
+  if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body)); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
 
@@ -1361,9 +1511,9 @@ async function ecoAsk(text) {
       eco.hist.push({ role: 'user', parts: [{ text }] });
       for (let step = 0; step < 5 && eco.on; step++) {
         const res = await brain({
-          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Pas de recherche web : pour l'actualité, dis que tu n'y as pas accès dans ce mode." }] },
+          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
           contents: eco.hist,
-          tools: [{ functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }]
+          tools: [{ functionDeclarations: (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
         });
         entry.tier = Math.max(entry.tier, res.tier); entry.who = res.who; if (res.trail) entry.note = res.trail; entry.model = res.model; entry.cost += res.cost; addSpend(res.tier, res.cost);
         const parts = (res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts) || [];
@@ -1381,7 +1531,7 @@ async function ecoAsk(text) {
     }
     if (entry.tier === 0) addSpend(0, 0);
   } catch (e) {
-    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); if (cfg.bips) astro('refus');
+    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); showSym('erreur', 1500); if (cfg.bips) astro('refus');
     reply = /aucune clé/.test(e.message) ? 'Il me manque une clé dans les réglages.' : 'Je n’arrive pas à joindre mon cerveau pour l’instant.';
     eco.hist.pop();
   }
@@ -1508,7 +1658,7 @@ function followStep() {
 
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
-const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'moi', 'maison', 'corps'];
+const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'moi', 'maison', 'corps', 'aide'];
 const VOICE_OPTS = [['tom', 'Tom', 'sur le téléphone · gratuite'], ['siwis', 'Siwis', 'sur le téléphone · gratuite'], ['upmc', 'UPMC', 'sur le téléphone · gratuite'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
 const DROID_OPTS = [['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
@@ -1518,6 +1668,7 @@ function showPage(p) {
   $('pg-main').classList.toggle('off', !!curPage);
   SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
   if (curPage) $('pg-' + curPage).querySelector('.sx-wrap').scrollTop = 0;
+  if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey)) fetchModels();
   refreshSettings();
 }
 function saveCfg() { store.set('louis.cfg', cfg); }
@@ -1531,6 +1682,7 @@ function radioList(el, opts, value, onPick) {
 }
 function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
 function refreshSettings() {
+  if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
   const vName = (VOICE_OPTS.find(x => x[0] === cfg.voiceEngine) || ['', 'Tom'])[1], dName = (DROID_OPTS.find(x => x[0] === cfg.droid) || ['', 'Protocolaire'])[1];
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
@@ -1557,7 +1709,27 @@ function refreshSettings() {
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
   const tl = $('themeList'); tl.innerHTML = '';
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
-  renderSpend(); renderJournal(); renderMem();
+  renderSpend(); renderJournal(); renderMem(); renderModels();
+}
+let models = store.get('louis.models', { gemini: [], groq: [], t: 0 });
+function priceTxt(id) { const p = PRICE[id]; return p ? ` · ${p.in} / ${p.out} $` : ''; }
+function renderModels() {
+  const g = $('cfgGeminiModel'), q = $('cfgGroqModel');
+  const gl = [...new Set(ECO_MODELS.concat(models.gemini))], ql = [...new Set(GROQ_MODELS.concat(models.groq))];
+  g.innerHTML = '<option value="">Automatique</option>' + gl.map(m => `<option value="${m}">${m.replace('gemini-', '')}${priceTxt(m)}</option>`).join('');
+  q.innerHTML = '<option value="">Automatique</option>' + ql.map(m => `<option value="${m}">${m.replace(/^.*\//, '')} · gratuit</option>`).join('');
+  g.value = gl.includes(cfg.geminiModel) ? cfg.geminiModel : ''; q.value = ql.includes(cfg.groqModel) ? cfg.groqModel : '';
+}
+async function fetchModels() {
+  $('modelsState').textContent = '· chargement…'; const out = { gemini: [], groq: [], t: Date.now() };
+  const k = cfg.keyFree || cfg.apiKey;
+  try { if (k) { const j = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k))).json();
+    out.gemini = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
+      .filter(n => /^gemini/.test(n) && !/(tts|image|embedding|live|audio|vision|robotics|computer|exp-)/.test(n)).sort(); } } catch {}
+  try { if (cfg.groqKey) { const j = await (await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.groqKey } })).json();
+    out.groq = (j.data || []).map(m => m.id).filter(n => !/(whisper|tts|guard|playai|orpheus|prompt)/.test(n)).sort(); } } catch {}
+  models = out; store.set('louis.models', models);
+  $('modelsState').textContent = `· ${out.gemini.length + out.groq.length} trouvés`; renderModels();
 }
 function renderMem() {
   $('memList').innerHTML = memory.length ? '' : '<li><span class="hint">Louis n’a encore rien retenu.</span></li>';
@@ -1601,6 +1773,9 @@ document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
   try { const t = (await navigator.clipboard.readText()).trim(); if (t) { cfg[inp.dataset.key] = t; saveCfg(); buzz(15); b.textContent = 'Collé ✓'; refreshSettings(); setTimeout(() => b.textContent = 'Coller', 1500); } }
   catch { inp.focus(); b.textContent = 'Appui long dans le champ'; setTimeout(() => b.textContent = 'Coller', 2500); }
 });
+$('cfgGeminiModel').onchange = () => { cfg.geminiModel = $('cfgGeminiModel').value; saveCfg(); };
+$('cfgGroqModel').onchange = () => { cfg.groqModel = $('cfgGroqModel').value; saveCfg(); };
+$('modelsRefresh').onclick = fetchModels;
 $('haTest').onclick = async () => {
   $('haState').textContent = 'Test…';
   try { const r = await fetch(cfg.haUrl + '/api/', { headers: { Authorization: 'Bearer ' + cfg.haToken } }); $('haState').textContent = r.ok ? 'Connecté ✓' : 'Refusé (' + r.status + ')'; }
@@ -1652,16 +1827,40 @@ $('memImport').onchange = async (e) => {
 let wakeLock = null;
 async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'off') keepAwake(); });
+let wzStep = 0;
+function wzShow(n) {
+  wzStep = n; document.querySelectorAll('#wiz .wz-step').forEach(el => el.classList.toggle('on', +el.dataset.step === n));
+  document.querySelectorAll('#wiz .wz-dot').forEach((d, i) => d.classList.toggle('on', i <= n));
+  $('wzBack').style.visibility = n ? 'visible' : 'hidden';
+  $('wzNext').textContent = n === 2 ? 'Réveiller Louis' : (n === 0 && !cfg.keyFree && !cfg.groqKey && !cfg.apiKey ? 'Plus tard' : 'Continuer');
+  ['wzKeyFree', 'wzGroq'].forEach(id => { const i = $(id); i.value = ''; i.placeholder = cfg[i.dataset.key] ? 'Clé enregistrée ✓' : (id === 'wzGroq' ? 'Colle la clé Groq ici' : 'Colle ta clé ici'); });
+  $('wzName').value = cfg.name; $('wzCity').value = cfg.city; $('wzFiche').value = cfg.fiche;
+  const tl = $('wzTheme'); tl.innerHTML = '';
+  for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); wzShow(wzStep); }; tl.appendChild(b); }
+  radioList($('wzEyes'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); wzShow(wzStep); });
+}
+function openWizard() { $('wiz').classList.add('on'); wzShow(0); }
+$('wzName').oninput = () => { cfg.name = $('wzName').value.trim(); saveCfg(); };
+$('wzCity').oninput = () => { cfg.city = $('wzCity').value.trim(); saveCfg(); };
+$('wzFiche').oninput = () => { cfg.fiche = $('wzFiche').value; saveCfg(); };
+$('wzVoice').onclick = testVoice;
+$('wzBack').onclick = () => wzShow(Math.max(0, wzStep - 1));
+$('wzNext').onclick = () => {
+  if (wzStep < 2) return wzShow(wzStep + 1);
+  cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
+  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `Ravi de te connaître, ${cfg.name} !` : 'C’est parti !', 2000); }
+};
+$('wzAgain').onclick = () => { closeSettings(); openWizard(); };
+if (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey) openWizard();
 $('startBtn').onclick = async () => {
   $('start').style.display = 'none';
   try { await document.documentElement.requestFullscreen(); } catch {}
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
   startCamera(); startWake(); initDroid(); preparePiper();
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey) openSettings();
-  else if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
+  if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { setEmotion, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { setEmotion, showSym, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
