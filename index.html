@@ -1013,7 +1013,7 @@ async function startCamera() {
     visionLib = await import(MP + '/vision_bundle.mjs');
     visionFiles = await visionLib.FilesetResolver.forVisionTasks(MP + '/wasm');
     try { // visage + expressions (jusqu'à 4 visages)
-      landmarker = await visionLib.FaceLandmarker.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: MODELS + '/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' }, runningMode: 'VIDEO', numFaces: 4, outputFaceBlendshapes: true });
+      for (const delegate of ['GPU', 'CPU']) { try { landmarker = await visionLib.FaceLandmarker.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: MODELS + '/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate }, runningMode: 'VIDEO', numFaces: 4, outputFaceBlendshapes: true }); break; } catch (e) { if (delegate === 'CPU') throw e; } }
     } catch (e) {
       detector = await visionLib.FaceDetector.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: MODELS + '/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite', delegate: 'GPU' }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });
     }
@@ -1023,8 +1023,9 @@ async function startCamera() {
 function stopCamera() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; video.srcObject = null; }
 async function loadExtraVision() {
   if (!visionLib) return;
-  if (cfg.seeGest && !gestures) try { gestures = await visionLib.GestureRecognizer.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: MODELS + '/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task', delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 1 }); } catch (e) { logEx({ err: 'gestes indisponibles : ' + String(e.message || e).slice(0, 80) }); }
-  if (cfg.seeObj && !objects) try { objects = await visionLib.ObjectDetector.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: MODELS + '/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite', delegate: 'GPU' }, runningMode: 'VIDEO', scoreThreshold: 0.55, maxResults: 5 }); } catch (e) { logEx({ err: 'objets indisponibles : ' + String(e.message || e).slice(0, 80) }); }
+  const make = async (Cls, urls, opts) => { let err; for (const u of urls) for (const delegate of ['GPU', 'CPU']) { try { return await Cls.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: u, delegate }, runningMode: 'VIDEO', ...opts }); } catch (e) { err = e; } } throw err; };
+  if (cfg.seeGest && !gestures) try { gestures = await make(visionLib.GestureRecognizer, [MODELS + '/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task', 'https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/gesture_recognizer.task'], { numHands: 1 }); } catch (e) { logEx({ err: 'gestes indisponibles : ' + String(e.message || e).slice(0, 80) }); }
+  if (cfg.seeObj && !objects) try { objects = await make(visionLib.ObjectDetector, [MODELS + '/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite', MODELS + '/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite'], { scoreThreshold: 0.55, maxResults: 5 }); } catch (e) { logEx({ err: 'objets indisponibles : ' + String(e.message || e).slice(0, 80) }); }
 }
 let lastTrack = 0, helloAt = 0, lastGest = 0, lastObj = 0;
 const HELLO_AWAY = 20000; // absence avant le « coucou » (ms)
