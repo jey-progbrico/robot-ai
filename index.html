@@ -1,0 +1,1479 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Louis</title>
+<style>
+  :root { --eye: #FFB547; --bg: #000; --txt: #F2F5F8; --muted: #8A98A6; --panel: rgba(16, 21, 28, 0.97); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: manipulation; }
+  #eyes { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  #status { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 10px); transform: translateX(-50%); font-size: 13px; color: var(--muted); pointer-events: none; text-align: center; max-width: 80vw; }
+  #subs { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px); transform: translateX(-50%); width: min(90vw, 900px); text-align: center; font-size: 17px; line-height: 1.35; pointer-events: none; text-shadow: 0 1px 6px #000; z-index: 4; }
+  #subs:not(:empty) { background: rgba(0,0,0,0.72); padding: 8px 14px; border-radius: 14px; }
+  #subs .you { color: var(--muted); font-size: 14px; display: block; margin-bottom: 4px; }
+  #gear { position: fixed; right: calc(env(safe-area-inset-right) + 6px); top: calc(env(safe-area-inset-top) + 6px); width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #2E3742; cursor: pointer; z-index: 3; }
+  #gear svg { width: 22px; height: 22px; stroke: currentColor; }
+  #card { position: fixed; top: calc(env(safe-area-inset-top) + 3vh); bottom: 3vh; right: 2vw; width: 70vw; overflow: auto; background: var(--panel); border: 1px solid rgba(255,255,255,0.07); border-radius: 24px; padding: 20px 26px; transform: translateX(115%); opacity: 0; transition: transform 0.45s cubic-bezier(.2,.9,.3,1.15), opacity 0.3s; z-index: 2; }
+  #card.on { transform: none; opacity: 1; }
+  #card h2 { margin: 0 0 4px; font-size: clamp(22px, 5vh, 36px); color: var(--eye); line-height: 1.15; }
+  #card .sub { color: var(--muted); font-size: clamp(14px, 2.6vh, 18px); margin: 0 0 12px; }
+  #card p { margin: 0 0 10px; font-size: clamp(16px, 3vh, 21px); line-height: 1.45; white-space: pre-line; }
+  #card .cols { display: grid; grid-template-columns: 1fr 1.5fr; gap: 26px; }
+  #card .cols.one { grid-template-columns: 1fr; }
+  #card h3 { margin: 6px 0 6px; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  #card ul, #card ol { margin: 0; padding-left: 22px; font-size: clamp(16px, 3vh, 21px); line-height: 1.5; }
+  #card li { margin-bottom: 6px; }
+  #card ul li::marker { color: var(--eye); }
+  #card ol li::marker { color: var(--eye); font-weight: 700; }
+  #card .close { position: sticky; float: right; top: 0; font-size: 13px; color: var(--muted); }
+  @media (orientation: portrait) {
+    #card { top: 22vh; left: 3vw; right: 3vw; width: auto; transform: translateY(115%); }
+    #card .cols { grid-template-columns: 1fr; }
+  }
+  #timer { position: fixed; left: calc(env(safe-area-inset-left) + 14px); bottom: calc(env(safe-area-inset-bottom) + 12px); padding: 8px 16px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08); font-size: 26px; font-variant-numeric: tabular-nums; display: none; z-index: 3; }
+  #timer small { display: block; font-size: 12px; color: var(--muted); }
+  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; z-index: 5; text-align: center; padding: 24px; }
+  #start h1 { margin: 0; font-size: 34px; color: var(--eye); letter-spacing: 2px; }
+  #start p { margin: 0; color: var(--muted); font-size: 15px; max-width: 440px; line-height: 1.45; }
+  button.big { font: inherit; font-size: 18px; padding: 14px 26px; border-radius: 14px; border: 0; background: var(--eye); color: #1A1206; font-weight: 600; cursor: pointer; }
+  dialog { width: min(94vw, 620px); max-height: 90vh; border: 1px solid #263340; border-radius: 18px; background: #0B1117; color: var(--txt); padding: 20px; }
+  dialog::backdrop { background: rgba(0,0,0,0.7); }
+  dialog h2 { margin: 0 0 12px; font-size: 20px; color: var(--eye); }
+  dialog h3 { margin: 18px 0 8px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  dialog label { display: block; font-size: 14px; margin: 10px 0 4px; }
+  dialog input[type=text], dialog input[type=password], dialog input[type=number], dialog select, dialog textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid #2A3A48; background: #060B10; color: var(--txt); }
+  dialog textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+  .row label { margin: 0; display: flex; gap: 8px; align-items: center; }
+  .btn { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 10px; border: 1px solid #2A3A48; background: #121C25; color: var(--txt); cursor: pointer; }
+  .btn.main { background: var(--eye); color: #1A1206; border: 0; font-weight: 600; }
+  .keyrow { display: flex; gap: 8px; } .keyrow input { flex: 1; } .keyrow .btn { flex: 0 0 auto; }
+  dialog a { color: var(--eye); }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0 0; }
+  .spend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .spend div { background: #060B10; border: 1px solid #18232D; border-radius: 12px; padding: 10px; font-size: 13px; color: var(--muted); }
+  .spend b { display: block; font-size: 19px; color: var(--txt); font-weight: 600; }
+  .jr { list-style: none; padding: 0; margin: 8px 0 0; max-height: 300px; overflow: auto; }
+  .jr li { padding: 8px 0; border-bottom: 1px solid #18232D; font-size: 13px; line-height: 1.4; }
+  .jr .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 8px; margin-right: 6px; }
+  .jr .t0 { background: #12301f; color: #6EE7A8; } .jr .t1 { background: #10283a; color: #7CC4FF; } .jr .t2 { background: #3a2a10; color: #FFC46B; } .jr .te { background: #3a1414; color: #FF9B9B; }
+  .mem { list-style: none; padding: 0; margin: 0; }
+  .mem li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #18232D; font-size: 14px; }
+  .mem li span { flex: 1; }
+  .mem li button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid #5A2A2A; background: #2A1212; color: #FFB4B4; cursor: pointer; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0 0; }
+  video { display: none; }
+  #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
+  #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
+</style>
+</head>
+<body>
+<canvas id="eyes"></canvas>
+<div id="status"></div>
+<div id="timer"></div>
+<div id="subs"></div>
+<div id="card" role="dialog" aria-live="polite"></div>
+<button id="gear" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+<button id="ecoBtn" aria-label="Mode économique">ÉCO</button>
+<video id="cam" playsinline muted></video>
+
+<div id="start">
+  <h1>LOUIS</h1>
+  <p>Touche pour réveiller Louis. Ensuite, dis « Louis… » ou garde le doigt sur son visage pour lui parler.</p>
+  <button class="big" id="startBtn">Réveiller Louis</button>
+</div>
+
+<dialog id="settings">
+  <h2>Réglages de Louis</h2>
+  <h3 style="margin-top:4px">Cerveau</h3>
+  <p class="hint">Louis essaie toujours le moins cher : le téléphone seul, puis la clé gratuite, puis Groq, et la clé payante seulement en dernier recours, sous ton plafond. Les clés restent sur ce téléphone.</p>
+  <label for="cfgKeyFree">Clé Gemini gratuite (prioritaire)</label>
+  <div class="keyrow"><input id="cfgKeyFree" type="password" autocomplete="off" placeholder="AIza…"><button class="btn paste" data-for="cfgKeyFree">Coller</button></div>
+  <p class="hint"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Créer la clé gratuite ↗</a> : « Create API key » → nouveau projet, sans facturation. Copie la clé, reviens ici, touche « Coller ».</p>
+  <label for="cfgGroq">Clé Groq (secours gratuit, facultatif)</label>
+  <div class="keyrow"><input id="cfgGroq" type="password" autocomplete="off" placeholder="gsk_…"><button class="btn paste" data-for="cfgGroq">Coller</button></div>
+  <p class="hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer la clé Groq ↗</a> : gratuit, sans carte bancaire.</p>
+  <label for="cfgKey">Clé Gemini payante (dernier recours)</label>
+  <div class="keyrow"><input id="cfgKey" type="password" autocomplete="off" placeholder="AIza…"><button class="btn paste" data-for="cfgKey">Coller</button></div>
+  <label for="cfgBudget">Plafond payant par mois ($)</label>
+  <input id="cfgBudget" type="number" min="0" step="0.5">
+  <p class="hint">Une fois le plafond atteint, la clé payante n'est plus utilisée jusqu'au mois suivant.</p>
+  <h3>Voix</h3>
+  <label for="cfgVoiceEngine">Voix de Louis</label>
+  <select id="cfgVoiceEngine">
+    <option value="tom">Tom (sur le téléphone, gratuite)</option>
+    <option value="siwis">Siwis (sur le téléphone, gratuite)</option>
+    <option value="upmc">UPMC (sur le téléphone, gratuite)</option>
+    <option value="gemini">Gemini (en ligne, quota gratuit très limité)</option>
+    <option value="telephone">Voix d'Android (sans effet droïde)</option>
+  </select>
+  <label for="cfgDroid">Effet droïde</label>
+  <select id="cfgDroid">
+    <option value="protocolaire">Protocolaire</option>
+    <option value="petit">Petit droïde</option>
+    <option value="lourd">Unité lourde</option>
+    <option value="retro">Rétro 8 bits</option>
+    <option value="talkie">Talkie</option>
+    <option value="aucun">Aucun</option>
+  </select>
+  <div class="row"><label><input id="cfgBips" type="checkbox"> Bips de droïde</label><button class="btn" id="voiceTest">Écouter</button></div>
+  <h3>Mode direct (Gemini Live)</h3>
+  <label for="cfgVoice">Timbre Gemini</label>
+  <select id="cfgVoice"></select>
+  <label for="cfgModel">Modèle</label>
+  <select id="cfgModel">
+    <option value="gemini-3.1-flash-live-preview">Gemini 3.1 Flash Live — rapide et économique</option>
+    <option value="gemini-2.5-flash-native-audio-preview-12-2025">Gemini 2.5 Flash Audio — ancien, économique</option>
+  </select>
+  <h3>Apparence et comportement</h3>
+  <label for="cfgTheme">Couleur des yeux</label>
+  <select id="cfgTheme">
+    <option value="ambre">Ambre</option>
+    <option value="cyan">Cyan</option>
+    <option value="menthe">Menthe</option>
+    <option value="lilas">Lilas</option>
+    <option value="corail">Corail</option>
+    <option value="blanc">Blanc lunaire</option>
+  </select>
+  <label for="cfgCity">Ville pour la météo</label>
+  <input id="cfgCity" type="text" autocomplete="off" placeholder="Ta ville">
+  <label for="cfgFiche">Ma fiche (qui je suis, ce que Louis doit savoir)</label>
+  <textarea id="cfgFiche" placeholder="Je m'appelle… J'habite… Mes projets en cours…"></textarea>
+  <label for="cfgIdle">Il raccroche après (secondes de silence)</label>
+  <input id="cfgIdle" type="number" min="5" max="120">
+  <p class="hint">Plus c'est court, moins ça coûte : le micro est facturé tant que la conversation est ouverte. 10 à 12 secondes conseillées.</p>
+  <div class="row">
+    <label><input id="cfgWake" type="checkbox"> Réveil par « Louis »</label>
+    <label><input id="cfgSubs" type="checkbox"> Sous-titres</label>
+    <label><input id="cfgMouth" type="checkbox"> Bouche</label>
+  </div>
+  <div class="row">
+    <label><input id="cfgHalf" type="checkbox"> Ne pas écouter pendant qu'il parle</label>
+    <label><input id="cfgMirror" type="checkbox"> Inverser le regard</label>
+    <label><input id="cfgClock" type="checkbox"> Horloge quand il dort</label>
+  </div>
+
+  <h3>Maison (Home Assistant)</h3>
+  <label for="cfgHaUrl">Adresse (relais Louis)</label>
+  <input id="cfgHaUrl" type="text" placeholder="https://louis-robot.vercel.app/ha" autocomplete="off">
+  <label for="cfgHaToken">Jeton d'accès longue durée</label>
+  <input id="cfgHaToken" type="password" autocomplete="off">
+  <div class="row"><button class="btn" id="haTest">Tester la connexion</button><span id="haState" class="hint"></span></div>
+  <p class="hint">Lumières, prises, volets, chauffage, médias, scènes, scripts et capteurs. Serrures et alarme sont bloquées.</p>
+
+  <h3>Corps (Bluetooth)</h3>
+  <div class="row"><button class="btn" id="bleBtn">Connecter le corps</button><span id="bleState" class="hint">Non connecté</span></div>
+
+  <h3>Dépenses</h3>
+  <div id="spend" class="spend"></div>
+  <h3>Journal des échanges</h3>
+  <div class="row" style="margin-top:0"><button class="btn" id="copyReport">Copier le rapport</button><button class="btn" id="clearJournal">Vider</button><span id="copyState" class="hint"></span></div>
+  <ul class="jr" id="journal"></ul>
+
+  <h3>Mémoire de Louis</h3>
+  <ul class="mem" id="memList"></ul>
+  <div class="row">
+    <button class="btn" id="memExport">Exporter (sauvegarde)</button>
+    <label class="btn" for="memImport" style="display:inline-flex">Importer</label>
+    <input id="memImport" type="file" accept="application/json" hidden>
+  </div>
+
+  <div class="row" style="margin-top:20px; justify-content:flex-end">
+    <button class="btn" id="cfgCancel">Fermer</button>
+    <button class="btn main" id="cfgSave">Enregistrer</button>
+  </div>
+</dialog>
+
+<script type="module">
+// ============ Réglages & mémoire ============
+const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', bips: true, haUrl: location.origin + '/ha', haToken: '' };
+const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
+const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
+if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
+let memory = store.get('louis.memory', []);
+const saveMem = () => store.set('louis.memory', memory);
+const themeColor = () => THEMES[cfg.theme] || THEMES.ambre;
+const applyTheme = () => document.documentElement.style.setProperty('--eye', themeColor());
+applyTheme();
+
+// ============ Éléments ============
+const $ = (id) => document.getElementById(id);
+const canvas = $('eyes'), ctx = canvas.getContext('2d');
+const statusEl = $('status'), subsEl = $('subs'), cardEl = $('card'), timerEl = $('timer');
+const setStatus = (t) => { statusEl.textContent = t || ''; };
+const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+function mix(hex, to, k) { // mélange une couleur vers le blanc (to=255) ou le noir (to=0)
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  return `rgb(${Math.round(lerp(r, to, k))},${Math.round(lerp(g, to, k))},${Math.round(lerp(b, to, k))})`;
+}
+
+// ============ Le visage ============
+// open : ouverture des yeux · happy : yeux en « ^ » · brow : sourcils (+ fâché, − triste) · mouth : sourire (+) / moue (−) · mo : bouche ouverte
+const EMO = {
+  neutre:    { open: 1.00, happy: 0, brow: 0,    browY: 0,     mouth: 0.15, mo: 0,    pupil: 1.0 },
+  content:   { open: 1.00, happy: 1, brow: 0,    browY: -0.08, mouth: 0.75, mo: 0.12, pupil: 1.0 },
+  rire:      { open: 1.00, happy: 1, brow: 0,    browY: -0.15, mouth: 0.85, mo: 0.55, pupil: 1.0, blush: 1 },
+  triste:    { open: 0.80, happy: 0, brow: -0.6, browY: 0.04,  mouth: -0.55, mo: 0,   pupil: 1.1, color: '#6FA8FF' },
+  surpris:   { open: 1.25, happy: 0, brow: 0,    browY: -0.32, mouth: 0,    mo: 0.5,  pupil: 0.6 },
+  colere:    { open: 0.72, happy: 0, brow: 0.7,  browY: 0.12,  mouth: -0.45, mo: 0.1, pupil: 0.8, color: '#FF5A4A' },
+  fatigue:   { open: 0.30, happy: 0, brow: -0.15, browY: 0.16, mouth: 0,    mo: 0.1,  pupil: 1.0 },
+  amoureux:  { open: 1.00, happy: 0, brow: 0,    browY: -0.1,  mouth: 0.8,  mo: 0.1,  pupil: 1.0, color: '#FF4F8B', heart: 1, blush: 1 },
+  malicieux: { open: 0.62, happy: 0, brow: 0.35, browY: 0.02,  mouth: 0.5,  mo: 0,    pupil: 0.9, asym: 1, smirk: 1, color: '#C08CFF' },
+  reflechit: { open: 0.85, happy: 0, brow: 0.1,  browY: -0.05, mouth: 0.05, mo: 0,    pupil: 0.9, asym: 1, lookUp: 1 },
+  etourdi:   { open: 1.00, happy: 0, brow: -0.2, browY: -0.1,  mouth: -0.1, mo: 0.1,  pupil: 1.0, spiral: 1, wavy: 1, color: '#9FF5C8' },
+  dort:      { open: 0.02, happy: 0, brow: -0.1, browY: 0.2,   mouth: 0,    mo: 0,    pupil: 1.0, dim: 1 }
+};
+const NUM = ['open', 'happy', 'brow', 'browY', 'mouth', 'mo', 'pupil'];
+let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false;
+const eye = { hop: 0, wiggle: 0, jitterUntil: 0, tiltX: 0, tiltY: 0, lookX: 0, lookY: 0, tx: 0, ty: 0, blink: 0, nextBlink: 0, winkUntil: 0, winkSide: 'L',
+  emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
+let mode = 'off'; // off | sleep | connecting | listen | think | speak
+function setEmotion(name, ms = 2500) { if (!EMO[name]) return; eye.emo = name; eye.emoUntil = performance.now() + ms; }
+function baseEmotion() {
+  if (mode === 'off' || (mode === 'sleep' && !awake)) return 'dort';
+  if (mode === 'think' || mode === 'connecting') return 'reflechit';
+  return 'neutre';
+}
+function resize() { const r = window.devicePixelRatio || 1; canvas.width = innerWidth * r; canvas.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); }
+addEventListener('resize', resize); resize();
+
+function heartPath(x, y, s) {
+  ctx.beginPath(); ctx.moveTo(x, y + s * 0.75);
+  ctx.bezierCurveTo(x - s * 1.25, y - s * 0.05, x - s * 0.75, y - s * 1.05, x, y - s * 0.45);
+  ctx.bezierCurveTo(x + s * 0.75, y - s * 1.05, x + s * 1.25, y - s * 0.05, x, y + s * 0.75); ctx.closePath();
+}
+function starPath(x, y, r, rot) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+  ctx.closePath();
+}
+function drawEye(x, y, W, H, side, blinkK, color, now) {
+  const c = eye.cur, glow = c.dim ? 8 : (mode === 'listen' ? 34 : 20);
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = glow;
+  if (c.spiral) {
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, W * 0.08); ctx.lineCap = 'round'; ctx.beginPath();
+    const rot = now / 150 * (side === 'L' ? 1 : -1);
+    for (let a = 0; a < Math.PI * 6; a += 0.15) { const r = (a / (Math.PI * 6)) * W * 0.52, px = x + Math.cos(a + rot) * r, py = y + Math.sin(a + rot) * r; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.stroke(); ctx.restore(); return;
+  }
+  if (c.heart) {
+    const k = 1 + Math.sin(now / 150) * 0.07;
+    const g = ctx.createRadialGradient(x - W * 0.15, y - W * 0.2, 0, x, y, W * 0.8);
+    g.addColorStop(0, mix(color, 255, 0.5)); g.addColorStop(1, color);
+    ctx.fillStyle = g; heartPath(x, y, W * 0.6 * k * (1 - blinkK * 0.8)); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x - W * 0.22, y - W * 0.22, W * 0.07, 0, Math.PI * 2); ctx.fill();
+    ctx.restore(); return;
+  }
+  const winking = now < eye.winkUntil && side === eye.winkSide;
+  const happy = winking ? 1 : c.happy;
+  const open = c.open * (1 - blinkK);
+  ctx.strokeStyle = color; ctx.lineCap = 'round';
+  if (happy > 0.5) { // yeux qui sourient « ^ »
+    ctx.lineWidth = W * 0.16; ctx.beginPath();
+    ctx.moveTo(x - W * 0.42, y + H * 0.12); ctx.quadraticCurveTo(x, y - H * 0.5, x + W * 0.42, y + H * 0.12); ctx.stroke();
+    ctx.restore(); return;
+  }
+  if (open < 0.09) { // yeux fermés
+    ctx.lineWidth = W * 0.1; ctx.globalAlpha = c.dim ? 0.55 : 1; ctx.beginPath();
+    ctx.moveTo(x - W * 0.42, y); ctx.quadraticCurveTo(x, y + H * 0.14, x + W * 0.42, y); ctx.stroke();
+    ctx.restore(); return;
+  }
+  const w = W * (1 + Math.max(0, c.open - 1) * 0.35), h = H * open, r = Math.min(w, h) * 0.44;
+  const g = ctx.createRadialGradient(x - w * 0.18, y - h * 0.25, 0, x, y, Math.max(w, h) * 0.75);
+  g.addColorStop(0, mix(color, 255, 0.55)); g.addColorStop(0.55, color); g.addColorStop(1, mix(color, 0, 0.25));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, r); ctx.fill();
+  ctx.shadowBlur = 0; ctx.clip();
+  // pupille + reflets
+  const px = x + eye.lookX * w * 0.2 + (c.lookUp ? w * 0.12 : 0), py = y + eye.lookY * h * 0.16 - (c.lookUp ? h * 0.18 : 0);
+  const pr = Math.min(w * 0.3, H * 0.34) * c.pupil;
+  ctx.fillStyle = 'rgba(8,12,18,0.82)'; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(px - pr * 0.38, py - pr * 0.42, pr * 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(px + pr * 0.36, py + pr * 0.32, pr * 0.13, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawBrow(x, y, W, H, side, color) {
+  const c = eye.cur; if (c.heart || c.spiral) return;
+  let by = y - H * 0.74 + c.browY * H - Math.max(0, c.open - 1) * H * 0.45, ang = c.brow * 0.42 * (side === 'L' ? 1 : -1);
+  if (c.asym && side === 'R') { by -= H * 0.16; ang = -ang * 0.4; }
+  ctx.save(); ctx.translate(x, by); ctx.rotate(ang);
+  ctx.strokeStyle = color; ctx.globalAlpha = c.dim ? 0.35 : 0.9; ctx.lineWidth = W * 0.085; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-W * 0.36, 0); ctx.lineTo(W * 0.36, 0); ctx.stroke(); ctx.restore();
+}
+function drawMouth(x, y, W, color, now) {
+  const c = eye.cur; if (!cfg.mouth || c.dim) return;
+  const mw = W * 0.62, s = c.mouth, mo = clamp(c.mo + eye.level * 0.9, 0, 1.2);
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = W * 0.075; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.shadowColor = color; ctx.shadowBlur = 12;
+  const sm = c.smirk ? mw * 0.12 : 0;
+  if (c.wavy) {
+    ctx.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20, px = x - mw / 2 + t * mw, py = y + Math.sin(t * Math.PI * 4 + now / 120) * W * 0.05; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
+  } else if (mo < 0.06) {
+    ctx.beginPath(); ctx.moveTo(x - mw / 2, y - s * mw * 0.12); ctx.quadraticCurveTo(x + sm, y + s * mw * 0.45, x + mw / 2, y - s * mw * 0.12 - sm); ctx.stroke();
+  } else {
+    const top = y - s * mw * 0.1;
+    ctx.beginPath(); ctx.moveTo(x - mw / 2, top); ctx.quadraticCurveTo(x, y + s * mw * 0.3, x + mw / 2, top);
+    ctx.quadraticCurveTo(x, y + s * mw * 0.3 + mo * mw * 0.85, x - mw / 2, top); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + s * mw * 0.2 + mo * mw * 0.25, mw * 0.22, mo * mw * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ============ Particules (cœurs, étoiles, zzz, vapeur, bulles…) ============
+let parts = [];
+function spawn(type, o = {}) { parts.push({ type, born: performance.now(), life: 1500, x: 0, y: 0, vx: 0, vy: 0, s: 1, ...o }); }
+function fx() { return eye.face; }
+function pHearts(n) { const f = fx(); for (let i = 0; i < n; i++) spawn('heart', { x: f.x + rnd(-f.gap - f.W, f.gap + f.W), y: f.y + f.H * rnd(0.3, 0.9), vx: rnd(-0.4, 0.4), vy: rnd(1.1, 2.4), s: f.W * rnd(0.1, 0.2), life: rnd(1500, 2400) }); }
+function pStars(n) { for (let i = 0; i < n; i++) spawn('star', { a: i * Math.PI * 2 / n, life: 2800 }); }
+function pSparks(n) { const f = fx(); for (let i = 0; i < n; i++) spawn('spark', { x: f.x + rnd(-f.gap - f.W * 1.2, f.gap + f.W * 1.2), y: f.y + rnd(-f.H, f.H), s: f.W * rnd(0.06, 0.12), life: rnd(500, 900) }); }
+function pSteam(n) { const f = fx(); for (let i = 0; i < n; i++) { const side = i % 2 ? 1 : -1; spawn('steam', { x: f.x + side * (f.gap / 2 + f.W * 1.05), y: f.y - f.H * 0.7, vx: side * rnd(0.3, 0.9), vy: rnd(0.8, 1.6), s: f.W * 0.1, life: rnd(900, 1400), born: performance.now() + i * 120 }); } }
+function pZ() { const f = fx(); spawn('z', { x: f.x + f.gap / 2 + f.W * 0.9, y: f.y - f.H * 0.3, vx: 0.35, vy: 0.55, s: f.W * 0.2, life: 2600 }); }
+function pNote() { const f = fx(); spawn('note', { x: f.x + f.gap / 2 + f.W, y: f.y + f.H * 0.6, vx: rnd(0.3, 0.8), vy: rnd(0.7, 1.1), s: f.W * 0.22, life: 1800, txt: pick(['♪', '♫']) }); }
+function pBang(txt) { const f = fx(); spawn('bang', { x: f.x + f.gap / 2 + f.W * 0.9, y: f.y - f.H * 0.95, s: f.W * 0.5, life: 900, txt }); }
+function pTear() { const f = fx(); spawn('drop', { x: f.x - f.gap / 2 - f.W / 2 - f.W * 0.2, y: f.y + f.H * 0.35, vy: 0, s: f.W * 0.08, life: 1100 }); }
+function say(txt, ms = 1900) { parts = parts.filter(p => p.type !== 'bubble'); spawn('bubble', { txt, life: ms }); }
+function drawParts(now) {
+  const f = fx();
+  parts = parts.filter(p => now - p.born < p.life);
+  for (const p of parts) {
+    const t = (now - p.born) / p.life; if (t < 0) continue;
+    ctx.save();
+    switch (p.type) {
+      case 'heart': p.y -= p.vy; p.x += p.vx + Math.sin(now / 200 + p.s) * 0.6; ctx.globalAlpha = 1 - t; ctx.fillStyle = '#FF4F8B'; heartPath(p.x, p.y, p.s); ctx.fill(); break;
+      case 'star': { const a = p.a + now / 260, rx = f.gap / 2 + f.W * 1.3, x = f.x + Math.cos(a) * rx, y = f.y - f.H * 0.75 + Math.sin(a) * f.H * 0.22;
+        ctx.globalAlpha = t > 0.75 ? (1 - t) * 4 : 1; ctx.fillStyle = '#FFE066'; ctx.shadowColor = '#FFE066'; ctx.shadowBlur = 10; starPath(x, y, f.W * 0.13, now / 200); ctx.fill(); break; }
+      case 'spark': ctx.globalAlpha = Math.sin(t * Math.PI); ctx.fillStyle = '#FFFFFF'; ctx.shadowColor = '#FFF'; ctx.shadowBlur = 8; starPath(p.x, p.y, p.s * (0.6 + Math.sin(t * Math.PI)), t * 3); ctx.fill(); break;
+      case 'steam': p.y -= p.vy; p.x += p.vx; ctx.globalAlpha = 0.55 * (1 - t); ctx.fillStyle = '#B9C2CC'; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (1 + t * 2.2), 0, Math.PI * 2); ctx.fill(); break;
+      case 'z': p.y -= p.vy; p.x += p.vx; ctx.globalAlpha = Math.sin(t * Math.PI) * 0.8; ctx.fillStyle = mix(themeColor(), 0, 0.35); ctx.font = `700 ${Math.round(p.s * (0.7 + t))}px system-ui`; ctx.fillText('z', p.x, p.y); break;
+      case 'note': p.y -= p.vy; p.x += p.vx + Math.sin(now / 150) * 0.5; ctx.globalAlpha = 1 - t; ctx.fillStyle = themeColor(); ctx.font = `700 ${Math.round(p.s)}px system-ui`; ctx.fillText(p.txt, p.x, p.y); break;
+      case 'drop': p.vy += 0.25; p.y += p.vy; ctx.globalAlpha = 1 - t * 0.7; ctx.fillStyle = '#7FC8FF'; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.moveTo(p.x - p.s, p.y); ctx.lineTo(p.x, p.y - p.s * 2.4); ctx.lineTo(p.x + p.s, p.y); ctx.fill(); break;
+      case 'bang': { const k = t < 0.2 ? t / 0.2 : 1; ctx.globalAlpha = t > 0.7 ? (1 - t) / 0.3 : 1; ctx.fillStyle = '#FFE066'; ctx.font = `900 ${Math.round(p.s * k)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText(p.txt, p.x, p.y); break; }
+      case 'bubble': {
+        const fs = Math.max(15, Math.min(26, f.W * 0.2)); ctx.font = `600 ${fs}px system-ui`;
+        const tw = ctx.measureText(p.txt).width, bw = tw + fs * 1.3, bh = fs * 1.9;
+        let bx = f.x + f.gap / 2 + f.W * 0.55, by = f.y - f.H * 1.05 - bh;
+        bx = clamp(bx, 8, innerWidth - bw - 8); by = clamp(by, 8, innerHeight - bh - 8);
+        const k = t < 0.12 ? 0.6 + 0.4 * (t / 0.12) : 1; ctx.globalAlpha = t > 0.85 ? (1 - t) / 0.15 : 1;
+        ctx.translate(bx + bw / 2, by + bh / 2); ctx.scale(k, k); ctx.translate(-bw / 2, -bh / 2);
+        ctx.fillStyle = 'rgba(245,247,250,0.95)'; ctx.beginPath(); ctx.roundRect(0, 0, bw, bh, bh / 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bw * 0.18, bh - 2); ctx.lineTo(bw * 0.1, bh + fs * 0.6); ctx.lineTo(bw * 0.32, bh - 2); ctx.fill();
+        ctx.fillStyle = '#15191E'; ctx.textBaseline = 'middle'; ctx.fillText(p.txt, fs * 0.65, bh / 2 + 1); break;
+      }
+    }
+    ctx.restore();
+  }
+}
+
+// ============ Boucle d'animation ============
+let zAt = 0;
+function draw(now) {
+  const Wv = innerWidth, Hv = innerHeight;
+  ctx.clearRect(0, 0, Wv, Hv);
+  if (now > eye.emoUntil) eye.emo = baseEmotion();
+  const target = EMO[eye.emo];
+  for (const k of NUM) eye.cur[k] = lerp(eye.cur[k], target[k], 0.16);
+  for (const k of ['color', 'heart', 'spiral', 'wavy', 'asym', 'smirk', 'lookUp', 'dim', 'blush']) eye.cur[k] = target[k];
+  idleTick(now);
+  const sleeping = mode === 'off' || (mode === 'sleep' && !awake);
+  // regard
+  if (now - eye.faceSeen > 1500 && now > eye.wanderAt && !sleeping) { eye.tx = rnd(-0.6, 0.6); eye.ty = rnd(-0.3, 0.3); eye.wanderAt = now + 1200 + Math.random() * 3000; }
+  if (sleeping) { eye.tx = 0; eye.ty = 0.2; }
+  if (mode === 'think') { eye.tx = 0.5; eye.ty = -0.5; }
+  const noFace = now - eye.faceSeen > 1500;
+  eye.lookX = lerp(eye.lookX, clamp(eye.tx + (noFace ? eye.tiltX * 0.6 : 0), -1, 1), 0.14);
+  eye.lookY = lerp(eye.lookY, clamp(eye.ty + (noFace ? eye.tiltY * 0.4 : 0), -1, 1), 0.14);
+  if (now > eye.nextBlink) { eye.blink = now; eye.nextBlink = now + 2000 + Math.random() * 4000; if (Math.random() < 0.15) eye.nextBlink = now + 260; }
+  const bt = (now - eye.blink) / 150, blinkK = sleeping ? 0 : (bt < 1 ? Math.sin(bt * Math.PI) : 0);
+  eye.level = lerp(eye.level, mode === 'speak' ? (synthOn ? 0.25 + 0.35 * Math.abs(Math.sin(now / 85)) : speakLevel()) : 0, 0.35);
+  // mise en page : grand visage, ou petit visage dans le coin quand l'écran affiche quelque chose
+  const weatherOn = weather && now < weather.until, cardOn = cardEl.classList.contains('on'), panel = weatherOn || cardOn, portrait = Hv > Wv;
+  let fxp, fyp, W;
+  if (panel) { if (portrait) { fxp = Wv / 2; fyp = Hv * 0.1; W = Wv * 0.1; } else { fxp = Wv * 0.14; fyp = Hv * 0.3; W = Math.min(Wv * 0.06, Hv * 0.13); } }
+  else { fxp = Wv / 2; fyp = sleeping && cfg.clock ? Hv * 0.34 : Hv * 0.43; W = Math.min(Wv * 0.16, Hv * 0.28); }
+  const H = W * 1.2 * (1 + eye.level * 0.08), gap = W * 0.8;
+  const hopT = (now - eye.hop) / 520, hopY = hopT < 1 ? Math.sin(hopT * Math.PI) * W * 0.28 : 0;
+  const wigT = (now - eye.wiggle) / 900, wigX = wigT < 1 ? Math.sin(wigT * Math.PI * 10) * W * 0.12 * (1 - wigT) : 0;
+  const jit = now < eye.jitterUntil ? W * 0.12 : 0;
+  const laugh = eye.emo === 'rire' ? Math.sin(now / 55) * W * 0.04 : 0;
+  const breathe = Math.sin(now / 1700) * W * 0.025;
+  const cx = fxp + eye.lookX * (panel ? W * 0.3 : Wv * 0.05) + wigX + rnd(-jit, jit);
+  const cy = fyp + eye.lookY * (panel ? W * 0.2 : Hv * 0.035) - hopY + rnd(-jit, jit) + laugh + breathe;
+  eye.face = { x: cx, y: cy, W, H, gap };
+  const color = eye.cur.color || themeColor();
+  if (weatherOn) drawWeather(now, Wv, Hv, portrait);
+  const lx = cx - gap / 2 - W / 2, rx = cx + gap / 2 + W / 2;
+  if (eye.cur.blush) { ctx.save(); ctx.fillStyle = 'rgba(255,90,140,0.32)'; for (const x of [lx - W * 0.1, rx + W * 0.1]) { ctx.beginPath(); ctx.ellipse(x, cy + H * 0.48, W * 0.26, W * 0.11, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
+  drawBrow(lx, cy, W, H, 'L', color); drawBrow(rx, cy, W, H, 'R', color);
+  drawEye(lx, cy, W, H, 'L', blinkK, color, now); drawEye(rx, cy, W, H, 'R', blinkK, color, now);
+  drawMouth(cx, cy + H * 0.86, W, color, now);
+  if (mode === 'listen') { // petites barres qui montrent qu'il entend
+    ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.8;
+    for (let i = -1; i <= 1; i++) { const bh = W * (0.06 + eye.mic * 0.35 * (1 - Math.abs(i) * 0.35) + Math.abs(Math.sin(now / 180 + i)) * 0.04); ctx.beginPath(); ctx.roundRect(cx + i * W * 0.14 - W * 0.04, cy + H * 1.25 - bh / 2, W * 0.08, bh, W * 0.04); ctx.fill(); }
+    ctx.restore();
+  }
+  if (sleeping && now > zAt) { pZ(); zAt = now + 1400; }
+  drawParts(now);
+  if (sleeping && cfg.clock && !panel) {
+    const d = new Date(); ctx.save(); ctx.textAlign = 'center'; ctx.fillStyle = mix(themeColor(), 0, 0.3);
+    ctx.font = `200 ${Math.round(Math.min(Hv * 0.17, Wv * 0.14))}px system-ui`; ctx.fillText(d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), Wv / 2, Hv * 0.80);
+    ctx.font = `400 ${Math.round(Math.min(Hv * 0.035, 22))}px system-ui`; ctx.fillStyle = mix(themeColor(), 0, 0.5);
+    ctx.fillText(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), Wv / 2, Hv * 0.91); ctx.restore();
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// ============ Caméra & suivi du visage (sur le téléphone, gratuit) ============
+const video = $('cam');
+let detector = null, camStream = null, lastFace = null;
+async function startCamera() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 }, audio: false });
+    video.srcObject = camStream; await video.play();
+    const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+    const files = await vision.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+    detector = await vision.FaceDetector.createFromOptions(files, {
+      baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite', delegate: 'GPU' },
+      runningMode: 'VIDEO', minDetectionConfidence: 0.5
+    });
+    trackLoop();
+  } catch (e) { console.warn('Caméra / suivi indisponible', e); }
+}
+let lastTrack = 0;
+function trackLoop(now = performance.now()) {
+  if (detector && video.readyState >= 2 && now - lastTrack > 100) {
+    lastTrack = now;
+    const res = detector.detectForVideo(video, now);
+    const d = res.detections && res.detections[0];
+    if (d) {
+      const b = d.boundingBox, fcx = (b.originX + b.width / 2) / video.videoWidth, fcy = (b.originY + b.height / 2) / video.videoHeight;
+      eye.tx = clamp((0.5 - fcx) * 2.2 * (cfg.mirror ? -1 : 1), -1, 1); eye.ty = clamp((fcy - 0.45) * 2, -1, 1);
+      const away = now - eye.faceSeen;
+      if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
+      else { stim(); if (mode === 'sleep' && away > 120000) { setEmotion('content', 1500); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !'])); } }
+      eye.faceSeen = now; lastFace = { x: eye.tx, size: b.width / video.videoWidth, t: now };
+      followStep();
+    }
+  }
+  requestAnimationFrame(trackLoop);
+}
+function grabFrame() {
+  if (!video.videoWidth) return null;
+  const c = document.createElement('canvas'); const s = Math.min(1, 640 / video.videoWidth);
+  c.width = video.videoWidth * s; c.height = video.videoHeight * s;
+  c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.75).split(',')[1];
+}
+
+// ============ Réveil par « Louis » ============
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recWanted = false;
+const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function startWake() {
+  if (!SR || !cfg.wake || rec) return;
+  recWanted = true;
+  rec = new SR(); rec.lang = 'fr-FR'; rec.continuous = true; rec.interimResults = true;
+  let heardAt = 0, lastRaw = '', fallback = null;
+  rec.onresult = (ev) => {
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = norm(ev.results[i][0].transcript);
+      if (/\b(louis|louie|loui)\b/.test(t)) {
+        const raw = ev.results[i][0].transcript.replace(/^.*?\blou(is|ie|i)\b[\s,.!?]*/i, '');
+        if (!heardAt) { heardAt = Date.now(); wake(); setEmotion('surpris', 900); pBang('!'); fallback = setTimeout(() => { stopWake(); startSession(lastRaw); }, 1800); }
+        lastRaw = raw.length > 2 ? raw : '';
+        if (ev.results[i].isFinal) { clearTimeout(fallback); stopWake(); startSession(lastRaw); return; }
+      }
+    }
+  };
+  rec.onend = () => { rec = null; if (recWanted && mode === 'sleep') setTimeout(startWake, 400); };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé pour le réveil vocal'); } };
+  try { rec.start(); } catch {}
+}
+function stopWake() { recWanted = false; if (rec) { try { rec.abort(); } catch {} rec = null; } }
+
+// ============ Audio : micro (16 kHz) et haut-parleur (24 kHz) ============
+let micCtx = null, micStream = null, micNode = null, playCtx = null, analyser = null, playQueue = [], nextTime = 0;
+const WORKLET = `class P extends AudioWorkletProcessor{constructor(){super();this.b=new Int16Array(1600);this.i=0}
+process(inp){const c=inp[0]&&inp[0][0];if(c){for(let k=0;k<c.length;k++){let s=Math.max(-1,Math.min(1,c[k]));this.b[this.i++]=s<0?s*32768:s*32767;if(this.i>=this.b.length){this.port.postMessage(this.b.slice(0));this.i=0}}}return true}}
+registerProcessor('pcm-capture',P)`;
+function b64FromInt16(a) { const u = new Uint8Array(a.buffer); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+let micSrc = null, micReady = null;
+function initMicCtx() {
+  if (micReady) return micReady;
+  micCtx = new AudioContext({ sampleRate: 16000 });
+  micReady = micCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }))).then(() => {
+    micNode = new AudioWorkletNode(micCtx, 'pcm-capture');
+    const mute = micCtx.createGain(); mute.gain.value = 0; micNode.connect(mute); mute.connect(micCtx.destination);
+    micNode.port.onmessage = (e) => {
+      if (!micSrc || !ws || ws.readyState !== 1 || !ready) return;
+      let m = 0; for (let i = 0; i < e.data.length; i += 8) m = Math.max(m, Math.abs(e.data[i])); eye.mic = lerp(eye.mic, Math.min(1, m / 12000), 0.5);
+      if (cfg.half && (mode === 'speak' || isSpeaking())) return;
+      ws.send(JSON.stringify({ realtimeInput: { audio: { data: b64FromInt16(e.data), mimeType: 'audio/pcm;rate=16000' } } }));
+    };
+  });
+  return micReady;
+}
+async function startMic() {
+  await initMicCtx();
+  if (micCtx.state === 'suspended') await micCtx.resume();
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  micSrc = micCtx.createMediaStreamSource(micStream);
+  micSrc.connect(micNode);
+}
+function stopMic() {
+  try { micSrc && micSrc.disconnect(); } catch {}
+  micStream && micStream.getTracks().forEach(t => t.stop());
+  micSrc = null; micStream = null; eye.mic = 0;
+}
+function ensurePlay() {
+  if (!playCtx) { playCtx = new AudioContext({ sampleRate: 24000 }); analyser = playCtx.createAnalyser(); analyser.fftSize = 256; analyser.connect(playCtx.destination); }
+  if (playCtx.state === 'suspended') playCtx.resume();
+}
+// ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
+const DROIDS = {
+  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 },
+  petit:        { wet: 80, pitch: 122, metal: 45, ring: 40, crush: 15, radio: 10 },
+  lourd:        { wet: 85, pitch: 80, metal: 60, ring: 55, crush: 10, radio: 40 },
+  retro:        { wet: 90, pitch: 108, metal: 20, ring: 15, crush: 75, radio: 0 },
+  talkie:       { wet: 80, pitch: 100, metal: 15, ring: 10, crush: 20, radio: 90 },
+  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 }
+};
+const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}
+constructor(){super();this.h=0;this.c=0}process(i,o,p){const a=i[0][0],b=o[0][0];if(!a)return true;const bits=p.bits[0],st=Math.max(1,Math.round(p.step[0])),q=Math.pow(2,bits-1);
+for(let k=0;k<a.length;k++){if(this.c++%st===0)this.h=Math.round(a[k]*q)/q;b[k]=this.h}return true}}registerProcessor('crush',C)`;
+let droid = null, droidP = null;
+function initDroid() {
+  ensurePlay(); if (droidP) return droidP;
+  droidP = playCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([CRUSH], { type: 'application/javascript' }))).then(() => {
+    const ac = playCtx, n = {};
+    n.input = ac.createGain(); n.dry = ac.createGain(); n.wet = ac.createGain();
+    n.hp = ac.createBiquadFilter(); n.hp.type = 'highpass'; n.lp = ac.createBiquadFilter(); n.lp.type = 'lowpass';
+    n.peak = ac.createBiquadFilter(); n.peak.type = 'peaking'; n.peak.frequency.value = 1800; n.peak.Q.value = 1.2;
+    n.ringIn = ac.createGain(); n.ringClean = ac.createGain(); n.ringMod = ac.createGain(); n.ringMod.gain.value = 0; n.ringOut = ac.createGain();
+    n.osc = ac.createOscillator(); n.osc.frequency.value = 60; n.oscAmt = ac.createGain(); n.osc.connect(n.oscAmt); n.oscAmt.connect(n.ringMod.gain); n.osc.start();
+    n.combIn = ac.createGain(); n.delay = ac.createDelay(0.05); n.fb = ac.createGain(); n.combOut = ac.createGain(); n.combDry = ac.createGain();
+    n.crush = new AudioWorkletNode(ac, 'crush'); n.drive = ac.createWaveShaper();
+    n.comp = ac.createDynamicsCompressor(); n.comp.threshold.value = -20; n.comp.ratio.value = 4; n.master = ac.createGain(); n.master.gain.value = 1.15;
+    n.input.connect(n.dry); n.dry.connect(n.comp); n.input.connect(n.hp); n.hp.connect(n.ringIn);
+    n.ringIn.connect(n.ringClean); n.ringIn.connect(n.ringMod); n.ringClean.connect(n.ringOut); n.ringMod.connect(n.ringOut);
+    n.ringOut.connect(n.combIn); n.combIn.connect(n.combDry); n.combIn.connect(n.delay); n.delay.connect(n.fb); n.fb.connect(n.delay); n.delay.connect(n.combOut);
+    n.combDry.connect(n.crush); n.combOut.connect(n.crush); n.crush.connect(n.drive); n.drive.connect(n.peak); n.peak.connect(n.lp); n.lp.connect(n.wet); n.wet.connect(n.comp);
+    n.comp.connect(n.master); n.master.connect(analyser);
+    droid = n; applyDroid();
+  }).catch(e => { logEx({ err: 'effet droïde : ' + e.message }); });
+  return droidP;
+}
+const droidFx = () => DROIDS[cfg.droid] || DROIDS.protocolaire;
+function applyDroid() {
+  if (!droid) return; const f = droidFx(), n = droid, t = playCtx.currentTime, s = (p, v) => p.setTargetAtTime(v, t, 0.03);
+  const w = f.wet / 100; s(n.dry.gain, 1 - w); s(n.wet.gain, w);
+  const r = f.ring / 100; s(n.ringClean.gain, 1 - r * 0.85); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90);
+  const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
+  const c = f.crush / 100; n.crush.parameters.get('bits').setValueAtTime(c > 0 ? 16 - c * 12 : 16, t); n.crush.parameters.get('step').setValueAtTime(1 + Math.round(c * 7), t);
+  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, 11000 - ra * 8000); s(n.peak.gain, 2 + ra * 7);
+  const k = ra * 6 + c * 2, cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = k <= 0 ? x : (1 + k) * x / (1 + k * Math.abs(x)); } n.drive.curve = cv;
+}
+function playBuf(buf) {
+  ensurePlay(); const rate = droidFx().pitch / 100;
+  const s = playCtx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; s.connect(droid ? droid.input : analyser);
+  const t = Math.max(nextTime, playCtx.currentTime + 0.04); s.start(t); nextTime = t + buf.duration / rate;
+  playQueue.push(s); s.onended = () => { playQueue = playQueue.filter(x => x !== s); };
+}
+function playPcm(b64) {
+  ensurePlay();
+  const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  playBuf(buf);
+}
+// ---- Langage astromech : bips originaux fabriqués à la volée ----
+function tone(f0, f1, d, type = 'sine', vib = 0) { return { f0, f1, d, type, vib }; }
+function bseq(k, lo, hi, up, d) { const o = []; for (let i = 0; i < k; i++) { const a = up ? lo + (hi - lo) * i / k : lo + Math.random() * (hi - lo); o.push(tone(a, up ? a * 1.25 : lo + Math.random() * (hi - lo), d * (0.7 + Math.random() * 0.8), 'sine', Math.random() < 0.3 ? 12 : 0)); if (Math.random() < 0.25) o.push(tone(0, 0, 0.03)); } return o; }
+const ASTRO = {
+  content: () => bseq(5, 900, 2400, true, 0.07),
+  ok: () => [tone(1200, 1500, 0.07), tone(0, 0, 0.04), tone(1800, 2200, 0.09)],
+  surpris: () => [tone(700, 3200, 0.28, 'sine', 6)],
+  triste: () => [tone(1400, 500, 0.55, 'sine', 4), tone(0, 0, 0.08), tone(700, 350, 0.4, 'sine', 3)],
+  refus: () => [tone(260, 200, 0.16, 'square'), tone(0, 0, 0.05), tone(220, 170, 0.22, 'square')],
+  reflechit: () => bseq(6, 600, 1600, false, 0.05)
+};
+function astro(kind, vol = 0.8) {
+  if (!cfg.bips || !ASTRO[kind]) return; ensurePlay();
+  let t = playCtx.currentTime + 0.02; const out = playCtx.createGain(); out.gain.value = 0.2 * vol; out.connect(analyser);
+  for (const x of ASTRO[kind]()) {
+    if (x.f0 > 0) { const o = playCtx.createOscillator(), g = playCtx.createGain(); o.type = x.type; o.frequency.setValueAtTime(x.f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, x.f1), t + x.d);
+      if (x.vib) { const l = playCtx.createOscillator(), lg = playCtx.createGain(); l.frequency.value = x.vib; lg.gain.value = x.f0 * 0.06; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + x.d); }
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.008); g.gain.setValueAtTime(1, t + x.d - 0.015); g.gain.linearRampToValueAtTime(0, t + x.d);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + x.d + 0.02); }
+    t += x.d;
+  }
+}
+function stopPlayback() { playQueue.forEach(s => { try { s.stop(); } catch {} }); playQueue = []; nextTime = 0; }
+const isSpeaking = () => playCtx && playCtx.currentTime < nextTime - 0.02;
+const lvlBuf = new Uint8Array(128);
+function speakLevel() { if (!analyser) return 0; analyser.getByteTimeDomainData(lvlBuf); let m = 0; for (const v of lvlBuf) m = Math.max(m, Math.abs(v - 128)); return Math.min(1, m / 60); }
+function beep() { ensurePlay(); for (let k = 0; k < 3; k++) { const o = playCtx.createOscillator(), g = playCtx.createGain(); o.frequency.value = 880; g.gain.value = 0.2; o.connect(g); g.connect(playCtx.destination); const t = playCtx.currentTime + k * 0.35; o.start(t); o.stop(t + 0.18); } }
+
+// ============ Émotions déduites de ce qu'il dit (gratuit, sans appel d'outil) ============
+let moodAt = 0;
+function moodFrom(text) {
+  const now = performance.now(); if (now - moodAt < 1500) return;
+  const t = norm(text.slice(-90));
+  let e = null;
+  if (/(haha|hihi|hé hé|mdr|trop drole|rigol)/.test(t)) e = 'rire';
+  else if (/(desole|dommage|malheureusement|triste|navre|oups)/.test(t)) e = 'triste';
+  else if (/(j.adore|je t.aime|trop mignon|calin|bisou)/.test(t)) e = 'amoureux';
+  else if (/(waouh|wow|incroyable|oh la la|ah bon|serieux \?)/.test(t)) e = 'surpris';
+  else if (/(super|genial|parfait|bravo|chouette|top|excellent|avec plaisir|bien sur|c.est fait|voila)/.test(t)) e = 'content';
+  else if (/(hmm|voyons|je reflechis|attends)/.test(t)) e = 'reflechit';
+  else if (/(grr|enerv|pas content|agace)/.test(t)) e = 'colere';
+  if (e) { moodAt = now; setEmotion(e, 2200); if (e === 'rire') pSparks(4); if (e === 'amoureux') pHearts(4); if (e === 'triste') pTear(); }
+}
+
+// ============ Outils que Gemini peut utiliser ============
+const TOOLS = [
+  { name: 'afficher_carte', description: "Affiche un grand panneau à l'écran à la place du visage : recette, liste, étapes, chiffres, définition, adresse. Pour une recette : elements = ingrédients, etapes = préparation.",
+    parameters: { type: 'OBJECT', properties: { titre: { type: 'STRING' }, sous_titre: { type: 'STRING' }, texte: { type: 'STRING' }, elements: { type: 'ARRAY', items: { type: 'STRING' } }, titre_elements: { type: 'STRING' }, etapes: { type: 'ARRAY', items: { type: 'STRING' } }, duree_secondes: { type: 'INTEGER' } }, required: ['titre'] } },
+  { name: 'masquer_carte', description: 'Retire le panneau affiché.' },
+  { name: 'meteo', description: 'Météo actuelle et des 3 prochains jours (gratuit). Affiche une météo animée en grand et renvoie le résumé à dire.',
+    parameters: { type: 'OBJECT', properties: { ville: { type: 'STRING', description: 'Vide = ville de l’utilisateur' } } } },
+  { name: 'minuteur', description: 'Minuteur visible avec alarme.', parameters: { type: 'OBJECT', properties: { secondes: { type: 'INTEGER' }, libelle: { type: 'STRING' } }, required: ['secondes'] } },
+  { name: 'retenir', description: "Mémorise un fait durable sur l'utilisateur (phrase courte).", parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
+  { name: 'oublier', description: 'Efface un fait mémorisé.', parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
+  { name: 'regarder', description: 'Photo avec la caméra pour voir devant Louis.' },
+  { name: 'se_deplacer', description: 'Fait bouger le corps à roues.',
+    parameters: { type: 'OBJECT', properties: { action: { type: 'STRING', enum: ['avancer','reculer','tourner_gauche','tourner_droite','stop','me_suivre','danser'] }, duree_ms: { type: 'INTEGER' } }, required: ['action'] } },
+  { name: 'dormir', description: "Termine la conversation (au revoir, merci c'est tout, tais-toi, dors)." }
+];
+let cardTimer = null, timerInt = null, wantSleep = false, quickEnd = false, endAt = 0;
+function showCard({ titre, sous_titre, texte, elements, titre_elements, etapes, duree_secondes }) {
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const hasL = elements && elements.length, hasE = etapes && etapes.length;
+  const list = hasL ? `<div><h3>${esc(titre_elements || (hasE ? 'Ingrédients' : ''))}</h3><ul>${elements.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '';
+  const steps = hasE ? `<div><h3>${hasL ? 'Préparation' : 'Étapes'}</h3><ol>${etapes.map(e => `<li>${esc(e)}</li>`).join('')}</ol></div>` : '';
+  cardEl.innerHTML = `<span class="close">toucher pour fermer</span><h2>${esc(titre)}</h2>${sous_titre ? `<p class="sub">${esc(sous_titre)}</p>` : ''}${texte ? `<p>${esc(texte)}</p>` : ''}${hasL || hasE ? `<div class="cols${hasL && hasE ? '' : ' one'}">${list}${steps}</div>` : ''}`;
+  cardEl.scrollTop = 0; weather = null; cardEl.classList.add('on'); clearTimeout(cardTimer);
+  cardTimer = setTimeout(hideCard, clamp(duree_secondes || (hasE ? 240 : 60), 10, 1800) * 1000);
+}
+function hideCard() { cardEl.classList.remove('on'); }
+cardEl.addEventListener('click', hideCard);
+function startTimer(sec, label) {
+  clearInterval(timerInt); const end = Date.now() + sec * 1000; timerEl.style.display = 'block';
+  const tick = () => {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    timerEl.innerHTML = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}${label ? `<small>${label.replace(/</g, '&lt;')}</small>` : ''}`;
+    if (left <= 0) { clearInterval(timerInt); beep(); wake(); setEmotion('surpris', 4000); pBang('!'); say('C’est l’heure !', 4000); showCard({ titre: 'Minuteur terminé', texte: label || '', duree_secondes: 60 }); setTimeout(() => { timerEl.style.display = 'none'; }, 8000); }
+  };
+  tick(); timerInt = setInterval(tick, 500);
+}
+async function runTool(name, args) {
+  switch (name) {
+    case 'afficher_carte': showCard(args); return 'affiché';
+    case 'masquer_carte': hideCard(); weather = null; return 'ok';
+    case 'meteo': return await meteo(args.ville);
+    case 'minuteur': quickEnd = true; startTimer(args.secondes, args.libelle); return `minuteur lancé (${args.secondes} s)`;
+    case 'retenir': memory.push({ fait: args.fait, date: new Date().toISOString().slice(0, 10) }); saveMem(); return 'retenu';
+    case 'oublier': {
+      const q = norm(args.fait); const before = memory.length;
+      memory = memory.filter(m => !norm(m.fait).includes(q) && !q.includes(norm(m.fait))); saveMem();
+      return before > memory.length ? 'oublié' : 'rien trouvé';
+    }
+    case 'regarder': {
+      const img = grabFrame(); if (!img) return 'caméra indisponible';
+      if (eco.on) { eco.img = img; return 'photo jointe ci-dessous : décris-la'; }
+      if (!ws) return 'caméra indisponible dans ce mode';
+      ws.send(JSON.stringify({ realtimeInput: { video: { data: img, mimeType: 'image/jpeg' } } }));
+      return 'photo envoyée';
+    }
+    case 'se_deplacer': return await bodyMove(args.action, args.duree_ms);
+    case 'maison_chercher': return haReady() ? await haSearch(args.texte, args.domaine) : 'Home Assistant non configuré';
+    case 'maison_allumes': { if (!haReady()) return 'Home Assistant non configuré'; const l = await haOn(); return l.length ? 'allumé : ' + l.join(', ') : 'rien n’est allumé'; }
+    case 'maison_etat': return haReady() ? await haState(args.entity_id) : 'Home Assistant non configuré';
+    case 'maison_commander': if (!haReady()) return 'Home Assistant non configuré'; quickEnd = true; return await haCommand(args.entity_id, args.action, args.valeur);
+    case 'dormir': wantSleep = true; return 'ok, dis au revoir en une phrase';
+  }
+  return 'outil inconnu';
+}
+
+// ============ Personnalité (100 % locale, aucun coût API) ============
+const night = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
+function stim() { lastStim = performance.now(); }
+function sleepNow() { awake = false; deepSleep = true; stim(); }
+function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ?', 'Oh ! Salut !', 'J’dormais pas…'])); } stim(); }
+function idleTick(now) {
+  if (mode !== 'sleep') return;
+  if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon… dodo.', 1500); return; }
+  if (!awake || now < nextIdle) return;
+  nextIdle = now + 5000 + Math.random() * 9000;
+  const r = Math.random();
+  if (r < (night() ? 0.4 : 0.14)) { setEmotion('fatigue', 1800); if (Math.random() < 0.4) say('Aaahh…', 1300); }
+  else if (r < 0.36) { eye.tx = Math.random() < 0.5 ? -0.95 : 0.95; eye.ty = -0.2; eye.wanderAt = now + 1200; }
+  else if (r < 0.48) { eye.winkSide = pick(['L', 'R']); eye.winkUntil = now + 400; }
+  else if (r < 0.60) { setEmotion('content', 1800); for (let i = 0; i < 4; i++) setTimeout(pNote, i * 350); }
+  else if (r < 0.70) { setEmotion('content', 1500); eye.hop = now; pSparks(3); }
+  else if (r < 0.80) { setEmotion('malicieux', 1500); eye.tx = 0.8; eye.wanderAt = now + 1500; }
+  else if (r < 0.88) { setEmotion('reflechit', 2000); if (Math.random() < 0.5) pBang('?'); }
+  else { setEmotion('surpris', 900); eye.tx = rnd(-1, 1); eye.ty = -0.6; eye.wanderAt = now + 1200; }
+}
+// Toucher : 1 tape = réaction, 2 tapes = dormir/réveiller, 3 tapes = chatouilles, appui long = parler, glisser = caresse
+let pDown = null, longTimer = null, tapTimer = null, taps = 0, lastTapPos = null, caressHearts = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  pDown = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dist: 0, long: false, caress: false };
+  longTimer = setTimeout(() => {
+    if (!pDown || pDown.dist > 20) return; pDown.long = true; clearTimeout(tapTimer); taps = 0; buzz(40);
+    if (!ws && !eco.on) { wake(); setEmotion('surpris', 800); pBang('!'); startSession(); }
+  }, 650);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!pDown) return; pDown.dist += Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y); pDown.x = e.clientX; pDown.y = e.clientY;
+  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmmh…', 'Encore !', 'Ronron…'])); }
+  else if (pDown.caress && pDown.dist > (caressHearts + 1) * 90) { caressHearts++; pHearts(1); eye.emoUntil = performance.now() + 2500; }
+});
+canvas.addEventListener('pointerup', (e) => {
+  clearTimeout(longTimer); const p = pDown; pDown = null;
+  if (!p || p.long || p.caress || p.dist > 20) return;
+  taps++; lastTapPos = { x: e.clientX, y: e.clientY }; clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { const n = taps; taps = 0; stim(); onTaps(n, lastTapPos); }, 300);
+});
+function onTaps(n, pos) {
+  const now = performance.now(), f = eye.face;
+  if (n === 1) {
+    if (weather) { weather = null; return; }
+    if (ws || eco.on) { if (mode === 'speak') { stopPlayback(); try { speechSynthesis.cancel(); } catch {} } return; }
+    if (!awake) { wake(); return; }
+    eye.tx = clamp((pos.x / innerWidth - 0.5) * 2.2, -1, 1); eye.ty = clamp((pos.y / innerHeight - 0.5) * 2, -1, 1); eye.wanderAt = now + 1500;
+    if (Math.abs(pos.x - f.x) < f.gap && pos.y > f.y + f.H * 0.45 && pos.y < f.y + f.H * 1.5) { setEmotion('surpris', 1000); pSparks(5); say('Boop !', 1200); buzz(25); return; }
+    const r = Math.random();
+    if (r < 0.25) { eye.winkSide = pick(['L', 'R']); eye.winkUntil = now + 450; setEmotion('content', 1200); }
+    else if (r < 0.5) { setEmotion('surpris', 1100); eye.hop = now; pBang('!'); }
+    else if (r < 0.75) { setEmotion('content', 1500); eye.hop = now; pSparks(4); }
+    else { setEmotion('malicieux', 1400); eye.wiggle = now; }
+    buzz(15);
+  } else if (n === 2) {
+    if (ws || eco.on) { endSession(); sleepNow(); setEmotion('fatigue', 900); say('Bonne nuit…', 1500); }
+    else if (awake && mode === 'sleep') { setEmotion('fatigue', 900); say(pick(['Bonne nuit…', 'Dodo !', 'À plus tard…']), 1500); setTimeout(sleepNow, 700); }
+    else wake();
+    buzz([20, 60, 20]);
+  } else {
+    wake(); setEmotion('rire', 2400); eye.wiggle = now; eye.hop = now; pSparks(6); say(pick(['Hihihi !', 'Ha ha, arrête !', 'Ça chatouille !'])); buzz([30, 40, 30, 40, 30]);
+  }
+}
+// Mouvements du téléphone : secoué = étourdi puis fâché, pris en main = réveil, penché = regard qui glisse
+let prevG = null, shake = 0, shakeCount = 0, lastShake = 0;
+addEventListener('devicemotion', (e) => {
+  const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
+  const g = { x: a.x, y: a.y, z: a.z || 0 }, now = performance.now();
+  if (prevG) {
+    const j = Math.abs(g.x - prevG.x) + Math.abs(g.y - prevG.y) + Math.abs(g.z - prevG.z);
+    shake = Math.max(0, shake * 0.92 + (j > 16 ? 1 : 0));
+    if (j > 16) eye.jitterUntil = now + 250;
+    if (shake > 4) {
+      shake = 0; wake(); shakeCount = now - lastShake < 12000 ? shakeCount + 1 : 1; lastShake = now;
+      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Hé ! Arrête !', 'Ça suffit !', 'Grrr…']), 2200); buzz([80, 60, 80]); }
+      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Ouh là…', 'La tête qui tourne…', 'Wouaaah…']), 1800), 900); }
+    }
+    else if (j > 7 && !awake && !deepSleep && mode === 'sleep') { wake(); pBang('!'); }
+  }
+  prevG = g;
+  const ang = (screen.orientation && screen.orientation.angle) || 0;
+  let tx = -g.x / 9.8, ty = g.y / 9.8 - 0.6;
+  if (ang === 90) { tx = g.y / 9.8; ty = g.x / 9.8 - 0.6; } else if (ang === 270) { tx = -g.y / 9.8; ty = -g.x / 9.8 - 0.6; }
+  eye.tiltX = lerp(eye.tiltX, clamp(tx, -1, 1), 0.1); eye.tiltY = lerp(eye.tiltY, clamp(ty, -1, 1), 0.1);
+});
+
+// ============ Météo (Open-Meteo, gratuit, sans clé) ============
+let weather = null;
+const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+function wmo(c, day = 1) {
+  if (c === 0) return day ? ['soleil', 'Ciel dégagé'] : ['nuit_claire', 'Nuit claire'];
+  if (c <= 2) return ['nuageux', 'Éclaircies'];
+  if (c === 3) return ['couvert', 'Couvert'];
+  if (c === 45 || c === 48) return ['brouillard', 'Brouillard'];
+  if (c >= 51 && c <= 57) return ['pluie', 'Bruine'];
+  if (c >= 61 && c <= 67) return ['pluie', 'Pluie'];
+  if (c >= 71 && c <= 77) return ['neige', 'Neige'];
+  if (c >= 80 && c <= 82) return ['pluie', 'Averses'];
+  if (c === 85 || c === 86) return ['neige', 'Averses de neige'];
+  if (c >= 95) return ['orage', 'Orage'];
+  return ['nuageux', 'Variable'];
+}
+async function meteo(ville) {
+  const name = (ville || cfg.city || 'Paris').trim();
+  let geo = store.get('louis.geo.' + norm(name), null);
+  if (!geo) {
+    const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=fr&format=json`)).json();
+    if (!g.results || !g.results.length) return `ville introuvable : ${name}`;
+    geo = { lat: g.results[0].latitude, lon: g.results[0].longitude, nom: g.results[0].name }; store.set('louis.geo.' + norm(name), geo);
+  }
+  const u = `https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
+  const m = await (await fetch(u)).json();
+  const [cond, desc] = wmo(m.current.weather_code, m.current.is_day);
+  const days = m.daily.time.map((d, i) => { const [c, dd] = wmo(m.daily.weather_code[i]); return { nom: i === 0 ? 'auj.' : DAYS[new Date(d + 'T12:00').getDay()], cond: c, desc: dd, min: Math.round(m.daily.temperature_2m_min[i]), max: Math.round(m.daily.temperature_2m_max[i]), pluie: m.daily.precipitation_probability_max[i] }; });
+  hideCard();
+  weather = { ville: geo.nom, cond, desc, temp: Math.round(m.current.temperature_2m), ressenti: Math.round(m.current.apparent_temperature), vent: Math.round(m.current.wind_speed_10m), days, until: performance.now() + 35000 };
+  if (cond === 'soleil') setEmotion('content', 2500); else if (cond === 'pluie' || cond === 'orage') setEmotion('triste', 2000);
+  const d = days.slice(1).map(x => `${x.nom} ${x.desc.toLowerCase()} ${x.min}/${x.max}°, pluie ${x.pluie}%`).join(' ; ');
+  return `${geo.nom} : ${weather.temp}° (ressenti ${weather.ressenti}°), ${desc.toLowerCase()}, vent ${weather.vent} km/h. Aujourd'hui ${days[0].min}/${days[0].max}°, pluie ${days[0].pluie}%. ${d}. Affiché à l'écran : résume en une ou deux phrases.`;
+}
+function wIcon(cond, cx, cy, R, t) {
+  const sun = (x, y, r) => { ctx.fillStyle = '#FFC93C'; ctx.shadowColor = '#FFC93C'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#FFC93C'; ctx.lineWidth = r * 0.13; ctx.lineCap = 'round';
+    for (let i = 0; i < 10; i++) { const a = t * 0.6 + i * Math.PI / 5; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r * 1.35, y + Math.sin(a) * r * 1.35); ctx.lineTo(x + Math.cos(a) * r * 1.75, y + Math.sin(a) * r * 1.75); ctx.stroke(); } };
+  const cloud = (x, y, r, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x - r * 0.6, y, r * 0.6, 0, Math.PI * 2); ctx.arc(x, y - r * 0.35, r * 0.8, 0, Math.PI * 2); ctx.arc(x + r * 0.7, y, r * 0.55, 0, Math.PI * 2); ctx.rect(x - r * 0.6, y, r * 1.3, r * 0.55); ctx.fill(); };
+  const drops = (color, len, speed, n, flake) => { ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = Math.max(2, R * 0.04); ctx.lineCap = 'round';
+    for (let i = 0; i < n; i++) { const x = cx - R * 1.1 + ((i * 37) % (R * 2.2)), y = cy + R * 0.5 + ((t * speed * R / 90 + i * 23) % (R * 0.9));
+      if (flake) { ctx.beginPath(); ctx.arc(x + Math.sin(t * 2 + i) * R * 0.06, y, R * 0.05, 0, Math.PI * 2); ctx.fill(); } else { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - R * 0.04, y + len * R / 90); ctx.stroke(); } } };
+  ctx.save();
+  switch (cond) {
+    case 'soleil': sun(cx, cy, R); break;
+    case 'nuageux': sun(cx + R * 0.5, cy - R * 0.4, R * 0.6); cloud(cx - R * 0.2 + Math.sin(t * 0.5) * R * 0.1, cy + R * 0.1, R, '#D5DFEA'); break;
+    case 'couvert': cloud(cx + R * 0.35 + Math.sin(t * 0.4) * R * 0.08, cy - R * 0.3, R * 0.75, '#7E8D9C'); cloud(cx - R * 0.15, cy + R * 0.1, R, '#B6C3D0'); break;
+    case 'pluie': drops('#5FA8FF', 18, 160, 14); cloud(cx, cy, R, '#8FA3B5'); break;
+    case 'orage': drops('#5FA8FF', 18, 200, 14); cloud(cx, cy, R, '#5E6E7E');
+      if ((t % 3) < 0.15) { ctx.fillStyle = '#FFE066'; ctx.beginPath(); ctx.moveTo(cx, cy + R * 0.4); ctx.lineTo(cx - R * 0.25, cy + R * 1.1); ctx.lineTo(cx, cy + R * 1.0); ctx.lineTo(cx - R * 0.15, cy + R * 1.6); ctx.lineTo(cx + R * 0.3, cy + R * 0.8); ctx.lineTo(cx + R * 0.05, cy + R * 0.85); ctx.closePath(); ctx.fill(); } break;
+    case 'neige': drops('#FFFFFF', 0, 50, 16, true); cloud(cx, cy, R, '#C9D6E3'); break;
+    case 'brouillard': for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(200,214,227,0.4)'; ctx.beginPath(); ctx.roundRect(cx - R * 1.4 + Math.sin(t + i) * R * 0.2, cy - R + i * R * 0.45, R * 2.8, R * 0.2, R * 0.1); ctx.fill(); } break;
+    default:
+      ctx.fillStyle = '#E8F0F8'; ctx.beginPath(); ctx.arc(cx, cy, R * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(cx + R * 0.35, cy - R * 0.2, R * 0.7, 0, Math.PI * 2); ctx.fill();
+      for (let i = 0; i < 8; i++) { ctx.fillStyle = `rgba(255,255,255,${0.4 + 0.6 * Math.abs(Math.sin(t * 1.5 + i))})`; ctx.beginPath(); ctx.arc(cx - R * 2 + (i * 53) % (R * 4), cy - R * 1.2 + (i * 31) % (R * 2.4), 2.5, 0, Math.PI * 2); ctx.fill(); }
+  }
+  ctx.restore();
+}
+function drawWeather(now, Wv, Hv, portrait) {
+  const w = weather, t = now / 1000;
+  const x0 = portrait ? Wv * 0.06 : Wv * 0.3, y0 = portrait ? Hv * 0.22 : Hv * 0.06, ww = portrait ? Wv * 0.88 : Wv * 0.66, hh = portrait ? Hv * 0.74 : Hv * 0.88;
+  ctx.save();
+  ctx.fillStyle = 'rgba(16,21,28,0.97)'; ctx.beginPath(); ctx.roundRect(x0, y0, ww, hh, 24); ctx.fill();
+  const R = Math.min(ww * 0.15, hh * 0.18), ix = x0 + ww * 0.22, iy = y0 + hh * 0.3;
+  wIcon(w.cond, ix, iy, R, t);
+  const tx = x0 + ww * 0.45;
+  ctx.textAlign = 'left'; ctx.fillStyle = themeColor(); ctx.font = `600 ${Math.round(R * 0.34)}px system-ui`; ctx.fillText(w.ville, tx, iy - R * 0.8);
+  ctx.fillStyle = '#F2F5F8'; ctx.font = `200 ${Math.round(R * 1.5)}px system-ui`; ctx.fillText(`${w.temp}°`, tx, iy + R * 0.45);
+  ctx.fillStyle = '#AEB9C4'; ctx.font = `400 ${Math.round(R * 0.26)}px system-ui`;
+  ctx.fillText(`${w.desc} · ressenti ${w.ressenti}° · vent ${w.vent} km/h`, tx, iy + R * 0.95);
+  // prévisions
+  const n = w.days.length, cw = ww / n, fy = y0 + hh * 0.77, fr = Math.min(cw * 0.15, hh * 0.065);
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 20, y0 + hh * 0.58); ctx.lineTo(x0 + ww - 20, y0 + hh * 0.58); ctx.stroke();
+  w.days.forEach((d, i) => {
+    const cx = x0 + cw * (i + 0.5);
+    ctx.textAlign = 'center'; ctx.fillStyle = i === 0 ? themeColor() : '#AEB9C4'; ctx.font = `600 ${Math.round(fr * 0.7)}px system-ui`; ctx.fillText(d.nom, cx, y0 + hh * 0.655);
+    wIcon(d.cond, cx, fy, fr, t);
+    ctx.fillStyle = '#F2F5F8'; ctx.font = `500 ${Math.round(fr * 0.75)}px system-ui`; ctx.fillText(`${d.min}° / ${d.max}°`, cx, y0 + hh * 0.9);
+    ctx.fillStyle = '#5FA8FF'; ctx.font = `400 ${Math.round(fr * 0.6)}px system-ui`; ctx.fillText(`${d.pluie ?? 0} %`, cx, y0 + hh * 0.96);
+  });
+  ctx.restore();
+}
+
+// ============ Maison (Home Assistant, via le relais Louis) ============
+const HA_CTRL = ['light', 'switch', 'fan', 'cover', 'climate', 'media_player', 'scene', 'script', 'input_boolean', 'vacuum'];
+const HA_READ = ['sensor', 'binary_sensor', 'weather'];
+const haReady = () => !!(cfg.haUrl && cfg.haToken);
+let haCache = { t: 0, states: [] };
+async function ha(path, body) {
+  const r = await fetch(cfg.haUrl + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + cfg.haToken, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error('Home Assistant a répondu ' + r.status);
+  return r.json();
+}
+async function haStates() { if (Date.now() - haCache.t > 30000) haCache = { t: Date.now(), states: await ha('/api/states') }; return haCache.states; }
+const haLine = (s) => `${s.entity_id}|${s.attributes.friendly_name || ''}|${s.state}${s.attributes.unit_of_measurement ? ' ' + s.attributes.unit_of_measurement : ''}`;
+async function haSearch(texte = '', domaine) {
+  const words = norm(texte).split(/[\s,.'’-]+/).filter(w => w.length > 2 && !['les', 'des', 'du', 'la', 'le', 'de'].includes(w));
+  const all = (await haStates()).filter(s => { const d = s.entity_id.split('.')[0]; return (HA_CTRL.includes(d) || HA_READ.includes(d)) && (!domaine || d === domaine); });
+  const scored = all.map(s => { const hay = norm((s.attributes.friendly_name || '') + ' ' + s.entity_id); let sc = 0; for (const w of words) if (hay.includes(w)) sc += 2; if (HA_CTRL.includes(s.entity_id.split('.')[0])) sc += 0.5; return { s, sc }; })
+    .filter(x => !words.length || x.sc >= 2).sort((a, b) => b.sc - a.sc).slice(0, words.length ? 8 : 30);
+  return scored.map(x => haLine(x.s)).join('\n') || 'aucun appareil trouvé (essaie un autre mot)';
+}
+async function haState(id) {
+  const s = await ha('/api/states/' + id), a = s.attributes, o = { etat: s.state };
+  if (a.unit_of_measurement) o.unite = a.unit_of_measurement;
+  if (a.brightness != null) o.luminosite = Math.round(a.brightness / 2.55) + '%';
+  if (a.current_temperature != null) o.temperature = a.current_temperature;
+  if (a.temperature != null) o.consigne = a.temperature;
+  if (a.current_position != null) o.position = a.current_position + '%';
+  if (a.media_title) o.media = a.media_title;
+  return JSON.stringify(o);
+}
+async function haCommand(entity_id, action, valeur) {
+  const d = String(entity_id).split('.')[0];
+  if (!HA_CTRL.includes(d)) return `refusé : ${d} non autorisé ou lecture seule`;
+  let svc, data = { entity_id };
+  if (d === 'cover') svc = { ouvrir: 'open_cover', fermer: 'close_cover', stop: 'stop_cover', allumer: 'open_cover', eteindre: 'close_cover' }[action];
+  else if (d === 'scene' || d === 'script') svc = 'turn_on';
+  else if (d === 'climate' && valeur != null) { svc = 'set_temperature'; data.temperature = valeur; }
+  else if (d === 'vacuum') svc = { allumer: 'start', activer: 'start', eteindre: 'return_to_base', stop: 'stop' }[action];
+  else svc = { allumer: 'turn_on', activer: 'turn_on', ouvrir: 'turn_on', eteindre: 'turn_off', fermer: 'turn_off', basculer: 'toggle', stop: 'turn_off' }[action];
+  if (!svc) return 'action inconnue';
+  if (d === 'light' && svc === 'turn_on' && valeur != null) data.brightness_pct = clamp(valeur, 1, 100);
+  await ha(`/api/services/${d}/${svc}`, data); haCache.t = 0;
+  setEmotion('content', 1500); pSparks(3);
+  return 'fait';
+}
+async function haOn() {
+  const on = (await haStates()).filter(s => ['light', 'switch', 'fan', 'media_player', 'climate', 'vacuum', 'input_boolean'].includes(s.entity_id.split('.')[0]) && ['on', 'playing', 'heat', 'cool', 'cleaning'].includes(s.state));
+  return on.map(s => s.attributes.friendly_name || s.entity_id);
+}
+const HA_TOOLS = [
+  { name: 'maison_allumes', description: 'Liste ce qui est allumé en ce moment dans la maison (lumières, prises, médias…). Ne change rien.' },
+  { name: 'maison_chercher', description: 'Trouve les appareils/capteurs de la maison par mots du nom (ex. "bureau", "salon lumière", "température garage"). Renvoie entity_id|nom|état.',
+    parameters: { type: 'OBJECT', properties: { texte: { type: 'STRING' }, domaine: { type: 'STRING', enum: HA_CTRL.concat(HA_READ) } }, required: ['texte'] } },
+  { name: 'maison_etat', description: 'État détaillé d’un appareil.', parameters: { type: 'OBJECT', properties: { entity_id: { type: 'STRING' } }, required: ['entity_id'] } },
+  { name: 'maison_commander', description: 'Commande un appareil. valeur = luminosité % (lumière) ou température (chauffage).',
+    parameters: { type: 'OBJECT', properties: { entity_id: { type: 'STRING' }, action: { type: 'STRING', enum: ['allumer', 'eteindre', 'basculer', 'ouvrir', 'fermer', 'stop', 'activer'] }, valeur: { type: 'NUMBER' } }, required: ['entity_id', 'action'] } }
+];
+$('haTest').onclick = async () => {
+  const url = $('cfgHaUrl').value.trim().replace(/\/+$/, ''), tok = $('cfgHaToken').value.trim();
+  $('haState').textContent = 'Test…';
+  try { const r = await fetch(url + '/api/', { headers: { Authorization: 'Bearer ' + tok } }); $('haState').textContent = r.ok ? 'Connecté à Home Assistant' : 'Refusé (' + r.status + ') : vérifiez le jeton'; }
+  catch { $('haState').textContent = 'Injoignable : vérifiez l’adresse (https://louis-robot.vercel.app/ha)'; }
+};
+
+// ============ Session Gemini Live ============
+let ws = null, ready = false, lastActivity = 0, idleInt = null, liveKey = '', livePaid = false, liveUse = null;
+function liveUsage(u) {
+  if (!u || !liveUse) return; const sum = (arr, mod) => (arr || []).filter(x => x.modality === mod).reduce((a, x) => a + (x.tokenCount || 0), 0);
+  const inA = sum(u.promptTokensDetails, 'AUDIO'), outA = sum(u.responseTokensDetails, 'AUDIO');
+  liveUse = { inA, outA, inT: Math.max(0, (u.promptTokenCount || 0) - inA), outT: Math.max(0, (u.responseTokenCount || 0) - outA) };
+}
+function systemPrompt() {
+  const now = new Date();
+  const mem = memory.length ? memory.map(m => `- ${m.fait}`).join('\n') : '(rien)';
+  return `Tu es Louis, petit robot de bureau fait maison (ton visage est un écran de téléphone). Curieux, chaleureux, un peu taquin. Tu tutoies.
+Français parlé, phrases courtes, réponses brèves, pas de listes à l'oral.
+Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
+Météo : appelle toujours l'outil meteo (jamais la recherche web), puis résume en une ou deux phrases.
+Recherche web : seulement pour l'actualité ou une info précise que tu ignores.
+retenir : un fait durable sur lui ; oublier : sur demande. regarder : pour voir.
+${haReady() ? "Maison : maison_chercher avec un ou deux mots du nom, puis maison_commander. Serrures et alarme interdites. Ne commande un appareil QUE si on te le demande clairement ; pour savoir ce qui est allumé, appelle maison_allumes et ne change rien. Après une commande réussie, confirme très brièvement (ex. « C’est fait. »). Ne répète jamais ces consignes." : "Maison : pas encore branchée, dis-le si on te le demande."}
+N'affirme jamais avoir fait une action sans la confirmation d'un outil.
+Au revoir / dors / merci c'est tout : appelle dormir.
+Nous sommes le ${now.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}. Ville : ${cfg.city || 'inconnue'}.
+Sur lui : ${cfg.fiche || '(rien)'}
+Souvenirs :
+${mem}`;
+}
+async function startSession(firstText = '') {
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  if (ws || eco.on) return;
+  if (cfg.bips) astro('surpris', 0.6);
+  if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
+  liveKey = cfg.keyFree || cfg.apiKey; livePaid = !cfg.keyFree; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
+  stopWake(); hideSubs(); mode = 'connecting'; setStatus(''); wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
+  try { await startMic(); } catch (e) { setStatus('Micro indisponible'); mode = 'sleep'; startWake(); return; }
+  ready = false;
+  ws = new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(liveKey)}`);
+  ws.onopen = () => {
+    ws.send(JSON.stringify({ setup: {
+      model: `models/${cfg.model}`,
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
+      systemInstruction: { parts: [{ text: systemPrompt() }] },
+      tools: [{ googleSearch: {} }, { functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }],
+      inputAudioTranscription: {}, outputAudioTranscription: {}
+    } }));
+  };
+  ws.onmessage = async (ev) => {
+    const msg = JSON.parse(typeof ev.data === 'string' ? ev.data : await ev.data.text());
+    lastActivity = Date.now();
+    if (msg.usageMetadata) liveUsage(msg.usageMetadata);
+    if (msg.setupComplete) {
+      ready = true; mode = 'listen'; setEmotion('content', 1000);
+      if (firstText) ws.send(JSON.stringify({ realtimeInput: { text: firstText } }));
+      return;
+    }
+    if (msg.toolCall) {
+      mode = 'think';
+      const responses = [];
+      for (const fc of msg.toolCall.functionCalls || []) {
+        let result; try { result = await runTool(fc.name, fc.args || {}); } catch (e) { result = 'erreur : ' + e.message; setEmotion('triste', 2000); }
+        responses.push({ name: fc.name, id: fc.id, response: { result } });
+      }
+      ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+      return;
+    }
+    const sc = msg.serverContent;
+    if (sc) {
+      if (sc.interrupted) { stopPlayback(); mode = 'listen'; }
+      if (sc.inputTranscription && sc.inputTranscription.text) { endAt = 0; showSub('you', sc.inputTranscription.text); if (mode === 'listen') mode = 'think'; }
+      if (sc.outputTranscription && sc.outputTranscription.text) { showSub('louis', sc.outputTranscription.text); moodFrom(louisTxt); }
+      for (const p of (sc.modelTurn && sc.modelTurn.parts) || []) {
+        if (p.inlineData && p.inlineData.data && (p.inlineData.mimeType || '').startsWith('audio')) { playPcm(p.inlineData.data); mode = 'speak'; }
+      }
+      if (sc.turnComplete) {
+        const waitEnd = () => { if (isSpeaking()) return setTimeout(waitEnd, 200); mode = 'listen'; lastActivity = Date.now(); youTxt = ''; louisTxt = '';
+          if (wantSleep) return endSession();
+          if (quickEnd) { quickEnd = false; endAt = Date.now() + 5000; } };
+        waitEnd();
+      }
+    }
+    if (msg.goAway) endSession();
+  };
+  ws.onerror = () => setStatus('Connexion à Gemini impossible');
+  ws.onclose = (ev) => { if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession(); };
+  lastActivity = Date.now(); clearInterval(idleInt);
+  idleInt = setInterval(() => { if (mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
+}
+function endSession() {
+  if (ws) { try { ws.close(1000); } catch {} }
+  if (ws && liveUse) { const c = livePaid ? costOf(cfg.model, liveUse, true) : 0; addSpend(livePaid ? 2 : 1, c); logEx({ heard: '(conversation directe)', tier: livePaid ? 2 : 1, who: livePaid ? 'Gemini Live payant' : 'Gemini Live gratuit', model: cfg.model, cost: c }); liveUse = null; }
+  if (eco.on) { eco.on = false; try { eco.rec && eco.rec.abort(); } catch {} eco.rec = null; stopPlayback(); try { speechSynthesis.cancel(); } catch {} synthOn = false; }
+  cleanupSession();
+}
+function cleanupSession() {
+  clearInterval(idleInt); stopMic(); ws = null; ready = false; endAt = 0; hideSubs();
+  if (mode !== 'off') { mode = 'sleep'; awake = !deepSleep; stim(); setTimeout(startWake, 500); }
+}
+
+// ============ Sous-titres ============
+let youTxt = '', louisTxt = '', subsTimer = null;
+function showSub(who, t) {
+  if (who === 'you') { youTxt += t; louisTxt = ''; } else louisTxt += t;
+  if (!cfg.subs) return;
+  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + louisTxt.replace(/</g, '&lt;');
+  clearTimeout(subsTimer); subsTimer = setTimeout(hideSubs, 8000);
+}
+function hideSubs() { subsEl.innerHTML = ''; }
+function renderSubs() {
+  if (!cfg.subs) return;
+  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + louisTxt.replace(/</g, '&lt;');
+  clearTimeout(subsTimer); subsTimer = setTimeout(hideSubs, 10000);
+}
+
+// ============ Moteur en cascade : téléphone → IA gratuite → IA payante (sous plafond) ============
+const ECO_MODELS = ['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite'];
+const TTS_MODELS = ['gemini-2.5-flash-preview-tts'];
+const GROQ_MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
+// Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
+const PRICE = {
+  'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
+  'gemini-3.1-flash-lite': { in: 0.25, out: 1.50 },
+  'gemini-2.5-flash-preview-tts': { in: 0.50, out: 10.0 },
+  'gemini-3.1-flash-live-preview': { in: 0.75, inA: 3.0, out: 4.50, outA: 12.0 },
+  'gemini-2.5-flash-native-audio-preview-12-2025': { in: 0.50, inA: 3.0, out: 2.0, outA: 12.0 }
+};
+const eco = { on: false, hist: [], rec: null, img: null };
+let synthOn = false;
+
+// ---- Dépenses et journal (tout reste sur le téléphone) ----
+const today = () => new Date().toLocaleDateString('sv-SE');
+let spend = store.get('louis.spend', {});
+let journal = store.get('louis.journal', []);
+function addSpend(tier, cost) {
+  const d = today(); const s = spend[d] || (spend[d] = { t0: 0, t1: 0, t2: 0, cost: 0 });
+  s['t' + tier]++; s.cost += cost || 0;
+  const keys = Object.keys(spend).sort(); while (keys.length > 70) delete spend[keys.shift()];
+  store.set('louis.spend', spend);
+}
+const monthCost = () => { const m = today().slice(0, 7); return Object.entries(spend).filter(([d]) => d.startsWith(m)).reduce((a, [, s]) => a + s.cost, 0); };
+const budgetLeft = () => (+cfg.budget || 0) - monthCost();
+function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('louis.journal', journal); }
+function costOf(model, u, modal) {
+  const p = PRICE[model]; if (!p || !u) return 0;
+  if (modal) return ((u.inT || 0) * p.in + (u.inA || 0) * (p.inA || p.in) + (u.outT || 0) * p.out + (u.outA || 0) * (p.outA || p.out)) / 1e6;
+  return ((u.promptTokenCount || 0) * p.in + ((u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0)) * p.out) / 1e6;
+}
+addEventListener('error', (e) => logEx({ err: 'page : ' + (e.message || e.type) }));
+addEventListener('unhandledrejection', (e) => logEx({ err: 'page : ' + String(e.reason && e.reason.message || e.reason).slice(0, 200) }));
+
+// ---- Appels aux IA ----
+async function geminiKey(key, models, body) {
+  let last;
+  for (const m of models) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) return { j, model: m };
+    last = Object.assign(new Error((j.error && j.error.message) || ('erreur ' + r.status)), { status: r.status });
+    if (r.status !== 404 && r.status !== 400) throw last;
+  }
+  throw last;
+}
+// Groq (secours gratuit) : traduction du format Gemini vers le format OpenAI et retour
+function oaSchema(s) { if (!s || typeof s !== 'object') return s; const o = Array.isArray(s) ? [] : {}; for (const k in s) o[k] = k === 'type' ? String(s[k]).toLowerCase() : oaSchema(s[k]); return o; }
+function toOpenAI(body) {
+  const msgs = [{ role: 'system', content: body.systemInstruction.parts[0].text }]; let ids = [], n = 0;
+  for (const c of body.contents) {
+    const calls = c.parts.filter(p => p.functionCall), resps = c.parts.filter(p => p.functionResponse), txt = c.parts.filter(p => p.text).map(p => p.text).join('');
+    if (c.role === 'model') { ids = calls.map(() => 'c' + (++n)); msgs.push({ role: 'assistant', content: txt || null, ...(calls.length ? { tool_calls: calls.map((p, i) => ({ id: ids[i], type: 'function', function: { name: p.functionCall.name, arguments: JSON.stringify(p.functionCall.args || {}) } })) } : {}) }); }
+    else if (resps.length) { resps.forEach((p, i) => msgs.push({ role: 'tool', tool_call_id: ids[i] || ('c' + (++n)), content: String(p.functionResponse.response.result) })); if (c.parts.some(p => p.inlineData)) msgs.push({ role: 'user', content: '(photo non transmise à cette IA)' }); }
+    else msgs.push({ role: 'user', content: txt });
+  }
+  const tools = body.tools[0].functionDeclarations.map(f => ({ type: 'function', function: { name: f.name, description: f.description, parameters: f.parameters ? oaSchema(f.parameters) : { type: 'object', properties: {} } } }));
+  return { messages: msgs, tools };
+}
+async function groq(body) {
+  const { messages, tools } = toOpenAI(body); let last;
+  for (const m of GROQ_MODELS) {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.groqKey }, body: JSON.stringify({ model: m, messages, tools, temperature: 0.6, max_tokens: 400, ...(m.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}) }) });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { const msg = j.choices[0].message, parts = [];
+      if (msg.content) parts.push({ text: msg.content });
+      for (const tc of msg.tool_calls || []) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch {} parts.push({ functionCall: { name: tc.function.name, args: a }, _g: 1 }); }
+      return { j: { candidates: [{ content: { parts } }] }, model: m }; }
+    last = Object.assign(new Error((j.error && j.error.message) || ('erreur ' + r.status)), { status: r.status });
+    if (r.status !== 404 && r.status !== 400) throw last;
+  }
+  throw last;
+}
+// La cascade : renvoie { j, who, tier, model, cost }
+function forGemini(body) {
+  const contents = body.contents.map(c => ({ role: c.role, parts: c.parts.map(p => {
+    if (p.functionCall && p._g) return { text: `(j’ai utilisé l’outil ${p.functionCall.name})` };
+    return p;
+  }) }));
+  // une réponse d'outil doit suivre un appel signé : sinon on la passe en texte
+  for (let i = 0; i < contents.length; i++) {
+    const prev = contents[i - 1], hasCall = prev && prev.parts.some(p => p.functionCall);
+    if (!hasCall) contents[i].parts = contents[i].parts.map(p => p.functionResponse ? { text: `(résultat de ${p.functionResponse.name} : ${String(p.functionResponse.response.result).slice(0, 400)})` } : p);
+  }
+  return { ...body, contents };
+}
+async function brain(body) {
+  const errs = [];
+  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, ECO_MODELS, forGemini(body)); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
+  if (cfg.groqKey) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
+  if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, ECO_MODELS, forGemini(body)); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
+  throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
+}
+
+// ---- Étage 0 : ce que le téléphone sait faire seul (gratuit, instantané) ----
+const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50 };
+const VERB = { allume: 'allumer', allumer: 'allumer', active: 'allumer', lance: 'allumer', eteins: 'eteindre', eteint: 'eteindre', eteindre: 'eteindre', coupe: 'eteindre', arrete: 'eteindre', ouvre: 'ouvrir', ouvrir: 'ouvrir', ferme: 'fermer', fermer: 'fermer', monte: 'ouvrir', baisse: 'fermer', descends: 'fermer' };
+const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'louis', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
+function nameWords(t) { return norm(t).split(/[\s,.'’!?-]+/).filter(w => w.length > 2 && !STOPW.includes(w)); }
+async function haFind(words, domains) {
+  const all = (await haStates()).filter(s => domains.includes(s.entity_id.split('.')[0]));
+  const scored = all.map(s => { const hay = norm((s.attributes.friendly_name || '') + ' ' + s.entity_id.replace(/[._]/g, ' ')); let sc = 0; for (const w of words) if (hay.includes(w)) sc++; return { s, sc }; }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc);
+  if (!scored.length || scored[0].sc < words.length) return null;            // tous les mots doivent correspondre
+  if (scored.length > 1 && scored[1].sc === scored[0].sc) return null;      // ambigu : on laisse l'IA demander
+  return scored[0].s;
+}
+async function local(raw) {
+  const t = norm(raw).replace(/^(ok |dis |hey |he )?louis[ ,]*/, '').trim();
+  if (!t) return null;
+  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['À plus tard.', 'Bonne journée.', 'Je me mets en veille.']) }; }
+  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Salut ! Je t’écoute.', 'Coucou ! Qu’est-ce que je peux faire ?', 'Bonjour ! Je suis là.']) };
+  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Avec plaisir.', 'De rien !', 'Toujours là pour toi.']), quick: 1 };
+  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Tous mes circuits sont au vert. Et toi ?', 'Ça roule ! Et toi ?']) };
+  if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
+  if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
+  if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}.` }; }
+  if (/(quel jour|quelle date|on est le combien|on est quel jour)/.test(t)) return { say: 'Nous sommes le ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '.' };
+  if (/(minuteur|chrono|compte a rebours|alarme dans|previens.moi dans|reveille.moi dans|rappelle.moi dans)/.test(t)) {
+    const m = t.match(/(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante)\s*(secondes?|sec|minutes?|min|heures?|h)\b/);
+    if (m) { const v = /\d/.test(m[1]) ? +m[1] : NUMW[m[1]], u = m[2].startsWith('s') ? 1 : m[2].startsWith('h') ? 3600 : 60; let sec = v * u; if (/et demie/.test(t)) sec += u === 3600 ? 1800 : 30;
+      startTimer(sec, ''); quickEnd = true; const lbl = u === 1 ? `${v} seconde${v > 1 ? 's' : ''}` : u === 60 ? `${v} minute${v > 1 ? 's' : ''}` : `${v} heure${v > 1 ? 's' : ''}`; return { say: `Minuteur de ${lbl} lancé.`, ok: 1 }; }
+  }
+  if (/(meteo|quel temps|temps fait.il|temps qu.il fait|va.t.il pleuvoir|il va pleuvoir|pleuvoir aujourd|fait.il froid|fait.il chaud)/.test(t) && !/(demain soir|semaine|week|apres|prochain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|jours)/.test(t)) {
+    const vm = raw.match(/(?:^|\s)à ([A-ZÉÈ][\wÀ-ÿ'’-]+(?:[ -][A-ZÉÈ][\wÀ-ÿ'’-]+)*)/);
+    const r = await meteo(vm ? vm[1] : ''); if (!weather) return { say: r };
+    const d0 = weather.days[0], d1 = weather.days[1];
+    if (/demain/.test(t) && d1) return { say: `Demain à ${weather.ville} : ${d1.desc.toLowerCase()}, entre ${d1.min} et ${d1.max} degrés, ${d1.pluie} % de risque de pluie.` };
+    return { say: `${weather.temp} degrés à ${weather.ville}, ${weather.desc.toLowerCase()}. Aujourd'hui entre ${d0.min} et ${d0.max}, ${d0.pluie} % de risque de pluie.` };
+  }
+  if (haReady()) {
+    const cm = t.match(/^(?:(?:est.ce que |tu )?(?:peux.tu |pourrais.tu |tu peux )?)?(allume|allumer|active|lance|eteins|eteint|eteindre|coupe|arrete|ouvre|ouvrir|ferme|fermer|monte|baisse|descends)\s+(.+)$/);
+    if (cm && !/\b(tout|toutes|tous|partout)\b/.test(cm[2])) {
+      const words = nameWords(cm[2]); const isLight = /(lumiere|lampe|eclairage)/.test(cm[2]);
+      if (words.length) { const s = await haFind(words, isLight ? ['light', 'switch'] : HA_CTRL); if (s) { const r = await haCommand(s.entity_id, VERB[cm[1]], null); if (r === 'fait') return { say: pick(['C’est fait.', 'Voilà.', 'Fait.']), ok: 1, quick: 1 }; } }
+    }
+    const tm = t.match(/(temperature|combien fait.il|quelle chaleur|humidite)\s+(?:il fait\s+)?(?:dans|du|de la|au|a la|a l.|de l.)\s*(.+)$/);
+    if (tm) { const words = nameWords(tm[2]); const hum = tm[1] === 'humidite';
+      if (words.length) { const all = (await haStates()).filter(s => s.entity_id.startsWith('sensor.') && (s.attributes.device_class === (hum ? 'humidity' : 'temperature')));
+        const m = all.map(s => { const h = norm((s.attributes.friendly_name || '') + ' ' + s.entity_id); return { s, sc: words.filter(w => h.includes(w)).length }; }).filter(x => x.sc === words.length);
+        if (m.length === 1 && !isNaN(parseFloat(m[0].s.state))) { const v = String(Math.round(parseFloat(m[0].s.state) * 10) / 10).replace('.', ','); return { say: hum ? `${v} % d’humidité.` : `Il fait ${v} degrés.` }; } }
+    }
+  }
+  return null;
+}
+
+// ---- Conversation en mode ÉCO (par défaut) ----
+function startEco(firstText) {
+  if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  stopWake(); hideSubs(); eco.on = true; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
+  mode = 'listen'; setEmotion('content', 1000); lastActivity = Date.now(); clearInterval(idleInt);
+  idleInt = setInterval(() => { if (eco.on && mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
+  if (firstText) ecoAsk(firstText); else ecoListen();
+}
+function ecoListen() {
+  if (!eco.on) return;
+  mode = 'listen';
+  const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; eco.rec = r;
+  let finalTxt = '';
+  r.onresult = (ev) => {
+    let t = ''; for (let i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTxt = t; }
+    youTxt = t; louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
+  };
+  r.onend = () => { if (eco.rec === r) eco.rec = null; eye.mic = 0; if (!eco.on) return; if (finalTxt.trim()) ecoAsk(finalTxt.trim()); else if (mode === 'listen') setTimeout(ecoListen, 300); };
+  r.onerror = (e) => { if (e.error === 'not-allowed') { setStatus('Micro refusé'); endSession(); } };
+  try { r.start(); } catch { setTimeout(ecoListen, 600); }
+}
+function trimHist() {
+  if (eco.hist.length <= 14) return;
+  let i = eco.hist.length - 12;
+  while (i < eco.hist.length && !(eco.hist[i].role === 'user' && eco.hist[i].parts.some(p => p.text))) i++;
+  eco.hist = eco.hist.slice(i);
+}
+async function ecoAsk(text) {
+  mode = 'think'; endAt = 0; lastActivity = Date.now(); youTxt = text; renderSubs();
+  const t0 = performance.now();
+  let reply = '', entry = { heard: text, tier: 0, who: 'Téléphone', model: '', cost: 0 };
+  try {
+    let loc = null; try { loc = await local(text); } catch (e) { entry.err = 'téléphone : ' + String(e.message).slice(0, 120); }
+    if (loc) {
+      reply = loc.say; entry.reply = reply || '(bip)'; if (loc.ok) astro('ok'); if (loc.quick) quickEnd = true;
+      if (reply) eco.hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: reply }] });
+    } else {
+      if (cfg.bips) astro('reflechit', 0.5);
+      eco.hist.push({ role: 'user', parts: [{ text }] });
+      for (let step = 0; step < 5 && eco.on; step++) {
+        const res = await brain({
+          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Pas de recherche web : pour l'actualité, dis que tu n'y as pas accès dans ce mode." }] },
+          contents: eco.hist,
+          tools: [{ functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }]
+        });
+        entry.tier = Math.max(entry.tier, res.tier); entry.who = res.who; if (res.trail) entry.note = res.trail; entry.model = res.model; entry.cost += res.cost; addSpend(res.tier, res.cost);
+        const parts = (res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts) || [];
+        eco.hist.push({ role: 'model', parts: parts.length ? parts : [{ text: '…' }] });
+        const calls = parts.filter(p => p.functionCall);
+        if (!calls.length) { reply = parts.map(p => p.text || '').join('').trim(); break; }
+        const out = [];
+        for (const p of calls) {
+          let result; try { result = await runTool(p.functionCall.name, p.functionCall.args || {}); } catch (e) { result = 'erreur : ' + e.message; setEmotion('triste', 2000); }
+          out.push({ functionResponse: { name: p.functionCall.name, response: { result } } });
+        }
+        if (eco.img) { out.push({ inlineData: { mimeType: 'image/jpeg', data: eco.img } }); eco.img = null; }
+        eco.hist.push({ role: 'user', parts: out });
+      }
+    }
+    if (entry.tier === 0) addSpend(0, 0);
+  } catch (e) {
+    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); if (cfg.bips) astro('refus');
+    reply = /aucune clé/.test(e.message) ? 'Il me manque une clé dans les réglages.' : 'Je n’arrive pas à joindre mon cerveau pour l’instant.';
+    eco.hist.pop();
+  }
+  entry.ms = Math.round(performance.now() - t0);
+  if (!eco.on) { logEx(entry); return; }
+  if (reply) { louisTxt = reply.replace(/[*_#`]/g, ''); entry.reply = louisTxt.slice(0, 300); renderSubs(); moodFrom(louisTxt); }
+  logEx(entry);
+  if (reply) await speak(louisTxt);
+  trimHist();
+  if (!eco.on) return;
+  lastActivity = Date.now();
+  if (wantSleep) return endSession();
+  if (quickEnd) { quickEnd = false; endAt = Date.now() + 4000; }
+  ecoListen();
+}
+
+// ---- Voix : Tom (local, gratuit) + effet droïde ----
+const PIPER_VOICES = { tom: 'fr_FR-tom-medium', siwis: 'fr_FR-siwis-medium', upmc: 'fr_FR-upmc-medium' };
+let piper = null, piperReady = false;
+async function loadPiper() { if (!piper) piper = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); return piper; }
+async function preparePiper() {
+  const id = PIPER_VOICES[cfg.voiceEngine]; if (!id) return;
+  try { const tts = await loadPiper(); const st = await tts.stored().catch(() => []);
+    if (!st.includes(id)) { setStatus('Préparation de la voix (une seule fois)…'); await tts.download(id, (p) => setStatus('Préparation de la voix : ' + Math.round(100 * p.loaded / (p.total || 1)) + ' %')); setStatus(''); }
+    piperReady = true; try { await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch {} } catch (e) { setStatus(''); logEx({ err: 'voix locale : ' + e.message }); }
+}
+// Moteur Piper maison : modèle, session et phonétiseur chargés UNE seule fois (avant : rechargés à chaque phrase)
+const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js', ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
+const PHON_URL = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js', PHON_BASE = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+let ort = null, phon = null, phonOut = null, sess = null, sessId = '', vcfg = null, fastFail = false;
+async function opfsFile(name) { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('piper'); return (await d.getFileHandle(name)).getFile(); }
+async function piperLoad(id) {
+  if (sess && sessId === id) return;
+  ort = ort || await import(ORT_URL);
+  ort.env.wasm.wasmPaths = ORT_WASM; ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 2) : 1;
+  vcfg = JSON.parse(await (await opfsFile(id + '.onnx.json')).text());
+  sess = await ort.InferenceSession.create(new Uint8Array(await (await opfsFile(id + '.onnx')).arrayBuffer())); sessId = id;
+}
+async function phonemes(text) {
+  const run = async (fresh) => {
+    if (!phon || fresh) { const m = await import(PHON_URL); phon = await m.createPiperPhonemize({ print: (l) => { if (phonOut) phonOut.push(l); }, printErr: () => {}, locateFile: (f) => f.endsWith('.wasm') ? PHON_BASE + '.wasm' : f.endsWith('.data') ? PHON_BASE + '.data' : f }); }
+    phonOut = []; phon.callMain(['-l', vcfg.espeak.voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
+    const out = phonOut; phonOut = null; return out.flatMap(l => JSON.parse(l).phoneme_ids);
+  };
+  try { const r = await run(false); if (r.length) return r; } catch {}
+  return await run(true);
+}
+async function piperBuf(text) {
+  const id = PIPER_VOICES[cfg.voiceEngine];
+  if (!fastFail) {
+    try {
+      await piperLoad(id); const ids = await phonemes(text), inf = vcfg.inference;
+      const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95, inf.noise_w]) };
+      if (Object.keys(vcfg.speaker_id_map || {}).length) feeds.sid = new ort.Tensor('int64', [0]);
+      const out = (await sess.run(feeds)).output.data; ensurePlay();
+      const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
+    } catch (e) { fastFail = true; logEx({ err: 'voix rapide indisponible, voix normale : ' + String(e.message).slice(0, 120) }); }
+  }
+  const tts = await loadPiper(); const wav = await tts.predict({ text, voiceId: id }); ensurePlay(); return await playCtx.decodeAudioData(await wav.arrayBuffer());
+}
+const waitSpoken = () => new Promise(r => { const chk = () => (eco.on && isSpeaking()) ? setTimeout(chk, 120) : r(); setTimeout(chk, 150); });
+async function speak(text) {
+  if (!eco.on) return;
+  mode = 'speak'; ensurePlay(); await initDroid();
+  if (PIPER_VOICES[cfg.voiceEngine]) {
+    try {
+      const all = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);
+      const parts = text.length <= 220 || all.length < 2 ? [text] : [all[0], all.slice(1).join(' ')];
+      for (const p of parts) { if (!eco.on) return; playBuf(await piperBuf(p)); }
+      await waitSpoken(); if (eco.on) mode = 'listen'; return;
+    } catch (e) { logEx({ err: 'voix locale : ' + e.message }); }
+  }
+  if (cfg.voiceEngine === 'gemini') {
+    try {
+      const key = cfg.keyFree || cfg.apiKey, paid = !cfg.keyFree;
+      const { j, model } = await geminiKey(key, TTS_MODELS, { contents: [{ parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } } });
+      if (paid) addSpend(2, costOf(model, j.usageMetadata));
+      const p = j.candidates[0].content.parts.find(x => x.inlineData);
+      if (!eco.on) return;
+      playPcm(p.inlineData.data); await waitSpoken(); if (eco.on) mode = 'listen'; return;
+    } catch (e) { logEx({ err: 'voix Gemini : ' + e.message }); }
+  }
+  await new Promise(r => {
+    try {
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = 1.05; u.pitch = 1.15;
+      const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('fr')); if (v) u.voice = v;
+      u.onend = u.onerror = () => { synthOn = false; r(); };
+      synthOn = true; speechSynthesis.speak(u);
+    } catch { synthOn = false; r(); }
+  });
+  if (eco.on) mode = 'listen';
+}
+const ecoBtn = $('ecoBtn');
+const paintEco = () => ecoBtn.classList.toggle('on', !!cfg.eco);
+paintEco();
+ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('louis.cfg', cfg); paintEco(); buzz(15);
+  say(cfg.eco ? (SR ? 'Mode éco' : 'Mode éco impossible ici') : 'Mode direct', 1600); };
+
+// ============ Corps (Bluetooth, service UART Nordic) ============
+const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+let bleChar = null, following = false, lastFollowCmd = 0;
+async function bleConnect() {
+  if (!navigator.bluetooth) { $('bleState').textContent = 'Bluetooth web non disponible sur ce navigateur'; return; }
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Louis' }], optionalServices: [UART] });
+    const srv = await dev.gatt.connect(); bleChar = await (await srv.getPrimaryService(UART)).getCharacteristic(RX);
+    dev.addEventListener('gattserverdisconnected', () => { bleChar = null; $('bleState').textContent = 'Déconnecté'; });
+    $('bleState').textContent = 'Connecté : ' + dev.name;
+  } catch (e) { $('bleState').textContent = 'Échec : ' + e.message; }
+}
+async function bleSend(cmd) { if (!bleChar) return false; await bleChar.writeValue(new TextEncoder().encode(cmd + '\n')); return true; }
+async function bodyMove(action, ms = 600) {
+  if (!bleChar) return "corps pas encore connecté : impossible de bouger";
+  ms = clamp(ms || 600, 100, 5000);
+  const map = { avancer: 'AV', reculer: 'AR', tourner_gauche: 'TG', tourner_droite: 'TD', stop: 'ST', danser: 'DA' };
+  if (action === 'me_suivre') { following = true; return 'mode suivi activé'; }
+  following = false; await bleSend(`${map[action]} ${ms}`); return 'ok';
+}
+function followStep() {
+  if (!following || !bleChar || !lastFace) return;
+  const now = performance.now(); if (now - lastFollowCmd < 300) return; lastFollowCmd = now;
+  if (lastFace.x > 0.25) bleSend('TD 150'); else if (lastFace.x < -0.25) bleSend('TG 150'); else if (lastFace.size < 0.18) bleSend('AV 250');
+}
+
+// ============ Réglages (interface) ============
+const dlg = $('settings');
+function renderMem() {
+  $('memList').innerHTML = memory.length ? '' : '<li><span class="hint">Louis n’a encore rien retenu.</span></li>';
+  memory.forEach((m, i) => {
+    const li = document.createElement('li'); li.innerHTML = `<span>${m.fait.replace(/</g, '&lt;')}<br><small class="hint">${m.date || ''}</small></span>`;
+    const b = document.createElement('button'); b.textContent = 'Oublier'; b.onclick = () => { memory.splice(i, 1); saveMem(); renderMem(); };
+    li.appendChild(b); $('memList').appendChild(li);
+  });
+}
+function openSettings() {
+  $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
+  { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
+  $('cfgKey').value = cfg.apiKey; $('cfgKeyFree').value = cfg.keyFree; $('cfgGroq').value = cfg.groqKey; $('cfgBudget').value = cfg.budget;
+  $('cfgVoiceEngine').value = cfg.voiceEngine; $('cfgDroid').value = cfg.droid; $('cfgBips').checked = cfg.bips; renderSpend(); renderJournal(); $('cfgTheme').value = cfg.theme; $('cfgCity').value = cfg.city; $('cfgFiche').value = cfg.fiche; $('cfgIdle').value = cfg.idleSec;
+  $('cfgWake').checked = cfg.wake; $('cfgSubs').checked = cfg.subs; $('cfgMouth').checked = cfg.mouth; $('cfgHalf').checked = cfg.half; $('cfgMirror').checked = cfg.mirror; $('cfgClock').checked = cfg.clock;
+  $('cfgHaUrl').value = cfg.haUrl; $('cfgHaToken').value = cfg.haToken; $('haState').textContent = '';
+  renderMem(); if (!dlg.open) { dlg.showModal(); setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); dlg.scrollTop = 0; }, 0); }
+}
+$('gear').onclick = openSettings;
+$('cfgCancel').onclick = () => dlg.close();
+$('cfgTheme').onchange = () => { cfg.theme = $('cfgTheme').value; applyTheme(); };
+$('cfgSave').onclick = () => {
+  const oldVoice = cfg.voiceEngine;
+  cfg = { ...cfg, apiKey: $('cfgKey').value.trim(), keyFree: $('cfgKeyFree').value.trim(), groqKey: $('cfgGroq').value.trim(), budget: Math.max(0, +$('cfgBudget').value || 0),
+    voiceEngine: $('cfgVoiceEngine').value, droid: $('cfgDroid').value, bips: $('cfgBips').checked,
+    voice: $('cfgVoice').value, model: $('cfgModel').value || DEFAULTS.model, theme: $('cfgTheme').value, city: $('cfgCity').value.trim(), fiche: $('cfgFiche').value,
+    idleSec: Math.max(5, +$('cfgIdle').value || 12), wake: $('cfgWake').checked, subs: $('cfgSubs').checked, mouth: $('cfgMouth').checked, half: $('cfgHalf').checked, mirror: $('cfgMirror').checked,
+    clock: $('cfgClock').checked, haUrl: $('cfgHaUrl').value.trim().replace(/\/+$/, ''), haToken: $('cfgHaToken').value.trim() };
+  store.set('louis.cfg', cfg); applyTheme(); applyDroid(); haCache.t = 0; dlg.close(); setStatus('');
+  if (cfg.voiceEngine !== oldVoice) preparePiper();
+  if (mode === 'sleep') { stopWake(); startWake(); }
+};
+$('bleBtn').onclick = bleConnect;
+document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
+  try { const t = (await navigator.clipboard.readText()).trim(); if (t) { $(b.dataset.for).value = t; b.textContent = 'Collé ✓'; setTimeout(() => b.textContent = 'Coller', 1500); } }
+  catch { b.textContent = 'Appui long dans le champ'; setTimeout(() => b.textContent = 'Coller', 2500); }
+});
+$('cfgDroid').onchange = () => { cfg.droid = $('cfgDroid').value; applyDroid(); };
+$('voiceTest').onclick = async () => {
+  const old = { ...cfg }; cfg.voiceEngine = $('cfgVoiceEngine').value; cfg.droid = $('cfgDroid').value; cfg.bips = $('cfgBips').checked;
+  ensurePlay(); await initDroid(); applyDroid(); astro('content');
+  const was = eco.on; eco.on = true; const m = mode;
+  if (PIPER_VOICES[cfg.voiceEngine]) await preparePiper();
+  await speak('Bonjour. Je suis Louis, ton droïde de bureau.'); eco.on = was; mode = m;
+  cfg.voiceEngine = old.voiceEngine; cfg.droid = old.droid; cfg.bips = old.bips; applyDroid();
+};
+const usd = (v) => v < 0.005 && v > 0 ? '< 0,01 $' : v.toFixed(2).replace('.', ',') + ' $';
+function renderSpend() {
+  const d = spend[today()] || { t0: 0, t1: 0, t2: 0, cost: 0 }, m = today().slice(0, 7);
+  const ms = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => ({ t0: a.t0 + x.t0, t1: a.t1 + x.t1, t2: a.t2 + x.t2, cost: a.cost + x.cost }), { t0: 0, t1: 0, t2: 0, cost: 0 });
+  $('spend').innerHTML = `<div><b>${usd(d.cost)}</b>aujourd'hui</div><div><b>${usd(ms.cost)}</b>ce mois · plafond ${usd(+cfg.budget || 0)}</div>
+    <div><b>${d.t0} · ${d.t1} · ${d.t2}</b>aujourd'hui : téléphone · gratuit · payant</div><div><b>${ms.t0} · ${ms.t1} · ${ms.t2}</b>ce mois : téléphone · gratuit · payant</div>`;
+}
+const TAGS = ['Téléphone', 'Gratuit', 'Payant'];
+function renderJournal() {
+  const esc = (x) => String(x || '').replace(/</g, '&lt;');
+  $('journal').innerHTML = journal.length ? journal.slice(0, 40).map(e => { const h = new Date(e.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (e.err && !e.heard) return `<li><span class="tag te">Erreur</span>${h} · ${esc(e.err)}</li>`;
+    return `<li><span class="tag t${e.tier || 0}">${TAGS[e.tier || 0]}</span>${h} · « ${esc(e.heard)} »<br><span class="hint">${esc(e.who)}${e.model ? ' · ' + esc(e.model) : ''}${e.ms ? ' · ' + (e.ms / 1000).toFixed(1).replace('.', ',') + ' s' : ''}${e.cost ? ' · ' + usd(e.cost) : ''}${e.err ? ' · ⚠ ' + esc(e.err) : ''}${e.note ? ' · ↪ ' + esc(e.note) : ''}</span>${e.reply ? `<br>→ ${esc(e.reply)}` : ''}</li>`; }).join('')
+    : '<li class="hint">Rien pour l’instant.</li>';
+}
+$('copyReport').onclick = async () => {
+  const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
+  const txt = `Rapport Louis (${navigator.userAgent})\nVoix ${cfg.voiceEngine} / ${cfg.droid} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié : colle-le dans la discussion avec Claude.'; } catch { $('copyState').textContent = 'Copie impossible'; }
+};
+$('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
+$('memExport').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fiche: cfg.fiche, memory }, null, 2)], { type: 'application/json' }));
+  a.download = `louis-memoire-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+};
+$('memImport').onchange = async (e) => {
+  try { const d = JSON.parse(await e.target.files[0].text()); if (Array.isArray(d.memory)) memory = d.memory; if (typeof d.fiche === 'string') cfg.fiche = d.fiche; saveMem(); store.set('louis.cfg', cfg); openSettings(); }
+  catch { alert('Fichier invalide'); }
+};
+
+// ============ Démarrage ============
+let wakeLock = null;
+async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'off') keepAwake(); });
+$('startBtn').onclick = async () => {
+  $('start').style.display = 'none';
+  try { await document.documentElement.requestFullscreen(); } catch {}
+  keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
+  startCamera(); startWake(); initDroid(); preparePiper();
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey) openSettings();
+  else if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
