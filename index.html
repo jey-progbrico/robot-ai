@@ -181,6 +181,7 @@
       <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
     </div>
     <div class="sx-group">
+      <button class="sx-row sx-chev" data-go="apropos"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span><span class="sx-lbl">Version de test</span><span class="sx-val">à lire</span></button>
       <button class="sx-row sx-chev" data-go="aide"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span><span class="sx-lbl">Comment interagir</span></button>
       <button class="sx-row sx-chev" id="wzAgain"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="sx-lbl">Relancer l’assistant de départ</span></button>
     </div>
@@ -218,6 +219,32 @@
       <button class="sx-row sx-link" id="modelsRefresh">Actualiser la liste<span class="sx-val">depuis tes clés</span></button>
     </div>
     <p class="sx-foot">« Automatique » garde l’ordre le moins cher. Prix pour 1 million de mots-clés (entrée / sortie), payés seulement avec la clé payante.</p>
+  </div></section>
+
+  <!-- Version de test -->
+  <section class="sx-page sx-sub help" id="pg-apropos"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Version de test</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+    <div class="sx-group">
+      <div class="sx-row"><h3>Merci de tester !</h3><p>Louis est un petit droïde de bureau en cours de développement. Des choses peuvent encore mal marcher : c’est justement ce qu’on cherche.</p></div>
+    </div>
+    <div class="sx-gh">Sur quel appareil</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Android avec Chrome</h3><p>C’est là qu’il est testé. Sur iPhone, le réveil par le prénom, la voix et le corps Bluetooth peuvent ne pas marcher.</p></div>
+      <div class="sx-row"><h3>Premier lancement en Wi-Fi</h3><p>La voix se télécharge une seule fois (environ 60 Mo), puis elle marche sans Internet.</p></div>
+    </div>
+    <div class="sx-gh">Ce que ça coûte</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Rien, avec une clé gratuite</h3><p>Tu utilises ta propre clé Google (et Groq si tu veux). Une clé payante n’est utilisée que si tu l’ajoutes, sous le plafond que tu fixes. Tout est détaillé dans Dépenses et journal.</p></div>
+    </div>
+    <div class="sx-gh">Tes données</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Sur ton téléphone</h3><p>Réglages, clés, souvenirs et dépenses restent dans ce navigateur. L’image de la caméra ne quitte jamais le téléphone.</p></div>
+      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta voix est transcrite par la reconnaissance vocale de Chrome (Google). Tes questions partent chez Google Gemini ou Groq. Avec une clé Gemini gratuite, Google peut utiliser ces échanges pour améliorer ses services : évite d’y dire des choses très personnelles.</p></div>
+      <div class="sx-row"><h3>Maison</h3><p>Ton adresse et ton jeton Home Assistant restent sur ton téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Louis, qui les transmet sans rien enregistrer. Serrures et alarme sont toujours bloquées.</p></div>
+    </div>
+    <div class="sx-gh">Un souci ?</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Envoie le rapport</h3><p>Dépenses et journal › Copier le rapport, puis colle-le dans un message à la personne qui t’a envoyé le lien, avec ce que tu as dit et ce qui s’est passé.</p></div>
+    </div>
   </div></section>
 
   <!-- Aide -->
@@ -334,12 +361,12 @@
   <section class="sx-page sx-sub" id="pg-maison"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Maison</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Home Assistant</div>
     <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Adresse</span><input class="sx-txt" id="cfgHaUrl" type="text" autocomplete="off" placeholder="https://…/ha"></label>
+      <label class="sx-row"><span class="sx-lbl">Adresse</span><input class="sx-txt" id="cfgHaUrl" type="text" autocomplete="off" placeholder="https://maison.exemple.fr"></label>
       <div class="sx-row"><input class="sx-key" id="cfgHaToken" data-key="haToken" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgHaToken">Coller</button></div>
       <button class="sx-row sx-link" id="haTest">Tester la connexion<span class="sx-val" id="haState"></span></button>
       <button class="sx-row sx-danger" data-clear="haToken">Effacer le jeton</button>
     </div>
-    <p class="sx-foot">Jeton : dans Home Assistant, ton profil › Sécurité › Jetons d’accès longue durée. Lumières, prises, volets, chauffage, médias, scènes et capteurs ; serrures et alarme bloquées.</p>
+    <p class="sx-foot"><b>Adresse :</b> celle que tu utilises pour ouvrir Home Assistant hors de chez toi, en https (ton nom de domaine ou ton adresse Nabu Casa, en …ui.nabu.casa). Une adresse locale (192.168…, homeassistant.local) ne marche pas depuis cette page.<br><b>Jeton :</b> dans Home Assistant, ton profil › Sécurité › Jetons d’accès longue durée › Créer.<br>Si ton Home Assistant n’autorise pas cette page, les demandes passent par le relais de Louis, qui transmet sans rien enregistrer.<br>Lumières, prises, volets, chauffage, médias, scènes et capteurs ; serrures et alarme bloquées.</p>
   </div></section>
 
   <!-- Corps -->
@@ -354,7 +381,7 @@
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bips: true, haUrl: location.origin + '/ha', haToken: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bips: true, haUrl: '', haToken: '' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -362,6 +389,7 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
+if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
 if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
 let memory = store.get('louis.memory', []);
 const saveMem = () => store.set('louis.memory', memory);
@@ -1214,9 +1242,19 @@ const HA_CTRL = ['light', 'switch', 'fan', 'cover', 'climate', 'media_player', '
 const HA_READ = ['sensor', 'binary_sensor', 'weather'];
 const haReady = () => !!(cfg.haUrl && cfg.haToken);
 let haCache = { t: 0, states: [] };
+// Home Assistant : appel direct si possible, sinon via le relais /api/ha (aucune configuration à faire chez le testeur)
+let haVia = store.get('louis.haVia', {});
+async function haFetch(path, body) {
+  let url = cfg.haUrl.trim().replace(/\/+$/, ''); if (url && !/^https?:\/\//.test(url) && !url.startsWith('/')) url = 'https://' + url;
+  const init = { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + cfg.haToken, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined };
+  if (url.startsWith(location.origin) || url.startsWith('/')) return fetch(url + path, init);
+  if (haVia[url] !== 'relai') { try { const r = await fetch(url + path, init); haVia[url] = 'direct'; store.set('louis.haVia', haVia); return r; } catch {} }
+  if (haVia[url] !== 'relai') { haVia[url] = 'relai'; store.set('louis.haVia', haVia); }
+  return fetch('/api/ha?path=' + encodeURIComponent(path), { ...init, headers: { ...init.headers, 'X-HA-Base': url } });
+}
 async function ha(path, body) {
-  const r = await fetch(cfg.haUrl + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + cfg.haToken, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
-  if (!r.ok) throw new Error('Home Assistant a répondu ' + r.status);
+  const r = await haFetch(path, body);
+  if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch {} throw new Error('Home Assistant a répondu ' + r.status + (m ? ' : ' + m : '')); }
   return r.json();
 }
 async function haStates() { if (Date.now() - haCache.t > 30000) haCache = { t: Date.now(), states: await ha('/api/states') }; return haCache.states; }
@@ -1724,7 +1762,7 @@ function followStep() {
 
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
-const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'moi', 'maison', 'corps', 'aide'];
+const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'moi', 'maison', 'corps', 'aide', 'apropos'];
 const VOICE_OPTS = [['tom', 'Tom', 'sur le téléphone · gratuite'], ['siwis', 'Siwis', 'sur le téléphone · gratuite'], ['upmc', 'UPMC', 'sur le téléphone · gratuite'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
 const DROID_OPTS = [['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
@@ -1845,7 +1883,8 @@ $('cfgGroqModel').onchange = () => { cfg.groqModel = $('cfgGroqModel').value; sa
 $('modelsRefresh').onclick = fetchModels;
 $('haTest').onclick = async () => {
   $('haState').textContent = 'Test…';
-  try { const r = await fetch(cfg.haUrl + '/api/', { headers: { Authorization: 'Bearer ' + cfg.haToken } }); $('haState').textContent = r.ok ? 'Connecté ✓' : 'Refusé (' + r.status + ')'; }
+  try { const r = await haFetch('/api/'); let m = ''; if (!r.ok) { try { m = (await r.json()).message || ''; } catch {} }
+    $('haState').textContent = r.ok ? 'Connecté ✓' : (m || (r.status === 401 ? 'Jeton refusé' : 'Refusé (' + r.status + ')')); }
   catch { $('haState').textContent = 'Injoignable'; }
 };
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
