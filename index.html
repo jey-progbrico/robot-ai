@@ -366,7 +366,26 @@
       <button class="sx-row sx-link" id="haTest">Tester la connexion<span class="sx-val" id="haState"></span></button>
       <button class="sx-row sx-danger" data-clear="haToken">Effacer le jeton</button>
     </div>
-    <p class="sx-foot"><b>Adresse :</b> celle que tu utilises pour ouvrir Home Assistant hors de chez toi, en https (ton nom de domaine ou ton adresse Nabu Casa, en …ui.nabu.casa). Une adresse locale (192.168…, homeassistant.local) ne marche pas depuis cette page.<br><b>Jeton :</b> dans Home Assistant, ton profil › Sécurité › Jetons d’accès longue durée › Créer.<br>Si ton Home Assistant n’autorise pas cette page, les demandes passent par le relais de Louis, qui transmet sans rien enregistrer.<br>Lumières, prises, volets, chauffage, médias, scènes et capteurs ; serrures et alarme bloquées.</p>
+    <div class="help">
+    <div class="sx-gh">1 · Une adresse accessible depuis Internet</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Celle que tu utilises hors de chez toi</h3><p>Elle doit commencer par https://. Une adresse locale (192.168…, homeassistant.local) ne marche pas depuis cette page.</p></div>
+      <div class="sx-row"><h3>Tu n’en as pas ? Trois solutions</h3><p><b>Nabu Casa</b> (payant, le plus simple) : adresse en …ui.nabu.casa.<br><b>Tunnel Cloudflare</b> (gratuit) : module « Cloudflared » dans Home Assistant, avec un nom de domaine chez Cloudflare.<br><b>Ton propre nom de domaine</b> avec un certificat https.</p></div>
+    </div>
+    <div class="sx-gh">2 · Un jeton d’accès</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Dans Home Assistant</h3><p>Clique sur ton prénom en bas à gauche › onglet Sécurité › Jetons d’accès longue durée › Créer un jeton. Copie-le tout de suite (il ne s’affiche qu’une fois), puis colle-le ci-dessus.</p></div>
+    </div>
+    <div class="sx-gh">3 · Tester</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Touche « Tester la connexion »</h3><p>« Connecté ✓ » : c’est bon. Ensuite, dis par exemple « allume la lampe du salon » ou « qu’est-ce qui est allumé ? ».</p></div>
+    </div>
+    <div class="sx-gh">Bon à savoir</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Ce qu’il peut piloter</h3><p>Lumières, prises, volets, chauffage, médias, scènes et capteurs. Serrures et alarme sont toujours bloquées.</p></div>
+      <div class="sx-row"><h3>Tes informations</h3><p>L’adresse et le jeton restent sur ce téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Louis, qui les transmet sans rien enregistrer.</p></div>
+    </div>
+    </div>
   </div></section>
 
   <!-- Corps -->
