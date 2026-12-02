@@ -85,6 +85,20 @@
   .jr { max-height: none; } .jr li { padding: 10px 14px; border-bottom: 1px solid #23272E; font-size: 13.5px; line-height: 1.45; }
   .jr .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 8px; margin-right: 6px; }
   .jr .t0 { background: #12301f; color: #6EE7A8; } .jr .t1 { background: #10283a; color: #7CC4FF; } .jr .t2 { background: #3a2a10; color: #FFC46B; } .jr .te { background: #3a1414; color: #FF9B9B; }
+  .sx-field { display: block; padding: 10px 14px; border-bottom: 1px solid #23272E; } .sx-field:last-child { border-bottom: 0; }
+  .sx-field > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+  .sx-field input, .sx-field textarea { width: 100%; background: none; border: 0; color: var(--txt); font: inherit; font-size: 16px; padding: 4px 0; outline: none; resize: none; }
+  [hidden] { display: none !important; }
+  #memCats .mem-cat { margin-bottom: 8px; } #memCats { margin-bottom: 22px; }
+  .mem-cat > summary { list-style: none; } .mem-cat > summary::-webkit-details-marker { display: none; }
+  .mem-cat > summary .sx-lbl::after { content: '›'; display: inline-block; margin-left: 8px; color: var(--muted); transition: transform .2s; } .mem-cat[open] > summary .sx-lbl::after { transform: rotate(90deg); }
+  .mem-cat > summary { border-bottom: 0; } .mem-cat[open] > summary { border-bottom: 1px solid #23272E; }
+  .mem-person { padding: 10px 14px 2px; font-size: 13px; font-weight: 600; color: var(--eye); letter-spacing: .02em; }
+  .mem-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #23272E; font-size: 15px; line-height: 1.4; }
+  .mem-item .t { flex: 1; outline: none; min-width: 0; overflow-wrap: anywhere; } .mem-item .t:focus { color: #fff; }
+  .mem-item button { background: none; border: 0; color: #FF6B6B; font-size: 18px; line-height: 1; padding: 0 2px; cursor: pointer; }
+  .mem-add { display: block; width: 100%; background: none; border: 0; color: var(--txt); font: inherit; font-size: 15px; padding: 11px 14px; outline: none; }
+  .mem-add::placeholder { color: var(--eye); opacity: .85; }
   .mem li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #23272E; font-size: 14.5px; }
   .mem li span { flex: 1; } .mem li button { background: none; border: 0; color: #FF6B6B; font: inherit; font-size: 14px; cursor: pointer; }
   .hint { font-size: 13px; color: var(--muted); line-height: 1.4; }
@@ -143,6 +157,8 @@
       <label class="sx-row"><span class="sx-lbl">Ton prénom</span><input class="sx-txt" id="wzName" type="text" autocomplete="given-name" placeholder="Prénom"></label>
       <label class="sx-row"><span class="sx-lbl">Ta ville (météo)</span><input class="sx-txt" id="wzCity" type="text" autocomplete="off" placeholder="Ville"></label>
     </div>
+    <div class="sx-gh">Ma mémoire</div>
+    <div class="sx-group" id="wzMemBox"></div>
     <div class="sx-gh">Une chose à savoir sur toi (facultatif)</div>
     <div class="sx-group"><textarea class="sx-area" id="wzFiche" style="min-height:80px" placeholder="Ex. : j’aime l’électronique et l’impression 3D"></textarea></div>
   </section>
@@ -346,17 +362,40 @@
 
   <!-- Moi -->
   <section class="sx-page sx-sub" id="pg-moi"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Moi et souvenirs</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Ville (météo)</span><input class="sx-txt" id="cfgCity" type="text" autocomplete="off" placeholder="Ta ville"></label>
-    </div>
+    <div class="sx-gh">Où est ta mémoire</div>
+    <div class="sx-group" id="memFileBox"></div>
+    <p class="sx-foot" id="memFileFoot"></p>
+
     <div class="sx-gh">Ma fiche : ce que Louis doit savoir de moi</div>
-    <div class="sx-group"><textarea id="cfgFiche" class="sx-area" placeholder="Je m'appelle… J'habite… Mes projets en cours…"></textarea></div>
-    <div class="sx-gh">Ce que Louis a retenu</div>
-    <ul class="mem sx-group" id="memList"></ul>
     <div class="sx-group">
-      <button class="sx-row sx-link" id="memExport">Exporter (sauvegarde)</button>
-      <label class="sx-row sx-link" for="memImport">Importer une sauvegarde</label>
-      <input id="memImport" type="file" accept="application/json" hidden>
+      <label class="sx-field"><span>Prénom</span><input id="pName" data-cfg="name" autocomplete="given-name" placeholder="Ton prénom"></label>
+      <label class="sx-field"><span>Ville (sert aussi pour la météo)</span><input id="cfgCity" data-cfg="city" autocomplete="off" placeholder="Ta ville"></label>
+      <label class="sx-field"><span>Métier ou occupation</span><input data-cfg="pMetier" autocomplete="off" placeholder="Ex. : électricien, étudiant, retraité"></label>
+      <label class="sx-field"><span>Passions</span><input data-cfg="pPassions" autocomplete="off" placeholder="Ex. : électronique, impression 3D, jardin"></label>
+      <label class="sx-field"><span>Projets en cours</span><input data-cfg="pProjets" autocomplete="off" placeholder="Ex. : construire un robot"></label>
+      <label class="sx-field"><span>Comment Louis doit me parler</span><input data-cfg="pTon" autocomplete="off" placeholder="Ex. : réponses courtes, un peu d’humour"></label>
+      <label class="sx-field"><span>Autre</span><textarea id="cfgFiche" data-cfg="fiche" rows="2" placeholder="Tout ce qui peut l’aider à mieux te connaître"></textarea></label>
+    </div>
+
+    <div class="sx-gh">Ce que Louis a retenu <span id="memCount"></span></div>
+    <div id="memCats"></div>
+    <div class="sx-group">
+      <button class="sx-row sx-link" id="memTidy">Ranger maintenant<span class="sx-val" id="memTidyState"></span></button>
+      <button class="sx-row sx-link" id="memUndo" hidden>Annuler le dernier rangement</button>
+    </div>
+    <p class="sx-foot">Touche un souvenir pour le corriger, ✕ pour l’oublier. Au-delà de 60 souvenirs, Louis range tout seul : il fusionne les doublons, regroupe par personne et garde l’essentiel. Une copie est gardée avant chaque rangement.</p>
+
+    <div class="sx-gh">Comment ça marche</div>
+    <div class="sx-group help">
+      <div class="sx-row"><h3>Il apprend en discutant</h3><p>Quand tu lui dis quelque chose de durable (un proche, un goût, un projet), il le range dans la bonne catégorie. S’il le savait déjà, il met à jour au lieu de répéter. Tu peux aussi lui dire « retiens que… », « oublie que… » ou « qu’est-ce que tu sais sur moi ? ».</p></div>
+      <div class="sx-row"><h3>Sujets sensibles</h3><p>Santé, argent, religion, politique : il ne les retient que si tu le lui demandes clairement.</p></div>
+      <div class="sx-row"><h3>Où c’est stocké</h3><p>Dans le fichier « louis-memoire.md » sur ton téléphone, que tu peux ouvrir et modifier toi-même : il le relit au démarrage. Une copie de travail reste aussi dans le navigateur.</p></div>
+      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta fiche et tes souvenirs accompagnent chaque question envoyée à l’IA (Gemini ou Groq), pour qu’elle te réponde en te connaissant. Rien n’est gardé sur un serveur de Louis.</p></div>
+    </div>
+    <div class="sx-group">
+      <button class="sx-row sx-link" id="memExport">Télécharger une copie (.md)</button>
+      <label class="sx-row sx-link" for="memImport">Importer une sauvegarde (.md ou .json)</label>
+      <input id="memImport" type="file" accept=".md,.json,text/markdown,application/json" hidden>
     </div>
   </div></section>
 
@@ -403,7 +442,7 @@
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bips: true, haUrl: '', haToken: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -414,7 +453,145 @@ let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
 if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
 let memory = store.get('louis.memory', []);
-const saveMem = () => store.set('louis.memory', memory);
+const MEM_CATS = [['famille', 'Famille et proches'], ['lieux', 'Lieux'], ['gouts', 'Goûts'], ['projets', 'Projets'], ['maison', 'Maison et objets'], ['habitudes', 'Habitudes'], ['divers', 'Divers']];
+const CAT_NAME = Object.fromEntries(MEM_CATS);
+const PROFILE = [['name', 'Prénom'], ['city', 'Ville'], ['pMetier', 'Métier ou occupation'], ['pPassions', 'Passions'], ['pProjets', 'Projets en cours'], ['pTon', 'Comment me parler'], ['fiche', 'Autre']];
+function guessCat(m) {
+  const t = norm(m.fait); let cat = 'divers', qui = '';
+  if (/\b(fils|fille|femme|mari|epou|compagn|copine|copain|beau-|belle-|frere|soeur|mere|pere|maman|papa|enfant|bebe|neveu|niece|oncle|tante|cousin|grand-|famille|ami|amie|pote|collegue|chien|chat)/.test(t)) cat = 'famille';
+  else if (/\b(habite|vit a|vit en|travaille a|ville|quartier|region|adresse|vacances a)\b/.test(t)) cat = 'lieux';
+  else if (/\b(aime|adore|deteste|prefere|fan de|favori|n.aime pas)\b/.test(t)) cat = 'gouts';
+  else if (/\b(projet|construit|fabrique|developpe|travaille sur|robot|application)\b/.test(t)) cat = 'projets';
+  else if (/\b(garage|atelier|jardin|salon|cuisine|chambre|imprimante|voiture|ordinateur|panneaux)\b/.test(t)) cat = 'maison';
+  else if (/\b(tous les|chaque|le matin|le soir|d.habitude|souvent|se leve|se couche)\b/.test(t)) cat = 'habitudes';
+  if (cat === 'famille') { const me = norm(cfg.name || ''); const w = (m.fait.match(/\b[A-ZÉÈÀÂÎÔÛÇ][a-zéèêëàâîïôûüç-]+/g) || []).filter(x => !['Le', 'La', 'Les', 'Il', 'Elle', 'Son', 'Sa', 'Ses', 'Mon', 'Ma', 'Mes', 'Un', 'Une'].includes(x) && norm(x) !== me); qui = w[0] || ''; }
+  return { fait: m.fait, cat, qui, date: m.date || today() };
+}
+const today = () => new Date().toLocaleDateString('sv-SE');
+if (memory.some(m => !m.cat)) { memory = memory.map(m => m.cat ? m : guessCat(m)); store.set('louis.memory', memory); store.set('louis.memAutoTidy', 1); }
+let memStamp = store.get('louis.memStamp', 0);
+function saveMem(fromFile) { store.set('louis.memory', memory); if (!fromFile) { memStamp = Date.now(); store.set('louis.memStamp', memStamp); scheduleMemFile(); } }
+
+// ---- Fichier mémoire « louis-memoire.md » sur le téléphone ----
+const FSA = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
+const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open('louis', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ko(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }; });
+let memFile = null, memFileState = FSA ? 'none' : 'unsupported', memFileAt = 0, memFileTimer = null;
+const fileTypes = [{ description: 'Mémoire de Louis', accept: { 'text/markdown': ['.md'] } }];
+function memToMd() {
+  const L = ['# Mémoire de Louis', '', '> Fichier tenu à jour par Louis. Tu peux le lire et le modifier : il le relit au démarrage.', `> Dernière mise à jour : ${new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`, '', '## Ma fiche'];
+  for (const [k, lab] of PROFILE) L.push(`- ${lab} : ${String(cfg[k] || '').replace(/\s*\n\s*/g, ' / ')}`);
+  for (const [c, lab] of MEM_CATS) {
+    const items = memory.filter(m => m.cat === c); if (!items.length) continue;
+    L.push('', '## ' + lab);
+    const free = items.filter(m => !m.qui), people = [...new Set(items.filter(m => m.qui).map(m => m.qui))];
+    for (const m of free) L.push('- ' + m.fait);
+    for (const p of people) { L.push('### ' + p); for (const m of items.filter(x => x.qui === p)) L.push('- ' + m.fait); }
+  }
+  return L.join('\n') + '\n';
+}
+function mdToMem(md) {
+  const out = [], prof = {}, old = new Map(memory.map(m => [norm(m.fait), m.date]));
+  let sec = '', qui = '';
+  for (const raw of md.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^##\s/.test(line) && !/^###/.test(line)) { const h = norm(line.slice(3)); sec = /fiche/.test(h) ? 'fiche' : (MEM_CATS.find(([, lab]) => norm(lab) === h || h.startsWith(norm(lab).split(' ')[0])) || ['divers'])[0]; qui = ''; continue; }
+    if (/^###\s/.test(line)) { qui = line.slice(4).trim(); continue; }
+    const m = line.match(/^[-*]\s+(.*)$/); if (!m || !sec) continue;
+    if (sec === 'fiche') { const kv = m[1].match(/^([^:]+?)\s*:\s*(.*)$/); if (kv) { const f = PROFILE.find(([, lab]) => norm(lab) === norm(kv[1])); if (f) prof[f[0]] = kv[2].trim(); } continue; }
+    const fait = m[1].trim(); if (fait) out.push({ fait, cat: sec, qui, date: old.get(norm(fait)) || today() });
+  }
+  return { memory: out, profile: prof };
+}
+function applyMd(md) {
+  const d = mdToMem(md); if (!d.memory.length && !Object.keys(d.profile).length) return false;
+  memory = d.memory; Object.assign(cfg, d.profile); saveCfg(true); saveMem(true); return true;
+}
+function scheduleMemFile() { clearTimeout(memFileTimer); memFileTimer = setTimeout(writeMemFile, 1500); }
+async function writeMemFile() {
+  if (!memFile) return;
+  try {
+    if ((await memFile.queryPermission({ mode: 'readwrite' })) !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
+    const w = await memFile.createWritable(); await w.write(memToMd()); await w.close();
+    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('louis.memStamp', memStamp); paintMemFile();
+  } catch (e) { memFileState = 'error'; paintMemFile(); logEx({ err: 'fichier mémoire : ' + String(e.message || e).slice(0, 120) }); }
+}
+async function useMemFile(handle, readIt) {
+  memFile = handle; await idb('readwrite', st => st.put(handle, 'memFile'));
+  if (readIt) { const f = await handle.getFile(); applyMd(await f.text()); }
+  await writeMemFile(); refreshSettings();
+}
+async function createMemFile() {
+  try { await useMemFile(await showSaveFilePicker({ suggestedName: 'louis-memoire.md', types: fileTypes }), false); } catch {}
+}
+async function openMemFile() {
+  try { const [h] = await showOpenFilePicker({ types: fileTypes, multiple: false }); await useMemFile(h, true); } catch {}
+}
+// au démarrage (geste de l'utilisateur) : réautoriser le fichier et le relire s'il a été modifié à la main
+async function resumeMemFile(gesture) {
+  if (!FSA) return;
+  try {
+    if (!memFile) memFile = await idb('readonly', st => st.get('memFile')) || null;
+    if (!memFile) { memFileState = 'none'; paintMemFile(); return; }
+    let p = await memFile.queryPermission({ mode: 'readwrite' });
+    if (p !== 'granted' && gesture) p = await memFile.requestPermission({ mode: 'readwrite' });
+    if (p !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
+    const f = await memFile.getFile();
+    if (f.lastModified > memStamp + 3000 && f.size) { applyMd(await f.text()); memStamp = f.lastModified; store.set('louis.memStamp', memStamp); }
+    memFileState = 'ok'; memFileAt = f.lastModified; paintMemFile(); refreshSettings();
+  } catch (e) { memFileState = 'error'; paintMemFile(); }
+}
+function paintMemFile() {
+  const box = $('memFileBox'), foot = $('memFileFoot'), wz = $('wzMemBox'); if (!box) return;
+  const at = memFileAt ? new Date(memFileAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  let html = '', ft = '';
+  if (memFileState === 'unsupported') { html = `<div class="sx-row"><span class="sx-lbl">Dans ce navigateur seulement</span></div>`; ft = 'Ce navigateur ne permet pas d’écrire dans un fichier (c’est possible sur Android avec Chrome). Pense à télécharger une copie de temps en temps, en bas de cette page.'; }
+  else if (memFileState === 'ok') { html = `<div class="sx-row"><span class="sx-lbl">louis-memoire.md</span><span class="sx-val">enregistré ✓ ${at}</span></div><button class="sx-row sx-link" data-mf="open">Utiliser un autre fichier</button>`; ft = 'Louis écrit ce fichier à chaque nouveau souvenir. Même si les données du navigateur sont effacées, il suffit de rouvrir ce fichier pour tout retrouver.'; }
+  else if (memFileState === 'needperm') { html = `<button class="sx-row sx-link" data-mf="perm">Réautoriser le fichier mémoire<span class="sx-val">à faire</span></button>`; ft = 'Chrome demande de confirmer l’accès au fichier. Touche le bouton ci-dessus.'; }
+  else if (memFileState === 'error') { html = `<div class="sx-row"><span class="sx-lbl">Fichier introuvable ou illisible</span></div><button class="sx-row sx-link" data-mf="create">Créer un nouveau fichier</button><button class="sx-row sx-link" data-mf="open">Ouvrir un fichier existant</button>`; ft = 'Le fichier a peut-être été déplacé ou supprimé.'; }
+  else { html = `<button class="sx-row sx-link" data-mf="create">Créer mon fichier mémoire<span class="sx-val">recommandé</span></button><button class="sx-row sx-link" data-mf="open">J’ai déjà un fichier louis-memoire.md</button>`; ft = 'Pour l’instant, la mémoire est seulement dans le navigateur : si tu effaces les données de Chrome, elle disparaît. Avec un fichier sur le téléphone (par exemple dans Documents), elle est à l’abri.'; }
+  box.innerHTML = html; foot.textContent = ft;
+  if (wz) { wz.innerHTML = memFileState === 'ok' ? `<div class="sx-row"><span class="sx-lbl">louis-memoire.md</span><span class="sx-val">✓</span></div>` : memFileState === 'unsupported' ? `<div class="sx-row"><span class="sx-lbl hint">Mémoire gardée dans le navigateur</span></div>` : `<button class="sx-row sx-link" data-mf="create">Créer mon fichier mémoire</button><button class="sx-row sx-link" data-mf="open">J’ai déjà un fichier</button>`; }
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-mf]'); if (!b) return; const a = b.dataset.mf; if (a === 'create') createMemFile(); else if (a === 'open') openMemFile(); else resumeMemFile(true); });
+
+// ---- Rangement de la mémoire (fusion, regroupement, tri) par l'IA ----
+async function tidyMemory(manual) {
+  if (memory.length < 2) return manual ? 'rien à ranger' : '';
+  const body = { contents: [{ role: 'user', parts: [{ text: `Voici la mémoire d'un petit robot de bureau sur son utilisateur${cfg.name ? ' (' + cfg.name + ')' : ''}, en JSON. Range-la :
+- fusionne les doublons et ce qui dit la même chose ;
+- pour une même personne, regroupe en une ou deux lignes courtes (ex. « beau-fils, 12 ans, aime le foot ») avec son prénom dans "qui" ;
+- en cas de contradiction, garde l'information la plus récente (champ date) ;
+- supprime ce qui est périmé ou sans intérêt durable ;
+- phrases très courtes, en français, sans répéter le prénom de la personne dans "fait" ;
+- au maximum 45 éléments ; catégories autorisées : ${MEM_CATS.map(c => c[0]).join(', ')}.
+Réponds uniquement en JSON : {"souvenirs":[{"cat":"…","qui":"…","fait":"…"}]}
+${JSON.stringify(memory.map(({ fait, cat, qui, date }) => ({ fait, cat, qui, date })))}` }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } };
+  let j = null, who = '', model = '', cost = 0, tier = 1;
+  try {
+    if (cfg.keyFree) ({ j, model } = await geminiKey(cfg.keyFree, ECO_MODELS, body)), who = 'Gemini gratuit (rangement)';
+    else if (cfg.apiKey && budgetLeft() > 0) { ({ j, model } = await geminiKey(cfg.apiKey, ECO_MODELS, body)); who = 'Gemini payant (rangement)'; tier = 2; cost = costOf(model, j.usageMetadata); }
+    else return manual ? 'il faut une clé Gemini' : '';
+    const txt = j.candidates[0].content.parts.map(p => p.text || '').join('');
+    const list = (JSON.parse(txt.replace(/^```(json)?|```$/g, '')).souvenirs || []).filter(x => x && x.fait && CAT_NAME[x.cat]).map(x => ({ fait: String(x.fait).trim(), cat: x.cat, qui: String(x.qui || '').trim(), date: today() }));
+    if (!list.length || list.length > memory.length + 2) throw new Error('réponse inattendue');
+    store.set('louis.memory.bak', { t: Date.now(), memory }); memory = list; saveMem();
+    store.set('louis.memTidyAt', Date.now()); addSpend(tier, cost);
+    logEx({ heard: '(rangement de la mémoire)', tier, who, model, cost, reply: `${list.length} souvenirs après rangement` });
+    refreshSettings(); return `rangé : ${list.length} souvenirs`;
+  } catch (e) { logEx({ heard: '(rangement de la mémoire)', err: String(e.message || e).slice(0, 160) }); return manual ? 'rangement impossible' : ''; }
+}
+function memRemember(fait, cat, qui, remplace) {
+  fait = String(fait || '').trim(); if (!fait) return 'rien à retenir';
+  cat = CAT_NAME[cat] ? cat : guessCat({ fait }).cat; qui = String(qui || '').trim();
+  const words = (t) => new Set(norm(t).split(/[^a-z0-9]+/).filter(w => w.length > 2));
+  const sim = (a, b) => { const A = words(a), B = words(b); let n = 0; A.forEach(w => B.has(w) && n++); return n / Math.max(1, Math.min(A.size, B.size)); };
+  let i = -1;
+  if (remplace) i = memory.findIndex(m => norm(m.fait).includes(norm(remplace)) || sim(m.fait, remplace) > 0.7);
+  if (i < 0) i = memory.findIndex(m => m.cat === cat && norm(m.qui) === norm(qui) && sim(m.fait, fait) >= 0.8);
+  const item = { fait, cat, qui, date: today() };
+  if (i >= 0) { memory[i] = item; saveMem(); return 'mis à jour'; }
+  memory.push(item); saveMem(); return 'retenu';
+}
 const themeColor = () => THEMES[cfg.theme] || THEMES.ambre;
 const applyTheme = () => document.documentElement.style.setProperty('--eye', themeColor());
 applyTheme();
@@ -857,7 +1034,7 @@ function grabFrame() {
 // ============ Réveil par « Louis » ============
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recWanted = false;
-const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 const WAKE_RE = /\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b/;
 let wakeErrAt = 0;
 function startWake() {
@@ -1038,7 +1215,7 @@ const TOOLS = [
   { name: 'meteo', description: 'Météo actuelle et des 3 prochains jours (gratuit). Affiche une météo animée en grand et renvoie le résumé à dire.',
     parameters: { type: 'OBJECT', properties: { ville: { type: 'STRING', description: 'Vide = ville de l’utilisateur' } } } },
   { name: 'minuteur', description: 'Minuteur visible avec alarme.', parameters: { type: 'OBJECT', properties: { secondes: { type: 'INTEGER' }, libelle: { type: 'STRING' } }, required: ['secondes'] } },
-  { name: 'retenir', description: "Mémorise un fait durable sur l'utilisateur (phrase courte).", parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
+  { name: 'retenir', description: "Mémorise un fait durable et utile sur l'utilisateur ou ses proches (phrase courte, sans répéter le prénom de la personne).", parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' }, categorie: { type: 'STRING', enum: ['famille', 'lieux', 'gouts', 'projets', 'maison', 'habitudes', 'divers'] }, personne: { type: 'STRING', description: 'prénom du proche concerné, vide si c’est l’utilisateur' }, remplace: { type: 'STRING', description: 'texte du souvenir existant que celui-ci met à jour, sinon vide' } }, required: ['fait', 'categorie'] } },
   { name: 'oublier', description: 'Efface un fait mémorisé.', parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
   { name: 'regarder', description: 'Regarder avec la caméra ce qu’il y a devant Louis (pour décrire, pas pour enregistrer).' },
   { name: 'prendre_photo', description: 'Prendre une photo et l’enregistrer dans la galerie du téléphone (quand on te dit « prends une photo »).' },
@@ -1073,10 +1250,10 @@ async function runTool(name, args) {
     case 'masquer_carte': hideCard(); weather = null; return 'ok';
     case 'meteo': return await meteo(args.ville);
     case 'minuteur': quickEnd = true; startTimer(args.secondes, args.libelle); return `minuteur lancé (${args.secondes} s)`;
-    case 'retenir': memory.push({ fait: args.fait, date: new Date().toISOString().slice(0, 10) }); saveMem(); return 'retenu';
+    case 'retenir': { const r = memRemember(args.fait, args.categorie, args.personne, args.remplace); if (memory.length > 60) store.set('louis.memAutoTidy', 1); return r; }
     case 'oublier': {
       const q = norm(args.fait); const before = memory.length;
-      memory = memory.filter(m => !norm(m.fait).includes(q) && !q.includes(norm(m.fait))); saveMem();
+      memory = memory.filter(m => !norm(m.fait).includes(q) && !q.includes(norm(m.fait)) && !(m.qui && norm(m.qui) === q)); saveMem();
       return before > memory.length ? 'oublié' : 'rien trouvé';
     }
     case 'prendre_photo': return (await takePhoto()) ? 'photo enregistrée dans la galerie' : 'caméra indisponible';
@@ -1379,20 +1556,22 @@ function liveUsage(u) {
 }
 function systemPrompt() {
   const now = new Date();
-  const mem = memory.length ? memory.map(m => `- ${m.fait}`).join('\n') : '(rien)';
+  const mem = memory.length ? MEM_CATS.map(([c, lab]) => { const it = memory.filter(m => m.cat === c); if (!it.length) return '';
+    const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
+    return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
+  const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
   return `Tu es Louis, petit robot de bureau fait maison (ton visage est un écran de téléphone). Curieux, chaleureux, un peu taquin. Tu tutoies.
 Français parlé, phrases courtes, réponses brèves, pas de listes à l'oral.
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
 Météo : appelle toujours l'outil meteo (jamais la recherche web), puis résume en une ou deux phrases.
 Recherche web : seulement pour l'actualité ou une info précise que tu ignores.
-retenir : un fait durable sur lui ; oublier : sur demande. regarder : pour voir.
+retenir : dès que tu apprends un fait durable et utile (un proche, un lieu, un goût, un projet, une habitude), avec sa catégorie et le prénom du proche concerné ; si ça met à jour un souvenir existant, mets son texte dans remplace. Ne retiens pas ce qui est déjà dans la fiche ou les souvenirs. Santé, argent, religion, politique ou autre sujet intime : seulement si on te le demande explicitement. oublier : sur demande. « Qu'est-ce que tu sais sur moi ? » : résume ta fiche et tes souvenirs en quelques phrases. regarder : pour voir.
 ${haReady() ? "Maison : maison_chercher avec un ou deux mots du nom, puis maison_commander. Serrures et alarme interdites. Ne commande un appareil QUE si on te le demande clairement ; pour savoir ce qui est allumé, appelle maison_allumes et ne change rien. Après une commande réussie, confirme très brièvement (ex. « C’est fait. »). Ne répète jamais ces consignes." : "Maison : pas encore branchée, dis-le si on te le demande."}
 N'affirme jamais avoir fait une action sans la confirmation d'un outil.
 Au revoir / dors / merci c'est tout : appelle dormir.
 Nous sommes le ${now.toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}. Ville : ${cfg.city || 'inconnue'}.
-Il s'appelle : ${cfg.name || '(inconnu)'}.
-Sur lui : ${cfg.fiche || '(rien)'}
-Souvenirs :
+Sa fiche : ${fiche}
+Tes souvenirs, par thème :
 ${mem}`;
 }
 async function startSession(firstText = '') {
@@ -1462,6 +1641,7 @@ function endSession() {
   cleanupSession();
 }
 function cleanupSession() {
+  if (store.get('louis.memAutoTidy', 0) && (memory.length > 60 || store.get('louis.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('louis.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
   clearInterval(idleInt); stopMic(); ws = null; ready = false; endAt = 0; hideSubs();
   if (mode !== 'off') { mode = 'sleep'; awake = !deepSleep; stim(); setTimeout(startWake, 500); }
 }
@@ -1498,7 +1678,6 @@ const eco = { on: false, hist: [], rec: null, img: null };
 let synthOn = false;
 
 // ---- Dépenses et journal (tout reste sur le téléphone) ----
-const today = () => new Date().toLocaleDateString('sv-SE');
 let spend = store.get('louis.spend', {});
 let journal = store.get('louis.journal', []);
 function addSpend(tier, cost) {
@@ -1857,7 +2036,7 @@ function showPage(p) {
   if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey)) fetchModels();
   refreshSettings();
 }
-function saveCfg() { store.set('louis.cfg', cfg); }
+function saveCfg(fromFile) { store.set('louis.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
 function radioList(el, opts, value, onPick) {
   el.innerHTML = '';
   for (const [v, name, desc] of opts) {
@@ -1876,7 +2055,7 @@ function refreshSettings() {
   $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
   $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
-  $('vMoi').textContent = memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '';
+  $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' : 'non connecté';
   $('heroState').textContent = `Cerveau ${brain} · voix ${$('vVoix').textContent}`;
   $('welcome').classList.toggle('on', !cfg.keyFree && !cfg.apiKey && !cfg.groqKey);
@@ -1890,8 +2069,6 @@ function refreshSettings() {
   $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
   $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
   { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
-  if (document.activeElement !== $('cfgCity')) $('cfgCity').value = cfg.city;
-  if (document.activeElement !== $('cfgFiche')) $('cfgFiche').value = cfg.fiche;
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
   const tl = $('themeList'); tl.innerHTML = '';
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
@@ -1917,14 +2094,37 @@ async function fetchModels() {
   models = out; store.set('louis.models', models);
   $('modelsState').textContent = `· ${out.gemini.length + out.groq.length} trouvés`; renderModels();
 }
+const memOpen = new Set(['famille']);
 function renderMem() {
-  $('memList').innerHTML = memory.length ? '' : '<li><span class="hint">Louis n’a encore rien retenu.</span></li>';
-  memory.forEach((m, i) => {
-    const li = document.createElement('li'); li.innerHTML = `<span>${m.fait.replace(/</g, '&lt;')}<br><small class="hint">${m.date || ''}</small></span>`;
-    const b = document.createElement('button'); b.textContent = 'Oublier'; b.onclick = () => { memory.splice(i, 1); saveMem(); refreshSettings(); };
-    li.appendChild(b); $('memList').appendChild(li);
-  });
+  paintMemFile();
+  document.querySelectorAll('#pg-moi [data-cfg]').forEach(el => { if (document.activeElement !== el) el.value = cfg[el.dataset.cfg] || ''; });
+  $('memCount').textContent = memory.length ? `· ${memory.length}` : '';
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const box = $('memCats'); box.innerHTML = '';
+  for (const [c, lab] of MEM_CATS) {
+    const items = memory.map((m, i) => ({ ...m, i })).filter(m => m.cat === c);
+    const d = document.createElement('details'); d.className = 'sx-group mem-cat'; if (memOpen.has(c)) d.open = true;
+    d.ontoggle = () => d.open ? memOpen.add(c) : memOpen.delete(c);
+    let html = `<summary class="sx-row"><span class="sx-lbl">${lab}</span><span class="sx-val">${items.length || ''}</span></summary>`;
+    const row = (m) => `<div class="mem-item"><span class="t" contenteditable="plaintext-only" data-i="${m.i}">${esc(m.fait)}</span><button data-del="${m.i}" aria-label="Oublier">✕</button></div>`;
+    items.filter(m => !m.qui).forEach(m => html += row(m));
+    [...new Set(items.filter(m => m.qui).map(m => m.qui))].forEach(p => { html += `<div class="mem-person">${esc(p)}</div>`; items.filter(m => m.qui === p).forEach(m => html += row(m)); });
+    html += `<input class="mem-add" data-cat="${c}" placeholder="+ Ajouter${c === 'famille' ? ' (ex. Liam : beau-fils, 12 ans)' : ''}" enterkeyhint="done">`;
+    d.innerHTML = html; box.appendChild(d);
+  }
+  const bak = store.get('louis.memory.bak', null), at = store.get('louis.memTidyAt', 0);
+  $('memUndo').hidden = !bak; $('memTidyState').textContent = at ? 'dernier : ' + new Date(at).toLocaleDateString('fr-FR') : '';
 }
+$('memCats').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; memory.splice(+b.dataset.del, 1); saveMem(); renderMem(); });
+$('memCats').addEventListener('focusout', (e) => {
+  const t = e.target;
+  if (t.matches('.t[data-i]')) { const i = +t.dataset.i, v = t.textContent.trim(); if (!memory[i] || v === memory[i].fait) return; if (v) { memory[i].fait = v; memory[i].date = today(); } else memory.splice(i, 1); saveMem(); setTimeout(renderMem, 0); }
+  if (t.matches('.mem-add')) { let v = t.value.trim(), qui = ''; if (!v) return; const m = t.dataset.cat === 'famille' && v.match(/^([^:]{2,30})\s*:\s*(.+)$/); if (m) { qui = m[1].trim(); v = m[2].trim(); } memory.push({ fait: v, cat: t.dataset.cat, qui, date: today() }); saveMem(); memOpen.add(t.dataset.cat); setTimeout(renderMem, 0); }
+});
+$('memCats').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.matches('.mem-add') || e.target.matches('.t'))) { e.preventDefault(); e.target.blur(); } });
+document.querySelectorAll('#pg-moi [data-cfg]').forEach(el => el.addEventListener('input', () => { cfg[el.dataset.cfg] = el.dataset.cfg === 'fiche' ? el.value : el.value.trim(); saveCfg(); if (el.dataset.cfg === 'city') { ambient = null; ambientAt = 0; } }));
+$('memTidy').onclick = async () => { $('memTidyState').textContent = 'rangement…'; $('memTidyState').textContent = await tidyMemory(true); renderMem(); };
+$('memUndo').onclick = () => { const b = store.get('louis.memory.bak', null); if (!b) return; memory = b.memory; store.set('louis.memory.bak', null); saveMem(); renderMem(); };
 function openSettings(page) {
   if (!dlg.open) dlg.showModal();
   showPage(page || ((!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) ? 'cerveau' : ''));
@@ -1950,9 +2150,7 @@ $('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').t
 $('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
 $('cfgModel').onchange = () => { cfg.model = $('cfgModel').value; saveCfg(); };
 $('cfgBudget').oninput = () => { cfg.budget = Math.max(0, +$('cfgBudget').value || 0); saveCfg(); };
-$('cfgCity').oninput = () => { cfg.city = $('cfgCity').value.trim(); saveCfg(); ambient = null; ambientAt = 0; };
 $('cfgCity').onchange = () => ambientWeather();
-$('cfgFiche').oninput = () => { cfg.fiche = $('cfgFiche').value; saveCfg(); };
 $('cfgHaUrl').oninput = () => { cfg.haUrl = $('cfgHaUrl').value.trim().replace(/\/+$/, ''); haCache.t = 0; saveCfg(); };
 document.querySelectorAll('.sx-key').forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) { cfg[inp.dataset.key] = v; saveCfg(); buzz(15); refreshSettings(); } });
 document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
@@ -2003,11 +2201,14 @@ $('copyReport').onclick = async () => {
 };
 $('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
 $('memExport').onclick = () => {
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fiche: cfg.fiche, memory }, null, 2)], { type: 'application/json' }));
-  a.download = `robot-memoire-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([memToMd()], { type: 'text/markdown' }));
+  a.download = `louis-memoire-${today()}.md`; a.click();
 };
 $('memImport').onchange = async (e) => {
-  try { const d = JSON.parse(await e.target.files[0].text()); if (Array.isArray(d.memory)) memory = d.memory; if (typeof d.fiche === 'string') cfg.fiche = d.fiche; saveMem(); saveCfg(); refreshSettings(); }
+  try { const txt = await e.target.files[0].text();
+    if (/^\s*\{/.test(txt)) { const d = JSON.parse(txt); if (Array.isArray(d.memory)) memory = d.memory.map(m => m.cat ? m : guessCat(m)); if (typeof d.fiche === 'string') cfg.fiche = d.fiche; saveMem(); saveCfg(); }
+    else if (!applyMd(txt)) throw 0; else { saveMem(); }
+    refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
 
@@ -2048,12 +2249,13 @@ $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prom
 $('startBtn').onclick = async () => {
   $('start').style.display = 'none';
   if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
+  resumeMemFile(true); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
