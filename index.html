@@ -345,6 +345,9 @@
       <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
       <label class="sx-row"><span class="sx-lbl">Afficher le texte (sous-titres)</span><input type="checkbox" class="sw" id="cfgSubs"></label>
     </div>
+    <div class="sx-gh">Il te laisse finir ta phrase</div>
+    <div class="sx-group" id="pauseList"></div>
+    <p class="sx-foot">S’il te coupe la parole, choisis « Patient ». S’il met trop de temps à répondre, choisis « Rapide ».</p>
     <div class="sx-gh">Il raccroche après <span id="idleOut"></span> de silence</div>
     <div class="sx-group"><div class="sx-row"><span class="sx-val">5 s</span><input type="range" id="cfgIdle" min="5" max="60" step="1"><span class="sx-val">60 s</span></div></div>
     <div class="sx-gh">Mode direct (Gemini Live)</div>
@@ -442,7 +445,7 @@
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -1836,21 +1839,43 @@ async function local(raw) {
 // ---- Conversation en mode ÉCO (par défaut) ----
 function startEco(firstText) {
   if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
-  stopWake(); hideSubs(); eco.on = true; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
+  stopWake(); hideSubs(); eco.on = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
   mode = 'listen'; setEmotion('content', 1000); lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (eco.on && mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
   if (firstText) ecoAsk(firstText); else ecoListen();
 }
+// Écoute en mode économique. Android coupe la reconnaissance à la moindre pause :
+// on garde ce qui a été dit, on réécoute aussitôt, et on ne répond qu'après un vrai silence.
+const PAUSES = { rapide: 700, normal: 1400, patient: 2400 };
+const UNFINISHED = /\b(et|ou|mais|donc|alors|parce que|pour|avec|de|du|des|le|la|les|un|une|a|au|aux|en|dans|sur|que|qui|qu|si|est-ce que|euh|heu|bah|ben|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cette|quel|quelle|comment|combien)$/;
+let ecoPending = '', ecoSendTimer = null;
+function ecoFlush() {
+  clearTimeout(ecoSendTimer); ecoSendTimer = null;
+  const t = ecoPending.trim(); ecoPending = '';
+  if (!eco.on || !t) return;
+  if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
+  ecoAsk(t);
+}
+function ecoArm() {
+  clearTimeout(ecoSendTimer);
+  const base = PAUSES[cfg.pause] || PAUSES.normal, t = norm(ecoPending.trim());
+  ecoSendTimer = setTimeout(ecoFlush, UNFINISHED.test(t) ? base * 2 : base);
+}
 function ecoListen() {
   if (!eco.on) return;
   mode = 'listen';
-  const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; eco.rec = r;
+  const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; eco.rec = r;
   let finalTxt = '';
   r.onresult = (ev) => {
     let t = ''; for (let i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTxt = t; }
-    youTxt = t; louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
+    clearTimeout(ecoSendTimer); ecoSendTimer = null; // il reparle : on attend la fin
+    youTxt = (ecoPending + ' ' + t).trim(); louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
   };
-  r.onend = () => { if (eco.rec === r) eco.rec = null; eye.mic = 0; if (!eco.on) return; if (finalTxt.trim()) ecoAsk(finalTxt.trim()); else if (mode === 'listen') setTimeout(ecoListen, 300); };
+  r.onend = () => {
+    if (eco.rec === r) eco.rec = null; eye.mic = 0; if (!eco.on || mode !== 'listen') return;
+    if (finalTxt.trim()) { ecoPending = (ecoPending + ' ' + finalTxt.trim()).trim(); ecoArm(); }
+    setTimeout(() => { if (eco.on && mode === 'listen' && !eco.rec) ecoListen(); }, ecoPending ? 60 : 300);
+  };
   r.onerror = (e) => { if (e.error === 'not-allowed') { setStatus('Micro refusé'); endSession(); } };
   try { r.start(); } catch { setTimeout(ecoListen, 600); }
 }
@@ -1861,6 +1886,7 @@ function trimHist() {
   eco.hist = eco.hist.slice(i);
 }
 async function ecoAsk(text) {
+  clearTimeout(ecoSendTimer); ecoSendTimer = null; ecoPending = '';
   mode = 'think'; endAt = 0; lastActivity = Date.now(); youTxt = text; renderSubs();
   const t0 = performance.now();
   let reply = '', entry = { heard: text, tier: 0, who: 'Téléphone', model: '', cost: 0 };
@@ -2062,6 +2088,7 @@ function refreshSettings() {
   keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
   if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
   radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
+  radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
   radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); refreshSettings(); });
   radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
   $('cfgBips').checked = cfg.bips; $('cfgMouth').checked = cfg.mouth; $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
@@ -2256,7 +2283,7 @@ $('startBtn').onclick = async () => {
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
