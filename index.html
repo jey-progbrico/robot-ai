@@ -42,32 +42,52 @@
   #start h1 { margin: 0; font-size: 34px; color: var(--eye); letter-spacing: 2px; }
   #start p { margin: 0; color: var(--muted); font-size: 15px; max-width: 440px; line-height: 1.45; }
   button.big { font: inherit; font-size: 18px; padding: 14px 26px; border-radius: 14px; border: 0; background: var(--eye); color: #1A1206; font-weight: 600; cursor: pointer; }
-  dialog { width: min(94vw, 620px); max-height: 90vh; border: 1px solid #263340; border-radius: 18px; background: #0B1117; color: var(--txt); padding: 20px; }
-  dialog::backdrop { background: rgba(0,0,0,0.7); }
-  dialog h2 { margin: 0 0 12px; font-size: 20px; color: var(--eye); }
-  dialog h3 { margin: 18px 0 8px; font-size: 15px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
-  dialog label { display: block; font-size: 14px; margin: 10px 0 4px; }
-  dialog input[type=text], dialog input[type=password], dialog input[type=number], dialog select, dialog textarea { width: 100%; font: inherit; font-size: 15px; padding: 10px 12px; border-radius: 10px; border: 1px solid #2A3A48; background: #060B10; color: var(--txt); }
-  dialog textarea { min-height: 110px; resize: vertical; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
-  .row label { margin: 0; display: flex; gap: 8px; align-items: center; }
-  .btn { font: inherit; font-size: 15px; padding: 10px 14px; border-radius: 10px; border: 1px solid #2A3A48; background: #121C25; color: var(--txt); cursor: pointer; }
-  .btn.main { background: var(--eye); color: #1A1206; border: 0; font-weight: 600; }
-  .keyrow { display: flex; gap: 8px; } .keyrow input { flex: 1; } .keyrow .btn { flex: 0 0 auto; }
-  dialog a { color: var(--eye); }
-  .hint { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0 0; }
-  .spend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .spend div { background: #060B10; border: 1px solid #18232D; border-radius: 12px; padding: 10px; font-size: 13px; color: var(--muted); }
-  .spend b { display: block; font-size: 19px; color: var(--txt); font-weight: 600; }
-  .jr { list-style: none; padding: 0; margin: 8px 0 0; max-height: 300px; overflow: auto; }
-  .jr li { padding: 8px 0; border-bottom: 1px solid #18232D; font-size: 13px; line-height: 1.4; }
+  dialog#settings { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0B0D10; color: var(--txt); overflow: hidden; }
+  dialog#settings::backdrop { background: #000; }
+  .sx-page { position: absolute; inset: 0; overflow-y: auto; background: #0B0D10; transition: transform .28s cubic-bezier(.2,.8,.2,1); padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); -webkit-overflow-scrolling: touch; }
+  .sx-sub { transform: translateX(100%); } .sx-page.on { transform: none; } #pg-main.off { transform: translateX(-25%); }
+  .sx-wrap { max-width: 640px; margin: 0 auto; }
+  .sx-bar { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 50px; background: #0B0D10; }
+  .sx-bar h2 { margin: 0; font-size: 17px; font-weight: 600; text-align: center; color: var(--txt); }
+  .sx-bar button { justify-self: start; background: none; border: 0; color: var(--eye); font: inherit; font-size: 16px; padding: 10px 4px; cursor: pointer; }
+  .sx-bar .sx-done { justify-self: end; font-weight: 600; }
+  .sx-title { font-size: 30px; font-weight: 700; margin: 0 0 14px 4px; }
+  .sx-hero { display: flex; align-items: center; gap: 12px; background: #16191E; border-radius: 14px; padding: 14px; margin: 0 0 22px; }
+  .sx-hero > div { flex: 1; display: flex; flex-direction: column; gap: 2px; } .sx-hero b { font-size: 18px; color: var(--eye); }
+  .sx-group { background: #16191E; border-radius: 12px; margin: 0 0 22px; overflow: hidden; list-style: none; padding: 0; }
+  .sx-text { padding: 12px 14px; font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .sx-gh { font-size: 12.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; margin: 0 0 7px 14px; }
+  .sx-foot { font-size: 12.5px; color: var(--muted); margin: -14px 14px 22px; line-height: 1.45; }
+  .sx-row { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 8px 14px; border: 0; border-bottom: 1px solid #23272E; width: 100%; background: none; color: inherit; font: inherit; font-size: 16px; text-align: left; cursor: pointer; text-decoration: none; }
+  .sx-row:last-child { border-bottom: 0; } .sx-row:active { background: #1E232A; }
+  .sx-ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 30px; font-size: 15px; color: #fff; }
+  .sx-lbl { flex: 1; } .sx-val { color: var(--muted); font-size: 14.5px; text-align: right; }
+  .sx-chev::after { content: '›'; color: #59616C; font-size: 24px; line-height: 1; margin-left: 2px; }
+  .sx-link { color: var(--eye); justify-content: space-between; } .sx-danger { color: #FF6B6B; }
+  .sx-pill { background: #262B33; color: var(--txt); border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 14px; cursor: pointer; flex: 0 0 auto; }
+  .sx-key, .sx-txt, .sx-num { flex: 1; min-width: 0; background: none; border: 0; color: var(--txt); font: inherit; font-size: 16px; padding: 6px 0; outline: none; }
+  .sx-txt, .sx-num { text-align: right; } .sx-num { flex: 0 0 70px; }
+  .sx-area { width: 100%; min-height: 120px; background: none; border: 0; color: var(--txt); font: inherit; font-size: 15px; padding: 12px 14px; resize: vertical; outline: none; }
+  #settings select { background: none; border: 0; color: var(--muted); font: inherit; font-size: 15px; text-align: right; max-width: 60%; outline: none; }
+  #settings input[type=range] { flex: 1; accent-color: var(--eye); }
+  .sw { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 16px; background: #39404A; position: relative; transition: background .2s; flex: 0 0 51px; cursor: pointer; margin: 0; }
+  .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; transition: left .2s; box-shadow: 0 2px 4px rgba(0,0,0,.3); }
+  .sw:checked { background: #34C759; } .sw:checked::after { left: 22px; }
+  .sx-check { color: var(--eye); font-size: 18px; visibility: hidden; } .sx-row.sel .sx-check { visibility: visible; }
+  .sx-swatches { display: flex; gap: 14px; padding: 14px; flex-wrap: wrap; }
+  .sx-swatches button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; } .sx-swatches button.sel { border-color: #fff; }
+  .sx-welcome { background: #2A2112; border: 1px solid #6B4E1A; color: #FFD9A0; border-radius: 12px; padding: 12px 14px; margin: 0 0 18px; font-size: 14.5px; line-height: 1.45; display: none; }
+  .sx-welcome.on { display: block; }
+  .spend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .spend div { background: #16191E; border-radius: 12px; padding: 12px; font-size: 13px; color: var(--muted); }
+  .spend b { display: block; font-size: 20px; color: var(--txt); font-weight: 600; }
+  .jr { max-height: none; } .jr li { padding: 10px 14px; border-bottom: 1px solid #23272E; font-size: 13.5px; line-height: 1.45; }
   .jr .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 8px; margin-right: 6px; }
   .jr .t0 { background: #12301f; color: #6EE7A8; } .jr .t1 { background: #10283a; color: #7CC4FF; } .jr .t2 { background: #3a2a10; color: #FFC46B; } .jr .te { background: #3a1414; color: #FF9B9B; }
-  .mem { list-style: none; padding: 0; margin: 0; }
-  .mem li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid #18232D; font-size: 14px; }
-  .mem li span { flex: 1; }
-  .mem li button { font: inherit; font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid #5A2A2A; background: #2A1212; color: #FFB4B4; cursor: pointer; }
-  .hint { font-size: 13px; color: var(--muted); line-height: 1.4; margin: 6px 0 0; }
+  .mem li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #23272E; font-size: 14.5px; }
+  .mem li span { flex: 1; } .mem li button { background: none; border: 0; color: #FF6B6B; font: inherit; font-size: 14px; cursor: pointer; }
+  .hint { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .sx-hero .sx-val { text-align: left; }
   video { display: none; }
   #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
@@ -89,111 +109,164 @@
   <button class="big" id="startBtn">Réveiller Louis</button>
 </div>
 
-<dialog id="settings">
-  <h2>Réglages de Louis</h2>
-  <h3 style="margin-top:4px">Cerveau</h3>
-  <p class="hint">Louis essaie toujours le moins cher : le téléphone seul, puis la clé gratuite, puis Groq, et la clé payante seulement en dernier recours, sous ton plafond. Les clés restent sur ce téléphone.</p>
-  <label for="cfgKeyFree">Clé Gemini gratuite (prioritaire)</label>
-  <div class="keyrow"><input id="cfgKeyFree" type="password" autocomplete="off" placeholder="AIza…"><button class="btn paste" data-for="cfgKeyFree">Coller</button></div>
-  <p class="hint"><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Créer la clé gratuite ↗</a> : « Create API key » → nouveau projet, sans facturation. Copie la clé, reviens ici, touche « Coller ».</p>
-  <label for="cfgGroq">Clé Groq (secours gratuit, facultatif)</label>
-  <div class="keyrow"><input id="cfgGroq" type="password" autocomplete="off" placeholder="gsk_…"><button class="btn paste" data-for="cfgGroq">Coller</button></div>
-  <p class="hint"><a href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer la clé Groq ↗</a> : gratuit, sans carte bancaire.</p>
-  <label for="cfgKey">Clé Gemini payante (dernier recours)</label>
-  <div class="keyrow"><input id="cfgKey" type="password" autocomplete="off" placeholder="AIza…"><button class="btn paste" data-for="cfgKey">Coller</button></div>
-  <label for="cfgBudget">Plafond payant par mois ($)</label>
-  <input id="cfgBudget" type="number" min="0" step="0.5">
-  <p class="hint">Une fois le plafond atteint, la clé payante n'est plus utilisée jusqu'au mois suivant.</p>
-  <h3>Voix</h3>
-  <label for="cfgVoiceEngine">Voix de Louis</label>
-  <select id="cfgVoiceEngine">
-    <option value="tom">Tom (sur le téléphone, gratuite)</option>
-    <option value="siwis">Siwis (sur le téléphone, gratuite)</option>
-    <option value="upmc">UPMC (sur le téléphone, gratuite)</option>
-    <option value="gemini">Gemini (en ligne, quota gratuit très limité)</option>
-    <option value="telephone">Voix d'Android (sans effet droïde)</option>
-  </select>
-  <label for="cfgDroid">Effet droïde</label>
-  <select id="cfgDroid">
-    <option value="protocolaire">Protocolaire</option>
-    <option value="petit">Petit droïde</option>
-    <option value="lourd">Unité lourde</option>
-    <option value="retro">Rétro 8 bits</option>
-    <option value="talkie">Talkie</option>
-    <option value="aucun">Aucun</option>
-  </select>
-  <div class="row"><label><input id="cfgBips" type="checkbox"> Bips de droïde</label><button class="btn" id="voiceTest">Écouter</button></div>
-  <h3>Mode direct (Gemini Live)</h3>
-  <label for="cfgVoice">Timbre Gemini</label>
-  <select id="cfgVoice"></select>
-  <label for="cfgModel">Modèle</label>
-  <select id="cfgModel">
-    <option value="gemini-3.1-flash-live-preview">Gemini 3.1 Flash Live — rapide et économique</option>
-    <option value="gemini-2.5-flash-native-audio-preview-12-2025">Gemini 2.5 Flash Audio — ancien, économique</option>
-  </select>
-  <h3>Apparence et comportement</h3>
-  <label for="cfgTheme">Couleur des yeux</label>
-  <select id="cfgTheme">
-    <option value="ambre">Ambre</option>
-    <option value="cyan">Cyan</option>
-    <option value="menthe">Menthe</option>
-    <option value="lilas">Lilas</option>
-    <option value="corail">Corail</option>
-    <option value="blanc">Blanc lunaire</option>
-  </select>
-  <label for="cfgCity">Ville pour la météo</label>
-  <input id="cfgCity" type="text" autocomplete="off" placeholder="Ta ville">
-  <label for="cfgFiche">Ma fiche (qui je suis, ce que Louis doit savoir)</label>
-  <textarea id="cfgFiche" placeholder="Je m'appelle… J'habite… Mes projets en cours…"></textarea>
-  <label for="cfgIdle">Il raccroche après (secondes de silence)</label>
-  <input id="cfgIdle" type="number" min="5" max="120">
-  <p class="hint">Plus c'est court, moins ça coûte : le micro est facturé tant que la conversation est ouverte. 10 à 12 secondes conseillées.</p>
-  <div class="row">
-    <label><input id="cfgWake" type="checkbox"> Réveil par « Louis »</label>
-    <label><input id="cfgSubs" type="checkbox"> Sous-titres</label>
-    <label><input id="cfgMouth" type="checkbox"> Bouche</label>
-  </div>
-  <div class="row">
-    <label><input id="cfgHalf" type="checkbox"> Ne pas écouter pendant qu'il parle</label>
-    <label><input id="cfgMirror" type="checkbox"> Inverser le regard</label>
-    <label><input id="cfgClock" type="checkbox"> Horloge quand il dort</label>
-  </div>
+<dialog id="settings" aria-label="Réglages">
+  <!-- Accueil -->
+  <section class="sx-page" id="pg-main"><div class="sx-wrap">
+    <div class="sx-bar"><span></span><h2></h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-title">Réglages</div>
+    <div class="sx-hero">
+      <div><b id="heroName">Louis</b><span id="heroState" class="sx-val"></span></div>
+      <button class="sx-pill" id="voiceTest">▶︎ Écouter</button>
+    </div>
+    <div class="sx-group">
+      <button class="sx-row sx-chev" data-go="cerveau"><span class="sx-ico" style="background:#5B4BDB">🧠</span><span class="sx-lbl">Cerveau et clés</span><span class="sx-val" id="vCerveau"></span></button>
+      <button class="sx-row sx-chev" data-go="depenses"><span class="sx-ico" style="background:#1F9D55">$</span><span class="sx-lbl">Dépenses et journal</span><span class="sx-val" id="vDepenses"></span></button>
+    </div>
+    <div class="sx-group">
+      <button class="sx-row sx-chev" data-go="voix"><span class="sx-ico" style="background:#E0702B">🔊</span><span class="sx-lbl">Voix</span><span class="sx-val" id="vVoix"></span></button>
+      <button class="sx-row sx-chev" data-go="apparence"><span class="sx-ico" style="background:#C2410C">👀</span><span class="sx-lbl">Apparence</span><span class="sx-val" id="vApparence"></span></button>
+      <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico" style="background:#4B5563">⚙︎</span><span class="sx-lbl">Comportement</span><span class="sx-val" id="vComportement"></span></button>
+    </div>
+    <div class="sx-group">
+      <button class="sx-row sx-chev" data-go="moi"><span class="sx-ico" style="background:#BE185D">♥</span><span class="sx-lbl">Moi et souvenirs</span><span class="sx-val" id="vMoi"></span></button>
+      <button class="sx-row sx-chev" data-go="maison"><span class="sx-ico" style="background:#0E7490">⌂</span><span class="sx-lbl">Maison</span><span class="sx-val" id="vMaison"></span></button>
+      <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico" style="background:#1D4ED8">⚡</span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
+    </div>
+    <p class="sx-foot">Tout s’enregistre tout seul. Tes clés, ton jeton et tes souvenirs restent sur ce téléphone.</p>
+  </div></section>
 
-  <h3>Maison (Home Assistant)</h3>
-  <label for="cfgHaUrl">Adresse (relais Louis)</label>
-  <input id="cfgHaUrl" type="text" placeholder="https://louis-robot.vercel.app/ha" autocomplete="off">
-  <label for="cfgHaToken">Jeton d'accès longue durée</label>
-  <input id="cfgHaToken" type="password" autocomplete="off">
-  <div class="row"><button class="btn" id="haTest">Tester la connexion</button><span id="haState" class="hint"></span></div>
-  <p class="hint">Lumières, prises, volets, chauffage, médias, scènes, scripts et capteurs. Serrures et alarme sont bloquées.</p>
+  <!-- Cerveau -->
+  <section class="sx-page sx-sub" id="pg-cerveau"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Cerveau et clés</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-welcome" id="welcome">Bienvenue ! Une seule étape pour réveiller Louis : crée ta <b>clé gratuite</b> avec le lien ci-dessous, copie-la, reviens ici et touche « Coller ».</div>
+    <div class="sx-gh">Ordre d’essai</div>
+    <div class="sx-group sx-text">Téléphone seul (gratuit) → clé Gemini gratuite → Groq gratuit → clé payante, seulement en dernier recours et sous ton plafond.</div>
+    <div class="sx-gh">Clé Gemini gratuite · prioritaire</div>
+    <div class="sx-group">
+      <div class="sx-row"><input class="sx-key" id="cfgKeyFree" data-key="keyFree" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgKeyFree">Coller</button></div>
+      <a class="sx-row sx-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Créer la clé gratuite ↗<span class="sx-val">nouveau projet, sans facturation</span></a>
+      <button class="sx-row sx-danger" data-clear="keyFree">Effacer cette clé</button>
+    </div>
+    <div class="sx-gh">Clé Groq · secours gratuit</div>
+    <div class="sx-group">
+      <div class="sx-row"><input class="sx-key" id="cfgGroq" data-key="groqKey" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgGroq">Coller</button></div>
+      <a class="sx-row sx-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer la clé Groq ↗<span class="sx-val">sans carte bancaire</span></a>
+      <button class="sx-row sx-danger" data-clear="groqKey">Effacer cette clé</button>
+    </div>
+    <div class="sx-gh">Clé Gemini payante · dernier recours</div>
+    <div class="sx-group">
+      <div class="sx-row"><input class="sx-key" id="cfgKey" data-key="apiKey" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgKey">Coller</button></div>
+      <div class="sx-row"><span class="sx-lbl">Plafond par mois</span><input class="sx-num" id="cfgBudget" type="number" min="0" step="0.5" inputmode="decimal"><span class="sx-val">$</span></div>
+      <button class="sx-row sx-danger" data-clear="apiKey">Effacer cette clé</button>
+    </div>
+    <p class="sx-foot">Plafond atteint : la clé payante n’est plus utilisée jusqu’au mois suivant.</p>
+  </div></section>
 
-  <h3>Corps (Bluetooth)</h3>
-  <div class="row"><button class="btn" id="bleBtn">Connecter le corps</button><span id="bleState" class="hint">Non connecté</span></div>
+  <!-- Dépenses -->
+  <section class="sx-page sx-sub" id="pg-depenses"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Dépenses et journal</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div id="spend" class="spend"></div>
+    <div class="sx-gh" style="margin-top:20px">Journal des échanges</div>
+    <div class="sx-group">
+      <button class="sx-row sx-link" id="copyReport">Copier le rapport pour Claude<span class="sx-val" id="copyState"></span></button>
+      <button class="sx-row sx-danger" id="clearJournal">Vider le journal</button>
+    </div>
+    <ul class="jr sx-group" id="journal"></ul>
+  </div></section>
 
-  <h3>Dépenses</h3>
-  <div id="spend" class="spend"></div>
-  <h3>Journal des échanges</h3>
-  <div class="row" style="margin-top:0"><button class="btn" id="copyReport">Copier le rapport</button><button class="btn" id="clearJournal">Vider</button><span id="copyState" class="hint"></span></div>
-  <ul class="jr" id="journal"></ul>
+  <!-- Voix -->
+  <section class="sx-page sx-sub" id="pg-voix"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Voix</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-gh">Voix de Louis</div>
+    <div class="sx-group" id="voiceList"></div>
+    <div class="sx-gh">Effet droïde</div>
+    <div class="sx-group" id="droidList"></div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Bips de droïde</span><input type="checkbox" class="sw" id="cfgBips"></label>
+    </div>
+    <p class="sx-foot">Touche une voix ou un effet pour l’entendre.</p>
+  </div></section>
 
-  <h3>Mémoire de Louis</h3>
-  <ul class="mem" id="memList"></ul>
-  <div class="row">
-    <button class="btn" id="memExport">Exporter (sauvegarde)</button>
-    <label class="btn" for="memImport" style="display:inline-flex">Importer</label>
-    <input id="memImport" type="file" accept="application/json" hidden>
-  </div>
+  <!-- Apparence -->
+  <section class="sx-page sx-sub" id="pg-apparence"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Apparence</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-gh">Style des yeux</div>
+    <div class="sx-group" id="eyesList"></div>
+    <div class="sx-gh">Couleur des yeux</div>
+    <div class="sx-group sx-swatches" id="themeList"></div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Bouche</span><input type="checkbox" class="sw" id="cfgMouth"></label>
+      <label class="sx-row"><span class="sx-lbl">Horloge quand il dort</span><input type="checkbox" class="sw" id="cfgClock"></label>
+      <label class="sx-row"><span class="sx-lbl">Inverser le regard</span><input type="checkbox" class="sw" id="cfgMirror"></label>
+    </div>
+  </div></section>
 
-  <div class="row" style="margin-top:20px; justify-content:flex-end">
-    <button class="btn" id="cfgCancel">Fermer</button>
-    <button class="btn main" id="cfgSave">Enregistrer</button>
-  </div>
+  <!-- Comportement -->
+  <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
+      <label class="sx-row"><span class="sx-lbl">Ne pas écouter pendant qu’il parle</span><input type="checkbox" class="sw" id="cfgHalf"></label>
+      <label class="sx-row"><span class="sx-lbl">Afficher le texte (sous-titres)</span><input type="checkbox" class="sw" id="cfgSubs"></label>
+    </div>
+    <div class="sx-gh">Il raccroche après <span id="idleOut"></span> de silence</div>
+    <div class="sx-group"><div class="sx-row"><span class="sx-val">5 s</span><input type="range" id="cfgIdle" min="5" max="60" step="1"><span class="sx-val">60 s</span></div></div>
+    <div class="sx-gh">Mode direct (Gemini Live)</div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Conversation en direct</span><input type="checkbox" class="sw" id="cfgDirect"></label>
+      <label class="sx-row"><span class="sx-lbl">Timbre</span><select id="cfgVoice"></select></label>
+      <label class="sx-row"><span class="sx-lbl">Modèle</span><select id="cfgModel">
+        <option value="gemini-3.1-flash-live-preview">3.1 Flash Live</option>
+        <option value="gemini-2.5-flash-native-audio-preview-12-2025">2.5 Flash Audio</option>
+      </select></label>
+    </div>
+    <p class="sx-foot">Le mode direct est plus naturel (on peut lui couper la parole, il cherche sur le web) mais il passe toujours par Gemini, avec sa propre voix. Désactivé, Louis utilise le moteur économique et sa voix de droïde.</p>
+  </div></section>
+
+  <!-- Moi -->
+  <section class="sx-page sx-sub" id="pg-moi"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Moi et souvenirs</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Ville (météo)</span><input class="sx-txt" id="cfgCity" type="text" autocomplete="off" placeholder="Ta ville"></label>
+    </div>
+    <div class="sx-gh">Ma fiche : ce que Louis doit savoir de moi</div>
+    <div class="sx-group"><textarea id="cfgFiche" class="sx-area" placeholder="Je m'appelle… J'habite… Mes projets en cours…"></textarea></div>
+    <div class="sx-gh">Ce que Louis a retenu</div>
+    <ul class="mem sx-group" id="memList"></ul>
+    <div class="sx-group">
+      <button class="sx-row sx-link" id="memExport">Exporter (sauvegarde)</button>
+      <label class="sx-row sx-link" for="memImport">Importer une sauvegarde</label>
+      <input id="memImport" type="file" accept="application/json" hidden>
+    </div>
+  </div></section>
+
+  <!-- Maison -->
+  <section class="sx-page sx-sub" id="pg-maison"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Maison</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-gh">Home Assistant</div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Adresse</span><input class="sx-txt" id="cfgHaUrl" type="text" autocomplete="off" placeholder="https://…/ha"></label>
+      <div class="sx-row"><input class="sx-key" id="cfgHaToken" data-key="haToken" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgHaToken">Coller</button></div>
+      <button class="sx-row sx-link" id="haTest">Tester la connexion<span class="sx-val" id="haState"></span></button>
+      <button class="sx-row sx-danger" data-clear="haToken">Effacer le jeton</button>
+    </div>
+    <p class="sx-foot">Jeton : dans Home Assistant, ton profil › Sécurité › Jetons d’accès longue durée. Lumières, prises, volets, chauffage, médias, scènes et capteurs ; serrures et alarme bloquées.</p>
+  </div></section>
+
+  <!-- Corps -->
+  <section class="sx-page sx-sub" id="pg-corps"><div class="sx-wrap">
+    <div class="sx-bar"><button data-back>‹ Réglages</button><h2>Corps</h2><button class="sx-done" data-close>Terminé</button></div>
+    <div class="sx-group">
+      <button class="sx-row sx-link" id="bleBtn">Connecter le corps<span class="sx-val" id="bleState">Non connecté</span></button>
+    </div>
+    <p class="sx-foot">Le corps à roues apparaît sous un nom qui commence par « Louis ».</p>
+  </div></section>
 </dialog>
 
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', bips: true, haUrl: location.origin + '/ha', haToken: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', bips: true, haUrl: location.origin + '/ha', haToken: '' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -334,6 +407,68 @@ function drawMouth(x, y, W, color, now) {
   ctx.restore();
 }
 
+// ============ Yeux en matrice LED (rendu par défaut) ============
+// Chaque œil est une grille de LED rondes ; la forme est calculée à partir des mêmes paramètres d'émotion
+// (ouverture, sourcils, sourire, cœur, spirale…), donc toutes les expressions et transitions existantes marchent.
+const LED_ROWS = 15;
+const sdBox = (x, y, hw, hh, r) => { const qx = Math.abs(x) - hw + r, qy = Math.abs(y) - hh + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+function ledEyeValue(px, py, side, blinkK, now) {
+  const c = eye.cur, inner = side === 'L' ? 1 : -1;
+  const winking = now < eye.winkUntil && side === eye.winkSide;
+  if (c.heart) { const k = 1 + Math.sin(now / 150) * 0.08, x = px * 1.45 / k, y = -py * 1.45 / k + 0.12; const f = Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y; return f <= 0 ? 1 : clamp(1 - f * 6, 0, 1); }
+  if (c.spiral) { const r = Math.hypot(px, py); if (r > 0.95) return 0; const a = Math.atan2(py, px) * inner; const v = Math.sin(a * 2 + r * 11 - now / 120); return v > 0.2 ? 1 : 0; }
+  const happy = winking ? 1 : c.happy, open = c.open * (1 - blinkK);
+  if (happy > 0.5) { if (Math.abs(px) > 0.85) return 0; const yc = -0.3 + 0.6 * px * px; return clamp(1 - (Math.abs(py - yc) - 0.2) / 0.12, 0, 1); }
+  if (open < 0.1) { if (Math.abs(px) > 0.85) return 0; const yc = 0.1 + 0.12 * px * px; return clamp(1 - (Math.abs(py - yc) - 0.07) / 0.1, 0, 1) * (c.dim ? 0.55 : 1); }
+  let hh = 0.82 * open, hw = 0.78 * (1 + Math.max(0, c.open - 1) * 0.3);
+  if (c.asym && side === 'R') hh *= 0.72;
+  let d = sdBox(px, py, hw, hh, Math.min(hw, hh) * 0.55);
+  const b = c.brow; // fâché : coin intérieur abaissé ; triste : coin extérieur abaissé
+  if (Math.abs(b) > 0.04) { const yt = -hh + Math.abs(b) * 0.75 * (b > 0 ? (1 + inner * px) : (1 - inner * px)) / 2; d = Math.max(d, yt - py); }
+  let v = clamp(1 - d / 0.14, 0, 1);
+  if (v > 0) { // pupille sombre + reflet
+    const ppx = eye.lookX * 0.34 + (c.lookUp ? 0.12 : 0), ppy = eye.lookY * 0.28 - (c.lookUp ? 0.3 : 0), pr = 0.33 * c.pupil * Math.min(1, hh / 0.6 + 0.2);
+    const dp = Math.hypot(px - ppx, py - ppy);
+    if (dp < pr) { v = Math.hypot(px - ppx + pr * 0.45, py - ppy + pr * 0.45) < pr * 0.36 ? 2 : 0.06; }
+  }
+  return v * (c.dim ? 0.55 : 1);
+}
+function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
+  const s = (H * 1.15) / LED_ROWS, cols = Math.round((W * 1.25) / s) | 1, rows = LED_ROWS, rLed = s * 0.36;
+  const levels = [[], [], [], [], [], []], white = [], off = new Path2D();
+  const browUp = eye.cur.browY < -0.2 && !eye.cur.heart && !eye.cur.spiral && eye.cur.happy < 0.5;
+  for (const [ex, side] of [[lx, 'L'], [rx, 'R']]) {
+    const x0 = ex - (cols - 1) * s / 2, y0 = cy - (rows - 1) * s / 2;
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const x = x0 + i * s, y = y0 + j * s, px = (i - (cols - 1) / 2) / ((cols - 1) / 2), py = (j - (rows - 1) / 2) / ((rows - 1) / 2);
+      const v = ledEyeValue(px, py, side, blinkK, now);
+      if (v >= 2) white.push([x, y]); else if (v > 0.05) levels[Math.min(5, Math.floor(v * 5.99))].push([x, y]); else off.moveTo(x + rLed, y), off.arc(x, y, rLed, 0, Math.PI * 2);
+    }
+    if (browUp) { const yb = y0 - s * 1.6; for (let i = 2; i < cols - 2; i++) levels[3].push([x0 + i * s, yb + Math.abs(i - (cols - 1) / 2) * s * 0.18]); }
+  }
+  // bouche LED : égaliseur quand il parle, sinon petit sourire
+  if (cfg.mouth && !eye.cur.dim) {
+    const n = 11, mx0 = cx - (n - 1) * s / 2, my = cy + H * 0.95;
+    if (eye.level > 0.04 || mode === 'speak') {
+      for (let k = 0; k < n; k++) { const h = Math.max(1, Math.round(eye.level * 4 * (0.35 + 0.65 * Math.abs(Math.sin(now / 95 + k * 1.7))) * (1 - Math.abs(k - 5) / 7))); for (let q = 0; q < h; q++) { levels[5].push([mx0 + k * s, my - q * s + (h - 1) * s / 2]); } }
+    } else {
+      const m = eye.cur.mouth, mo = eye.cur.mo;
+      for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) / ((n - 1) / 2); const dy = Math.round(m * 1.6 * (1 - u * u)); if (Math.abs(u) <= 0.8 || Math.abs(m) > 0.3) levels[4].push([mx0 + k * s, my + dy * s]); if (mo > 0.3 && Math.abs(u) < 0.5) levels[2].push([mx0 + k * s, my + (dy + 1) * s]); }
+    }
+  }
+  ctx.save();
+  ctx.fillStyle = mix(color, 0, 0.9); ctx.fill(off);
+  for (let l = 0; l < 6; l++) {
+    if (!levels[l].length) continue; const a = (l + 1) / 6;
+    const glow = new Path2D(), dot = new Path2D();
+    for (const [x, y] of levels[l]) { glow.moveTo(x + rLed * 1.6, y); glow.arc(x, y, rLed * 1.6, 0, Math.PI * 2); dot.moveTo(x + rLed, y); dot.arc(x, y, rLed, 0, Math.PI * 2); }
+    ctx.globalAlpha = 0.16 * a; ctx.fillStyle = color; ctx.fill(glow);
+    ctx.globalAlpha = 0.25 + 0.75 * a; ctx.fillStyle = mix(color, 255, 0.12 * a); ctx.fill(dot);
+  }
+  if (white.length) { const p = new Path2D(); for (const [x, y] of white) { p.moveTo(x + rLed, y); p.arc(x, y, rLed, 0, Math.PI * 2); } ctx.globalAlpha = 1; ctx.fillStyle = '#FFFFFF'; ctx.fill(p); }
+  ctx.restore();
+}
+
 // ============ Particules (cœurs, étoiles, zzz, vapeur, bulles…) ============
 let parts = [];
 function spawn(type, o = {}) { parts.push({ type, born: performance.now(), life: 1500, x: 0, y: 0, vx: 0, vy: 0, s: 1, ...o }); }
@@ -418,9 +553,11 @@ function draw(now) {
   if (weatherOn) drawWeather(now, Wv, Hv, portrait);
   const lx = cx - gap / 2 - W / 2, rx = cx + gap / 2 + W / 2;
   if (eye.cur.blush) { ctx.save(); ctx.fillStyle = 'rgba(255,90,140,0.32)'; for (const x of [lx - W * 0.1, rx + W * 0.1]) { ctx.beginPath(); ctx.ellipse(x, cy + H * 0.48, W * 0.26, W * 0.11, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  drawBrow(lx, cy, W, H, 'L', color); drawBrow(rx, cy, W, H, 'R', color);
-  drawEye(lx, cy, W, H, 'L', blinkK, color, now); drawEye(rx, cy, W, H, 'R', blinkK, color, now);
-  drawMouth(cx, cy + H * 0.86, W, color, now);
+  if (cfg.eyes === 'classique') {
+    drawBrow(lx, cy, W, H, 'L', color); drawBrow(rx, cy, W, H, 'R', color);
+    drawEye(lx, cy, W, H, 'L', blinkK, color, now); drawEye(rx, cy, W, H, 'R', blinkK, color, now);
+    drawMouth(cx, cy + H * 0.86, W, color, now);
+  } else drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now);
   if (mode === 'listen') { // petites barres qui montrent qu'il entend
     ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.8;
     for (let i = -1; i <= 1; i++) { const bh = W * (0.06 + eye.mic * 0.35 * (1 - Math.abs(i) * 0.35) + Math.abs(Math.sin(now / 180 + i)) * 0.04); ctx.beginPath(); ctx.roundRect(cx + i * W * 0.14 - W * 0.04, cy + H * 1.25 - bh / 2, W * 0.08, bh, W * 0.04); ctx.fill(); }
@@ -934,12 +1071,6 @@ const HA_TOOLS = [
   { name: 'maison_commander', description: 'Commande un appareil. valeur = luminosité % (lumière) ou température (chauffage).',
     parameters: { type: 'OBJECT', properties: { entity_id: { type: 'STRING' }, action: { type: 'STRING', enum: ['allumer', 'eteindre', 'basculer', 'ouvrir', 'fermer', 'stop', 'activer'] }, valeur: { type: 'NUMBER' } }, required: ['entity_id', 'action'] } }
 ];
-$('haTest').onclick = async () => {
-  const url = $('cfgHaUrl').value.trim().replace(/\/+$/, ''), tok = $('cfgHaToken').value.trim();
-  $('haState').textContent = 'Test…';
-  try { const r = await fetch(url + '/api/', { headers: { Authorization: 'Bearer ' + tok } }); $('haState').textContent = r.ok ? 'Connecté à Home Assistant' : 'Refusé (' + r.status + ') : vérifiez le jeton'; }
-  catch { $('haState').textContent = 'Injoignable : vérifiez l’adresse (https://louis-robot.vercel.app/ha)'; }
-};
 
 // ============ Session Gemini Live ============
 let ws = null, ready = false, lastActivity = 0, idleInt = null, liveKey = '', livePaid = false, liveUse = null;
@@ -1384,53 +1515,118 @@ function followStep() {
   if (lastFace.x > 0.25) bleSend('TD 150'); else if (lastFace.x < -0.25) bleSend('TG 150'); else if (lastFace.size < 0.18) bleSend('AV 250');
 }
 
-// ============ Réglages (interface) ============
+// ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
+const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'moi', 'maison', 'corps'];
+const VOICE_OPTS = [['tom', 'Tom', 'sur le téléphone · gratuite'], ['siwis', 'Siwis', 'sur le téléphone · gratuite'], ['upmc', 'UPMC', 'sur le téléphone · gratuite'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
+const DROID_OPTS = [['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
+const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
+let curPage = '';
+function showPage(p) {
+  curPage = p || '';
+  $('pg-main').classList.toggle('off', !!curPage);
+  SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
+  if (curPage) $('pg-' + curPage).scrollTop = 0;
+  refreshSettings();
+}
+function saveCfg() { store.set('louis.cfg', cfg); }
+function radioList(el, opts, value, onPick) {
+  el.innerHTML = '';
+  for (const [v, name, desc] of opts) {
+    const b = document.createElement('button'); b.className = 'sx-row' + (v === value ? ' sel' : '');
+    b.innerHTML = `<span class="sx-lbl">${name}<br><span class="hint">${desc}</span></span><span class="sx-check">✓</span>`;
+    b.onclick = () => onPick(v); el.appendChild(b);
+  }
+}
+function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
+function refreshSettings() {
+  const vName = (VOICE_OPTS.find(x => x[0] === cfg.voiceEngine) || ['', 'Tom'])[1], dName = (DROID_OPTS.find(x => x[0] === cfg.droid) || ['', 'Protocolaire'])[1];
+  const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
+  const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
+  $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
+  $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
+  $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
+  $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
+  $('vMoi').textContent = memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '';
+  $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' : 'non connecté';
+  $('heroState').textContent = `Cerveau ${brain} · voix ${$('vVoix').textContent}`;
+  $('welcome').classList.toggle('on', !cfg.keyFree && !cfg.apiKey && !cfg.groqKey);
+  keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
+  if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
+  radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
+  radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); refreshSettings(); });
+  radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
+  $('cfgBips').checked = cfg.bips; $('cfgMouth').checked = cfg.mouth; $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
+  $('cfgWake').checked = cfg.wake; $('cfgHalf').checked = cfg.half; $('cfgSubs').checked = cfg.subs; $('cfgDirect').checked = !cfg.eco;
+  $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
+  $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
+  { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
+  if (document.activeElement !== $('cfgCity')) $('cfgCity').value = cfg.city;
+  if (document.activeElement !== $('cfgFiche')) $('cfgFiche').value = cfg.fiche;
+  if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
+  const tl = $('themeList'); tl.innerHTML = '';
+  for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
+  renderSpend(); renderJournal(); renderMem();
+}
 function renderMem() {
   $('memList').innerHTML = memory.length ? '' : '<li><span class="hint">Louis n’a encore rien retenu.</span></li>';
   memory.forEach((m, i) => {
     const li = document.createElement('li'); li.innerHTML = `<span>${m.fait.replace(/</g, '&lt;')}<br><small class="hint">${m.date || ''}</small></span>`;
-    const b = document.createElement('button'); b.textContent = 'Oublier'; b.onclick = () => { memory.splice(i, 1); saveMem(); renderMem(); };
+    const b = document.createElement('button'); b.textContent = 'Oublier'; b.onclick = () => { memory.splice(i, 1); saveMem(); refreshSettings(); };
     li.appendChild(b); $('memList').appendChild(li);
   });
 }
-function openSettings() {
-  $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
-  { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
-  $('cfgKey').value = cfg.apiKey; $('cfgKeyFree').value = cfg.keyFree; $('cfgGroq').value = cfg.groqKey; $('cfgBudget').value = cfg.budget;
-  $('cfgVoiceEngine').value = cfg.voiceEngine; $('cfgDroid').value = cfg.droid; $('cfgBips').checked = cfg.bips; renderSpend(); renderJournal(); $('cfgTheme').value = cfg.theme; $('cfgCity').value = cfg.city; $('cfgFiche').value = cfg.fiche; $('cfgIdle').value = cfg.idleSec;
-  $('cfgWake').checked = cfg.wake; $('cfgSubs').checked = cfg.subs; $('cfgMouth').checked = cfg.mouth; $('cfgHalf').checked = cfg.half; $('cfgMirror').checked = cfg.mirror; $('cfgClock').checked = cfg.clock;
-  $('cfgHaUrl').value = cfg.haUrl; $('cfgHaToken').value = cfg.haToken; $('haState').textContent = '';
-  renderMem(); if (!dlg.open) { dlg.showModal(); setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); dlg.scrollTop = 0; }, 0); }
+function openSettings(page) {
+  if (!dlg.open) dlg.showModal();
+  showPage(page || ((!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) ? 'cerveau' : ''));
+  setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 0);
 }
-$('gear').onclick = openSettings;
-$('cfgCancel').onclick = () => dlg.close();
-$('cfgTheme').onchange = () => { cfg.theme = $('cfgTheme').value; applyTheme(); };
-$('cfgSave').onclick = () => {
-  const oldVoice = cfg.voiceEngine;
-  cfg = { ...cfg, apiKey: $('cfgKey').value.trim(), keyFree: $('cfgKeyFree').value.trim(), groqKey: $('cfgGroq').value.trim(), budget: Math.max(0, +$('cfgBudget').value || 0),
-    voiceEngine: $('cfgVoiceEngine').value, droid: $('cfgDroid').value, bips: $('cfgBips').checked,
-    voice: $('cfgVoice').value, model: $('cfgModel').value || DEFAULTS.model, theme: $('cfgTheme').value, city: $('cfgCity').value.trim(), fiche: $('cfgFiche').value,
-    idleSec: Math.max(5, +$('cfgIdle').value || 12), wake: $('cfgWake').checked, subs: $('cfgSubs').checked, mouth: $('cfgMouth').checked, half: $('cfgHalf').checked, mirror: $('cfgMirror').checked,
-    clock: $('cfgClock').checked, haUrl: $('cfgHaUrl').value.trim().replace(/\/+$/, ''), haToken: $('cfgHaToken').value.trim() };
-  store.set('louis.cfg', cfg); applyTheme(); applyDroid(); haCache.t = 0; dlg.close(); setStatus('');
-  if (cfg.voiceEngine !== oldVoice) preparePiper();
+function closeSettings() {
+  dlg.close(); setStatus(''); haCache.t = 0;
   if (mode === 'sleep') { stopWake(); startWake(); }
-};
-$('bleBtn').onclick = bleConnect;
-document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
-  try { const t = (await navigator.clipboard.readText()).trim(); if (t) { $(b.dataset.for).value = t; b.textContent = 'Collé ✓'; setTimeout(() => b.textContent = 'Coller', 1500); } }
-  catch { b.textContent = 'Appui long dans le champ'; setTimeout(() => b.textContent = 'Coller', 2500); }
+}
+$('gear').onclick = () => openSettings('');
+dlg.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go) return showPage(go.dataset.go);
+  if (e.target.closest('[data-back]')) return showPage('');
+  if (e.target.closest('[data-close]')) return closeSettings();
+  const cl = e.target.closest('[data-clear]'); if (cl) { cfg[cl.dataset.clear] = ''; saveCfg(); refreshSettings(); }
 });
-$('cfgDroid').onchange = () => { cfg.droid = $('cfgDroid').value; applyDroid(); };
-$('voiceTest').onclick = async () => {
-  const old = { ...cfg }; cfg.voiceEngine = $('cfgVoiceEngine').value; cfg.droid = $('cfgDroid').value; cfg.bips = $('cfgBips').checked;
-  ensurePlay(); await initDroid(); applyDroid(); astro('content');
-  const was = eco.on; eco.on = true; const m = mode;
-  if (PIPER_VOICES[cfg.voiceEngine]) await preparePiper();
-  await speak('Bonjour. Je suis Louis, ton droïde de bureau.'); eco.on = was; mode = m;
-  cfg.voiceEngine = old.voiceEngine; cfg.droid = old.droid; cfg.bips = old.bips; applyDroid();
+dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPage(''); else closeSettings(); });
+// Enregistrement automatique
+const SWITCHES = { cfgBips: 'bips', cfgMouth: 'mouth', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs' };
+for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); };
+$('cfgDirect').onchange = () => { cfg.eco = !$('cfgDirect').checked; saveCfg(); paintEco(); refreshSettings(); };
+$('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').textContent = cfg.idleSec + ' s'; saveCfg(); };
+$('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
+$('cfgModel').onchange = () => { cfg.model = $('cfgModel').value; saveCfg(); };
+$('cfgBudget').oninput = () => { cfg.budget = Math.max(0, +$('cfgBudget').value || 0); saveCfg(); };
+$('cfgCity').oninput = () => { cfg.city = $('cfgCity').value.trim(); saveCfg(); };
+$('cfgFiche').oninput = () => { cfg.fiche = $('cfgFiche').value; saveCfg(); };
+$('cfgHaUrl').oninput = () => { cfg.haUrl = $('cfgHaUrl').value.trim().replace(/\/+$/, ''); haCache.t = 0; saveCfg(); };
+document.querySelectorAll('.sx-key').forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) { cfg[inp.dataset.key] = v; saveCfg(); buzz(15); refreshSettings(); } });
+document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
+  const inp = $(b.dataset.for);
+  try { const t = (await navigator.clipboard.readText()).trim(); if (t) { cfg[inp.dataset.key] = t; saveCfg(); buzz(15); b.textContent = 'Collé ✓'; refreshSettings(); setTimeout(() => b.textContent = 'Coller', 1500); } }
+  catch { inp.focus(); b.textContent = 'Appui long dans le champ'; setTimeout(() => b.textContent = 'Coller', 2500); }
+});
+$('haTest').onclick = async () => {
+  $('haState').textContent = 'Test…';
+  try { const r = await fetch(cfg.haUrl + '/api/', { headers: { Authorization: 'Bearer ' + cfg.haToken } }); $('haState').textContent = r.ok ? 'Connecté ✓' : 'Refusé (' + r.status + ')'; }
+  catch { $('haState').textContent = 'Injoignable'; }
 };
+$('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
+let testing = false;
+async function testVoice() {
+  if (testing) return; testing = true;
+  try {
+    ensurePlay(); await initDroid(); applyDroid(); astro('content');
+    const was = eco.on, m = mode; eco.on = true;
+    if (PIPER_VOICES[cfg.voiceEngine]) await preparePiper();
+    await speak('Bonjour. Je suis Louis, ton droïde de bureau.'); eco.on = was; mode = m;
+  } finally { testing = false; }
+}
+$('voiceTest').onclick = testVoice;
 const usd = (v) => v < 0.005 && v > 0 ? '< 0,01 $' : v.toFixed(2).replace('.', ',') + ' $';
 function renderSpend() {
   const d = spend[today()] || { t0: 0, t1: 0, t2: 0, cost: 0 }, m = today().slice(0, 7);
@@ -1448,16 +1644,16 @@ function renderJournal() {
 }
 $('copyReport').onclick = async () => {
   const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
-  const txt = `Rapport Louis (${navigator.userAgent})\nVoix ${cfg.voiceEngine} / ${cfg.droid} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
-  try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié : colle-le dans la discussion avec Claude.'; } catch { $('copyState').textContent = 'Copie impossible'; }
+  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.voiceEngine} / ${cfg.droid} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
 $('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
 $('memExport').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ fiche: cfg.fiche, memory }, null, 2)], { type: 'application/json' }));
-  a.download = `louis-memoire-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  a.download = `robot-memoire-${new Date().toISOString().slice(0, 10)}.json`; a.click();
 };
 $('memImport').onchange = async (e) => {
-  try { const d = JSON.parse(await e.target.files[0].text()); if (Array.isArray(d.memory)) memory = d.memory; if (typeof d.fiche === 'string') cfg.fiche = d.fiche; saveMem(); store.set('louis.cfg', cfg); openSettings(); }
+  try { const d = JSON.parse(await e.target.files[0].text()); if (Array.isArray(d.memory)) memory = d.memory; if (typeof d.fiche === 'string') cfg.fiche = d.fiche; saveMem(); saveCfg(); refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
 
@@ -1474,6 +1670,7 @@ $('startBtn').onclick = async () => {
   else if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (location.hash === '#demo') window.robotDemo = { setEmotion, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
