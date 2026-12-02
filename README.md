@@ -35,3 +35,9 @@ Les clés, le jeton et la mémoire restent **uniquement sur le téléphone** (st
 ## Licence
 
 MIT © 2026 SOBRIK
+
+## Corps à chenilles (ESP32)
+
+- Programme : `firmware/louis-corps/louis-corps.ino` (compilé automatiquement par GitHub à chaque modification).
+- Installation depuis un ordinateur avec Chrome ou Edge : **https://louis-robot.vercel.app/flash/**
+- Câblage et étalonnage : `firmware/CABLAGE.md`
