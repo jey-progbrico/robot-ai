@@ -1457,7 +1457,7 @@ function moodFrom(text) {
 }
 
 // ============ Outils que Gemini peut utiliser ============
-const WEB_TOOL = { name: 'chercher_web', description: 'Recherche sur Internet (actualité, résultats sportifs, prix, horaires, toute info récente ou que tu ignores). Renvoie un résumé à redire.', parameters: { type: 'OBJECT', properties: { question: { type: 'STRING' } }, required: ['question'] } };
+const WEB_TOOL = { name: 'chercher_web', description: 'Recherche : actualité (derniers titres de la presse), définitions et personnes connues (Wikipédia), toute info que tu ignores. Renvoie des éléments à résumer.', parameters: { type: 'OBJECT', properties: { question: { type: 'STRING' } }, required: ['question'] } };
 const TOOLS = [
   { name: 'afficher_carte', description: "Affiche un grand panneau à l'écran à la place du visage : recette, liste, étapes, chiffres, définition, adresse. Pour une recette : elements = ingrédients, etapes = préparation.",
     parameters: { type: 'OBJECT', properties: { titre: { type: 'STRING' }, sous_titre: { type: 'STRING' }, texte: { type: 'STRING' }, elements: { type: 'ARRAY', items: { type: 'STRING' } }, titre_elements: { type: 'STRING' }, etapes: { type: 'ARRAY', items: { type: 'STRING' } }, duree_secondes: { type: 'INTEGER' } }, required: ['titre'] } },
@@ -1912,13 +1912,16 @@ function renderSubs() {
 }
 
 // ============ Moteur en cascade : téléphone → IA gratuite → IA payante (sous plafond) ============
-const ECO_MODELS = ['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite'];
+// Gemini gratuit : 3.1 Flash-Lite (stable jusqu'au 7 mai 2027), 3.5 Flash-Lite (conseillé pour les nouveaux comptes), 2.5 en dernier (anciens comptes seulement)
+const ECO_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
 const TTS_MODELS = ['gemini-2.5-flash-preview-tts'];
-const GROQ_MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-20b'];
+// Groq gratuit (Llama 3.3 arrêté le 16/08/2026) : 30 requêtes/min et 1 000/jour chacun
+const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
 // Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
 const PRICE = {
   'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
   'gemini-3.1-flash-lite': { in: 0.25, out: 1.50 },
+  'gemini-3.5-flash-lite': { in: 0.25, out: 1.50, estime: 1 }, // prix non publié au 03/12/2026 : estimé comme 3.1
   'gemini-2.5-flash': { in: 0.30, out: 2.50 },
   'gemini-2.5-flash-preview-tts': { in: 0.50, out: 10.0 },
   'gemini-3.1-flash-live-preview': { in: 0.75, inA: 3.0, out: 4.50, outA: 12.0 },
@@ -1999,15 +2002,45 @@ function forGemini(body) {
   }
   return { ...body, contents };
 }
-async function webSearch(question) {
-  const paidOk = cfg.apiKey && budgetLeft() > 0, key = cfg.keyFree || (paidOk ? cfg.apiKey : '');
-  if (!key) return 'recherche web indisponible : il faut une clé Gemini';
+// Recherche : Google (via Gemini) quand c'est possible, sinon Wikipédia et l'actualité RSS — gratuits pour tout le monde
+let groundFailAt = store.get('louis.groundFail', 0);
+async function googleSearch(question) {
   const body = { contents: [{ role: 'user', parts: [{ text: question + "\nRéponds en français en 3 phrases maximum : les faits essentiels, avec la date si utile." }] }], tools: [{ google_search: {} }] };
+  const txt = (j) => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
+  if (cfg.keyFree && Date.now() - groundFailAt > 864e5) {
+    try { const { j } = await geminiKey(cfg.keyFree, ['gemini-2.5-flash-lite', 'gemini-2.5-flash'], body); const t = txt(j); if (t) return t; }
+    catch { groundFailAt = Date.now(); store.set('louis.groundFail', groundFailAt); } // compte sans accès gratuit : on réessaiera demain
+  }
+  if (cfg.apiKey && budgetLeft() > 0) {
+    try { const { j, model } = await geminiKey(cfg.apiKey, ['gemini-3.1-flash-lite'], body); addSpend(2, costOf(model, j.usageMetadata) + 0.014); return txt(j); } catch {}
+  }
+  return '';
+}
+const NEWS_RE = /\b(actu|actualite|nouvelles|infos?|news|aujourd.hui|hier|cette semaine|en ce moment|derniere|dernier|resultat|score|match|elections?|guerre|gouvernement|president|bourse)\b/;
+function newsCat(t) { return /\b(match|foot|rugby|tennis|sport|ligue|psg|om|score|tour de france|jo|olympique|formule)\b/.test(t) ? 'sport' : /\b(iphone|android|samsung|ia|intelligence artificielle|tech|jeu video|console|internet)\b/.test(t) ? 'tech' : /\b(bourse|economie|prix|inflation|essence|carburant)\b/.test(t) ? 'eco' : /\b(film|cinema|musique|concert|serie|livre|festival)\b/.test(t) ? 'culture' : /\b(monde|etats.unis|chine|russie|ukraine|europe|international)\b/.test(t) ? 'monde' : 'une'; }
+async function newsSearch(question) {
   try {
-    const { j, model } = await geminiKey(key, ['gemini-2.5-flash-lite', 'gemini-2.5-flash'], body);
-    if (!cfg.keyFree) addSpend(2, costOf(model, j.usageMetadata));
-    return ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim() || 'rien trouvé';
-  } catch (e) { return 'recherche impossible : ' + String(e.message).slice(0, 100); }
+    const r = await (await fetch('/api/rss?cat=' + newsCat(norm(question)))).json();
+    if (!r.items || !r.items.length) return '';
+    return 'Derniers titres (' + r.cat + ') :\n' + r.items.map(i => `- ${i.titre}${i.resume ? ' — ' + i.resume : ''} (${i.source}${i.date ? ', ' + new Date(i.date).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : ''})`).join('\n');
+  } catch { return ''; }
+}
+async function wikiSearch(question) {
+  const q = question.replace(/^(c.est quoi|qu.est.ce que c.est|qu.est.ce qu.une?|qui (est|etait|était)|dis.moi|parle.moi d[eu]s?|explique.moi|que sais.tu sur)\s*/i, '').replace(/[?!.]+$/, '').trim();
+  if (!q) return '';
+  try {
+    const s = await (await fetch(`https://fr.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`)).json();
+    const title = s.query && s.query.search && s.query.search[0] && s.query.search[0].title; if (!title) return '';
+    const p = await (await fetch('https://fr.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')))).json();
+    return p.extract ? `Wikipédia, « ${title} » : ${p.extract.slice(0, 900)}` : '';
+  } catch { return ''; }
+}
+async function webSearch(question) {
+  const t = norm(question), news = NEWS_RE.test(t);
+  const g = await googleSearch(question); if (g) return g;
+  const parts = await Promise.all([news ? newsSearch(question) : '', wikiSearch(question)]);
+  const out = (news ? parts : [parts[1], parts[0]]).filter(Boolean).join('\n\n');
+  return out ? out + '\n(Résume en une ou deux phrases ce qui répond à la question ; si rien ne correspond, dis-le simplement.)' : 'rien trouvé';
 }
 async function brain(body) {
   const errs = [];
