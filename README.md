@@ -17,6 +17,10 @@ Un smartphone posé sur un petit corps à roues imprimé en 3D devient un droïd
 - **Écran** : cartes (recettes, listes, étapes), météo animée sur 7 jours, minuteur, horloge.
 - **Caméra** : suivi du visage sur le téléphone, photo décrite par l'IA.
 - **Corps** : commandes Bluetooth (service UART Nordic) vers un ESP32.
+- **Jeux sans IA** : pierre-feuille-ciseaux à la main, un deux trois soleil, concours de regard et de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, tables de multiplication, anglais, cache-cache, danse sur la musique, avec un tableau d'étoiles par joueur.
+- **Quotidien** : rappels à heure fixe, liste de courses (Home Assistant ou téléphone), radio (Radio France), lecture d'un texte montré à la caméra, journal de famille, veilleuse, brossage des dents, bonjour du matin avec conseil météo, fêtes et anniversaires.
+- **Caractère** : cinq personnalités, niveau de bavardage, besoins (énergie, affection, ennui), mode enfant protégé par un code avec heure du coucher.
+- **Options** : oreille Whisper (Groq, gratuit) et petit cerveau local dans le téléphone (WebGPU, expérimental).
 
 ## Installation
 
@@ -38,6 +42,6 @@ MIT © 2026 SOBRIK
 
 ## Corps à chenilles (ESP32)
 
-- Programme : `firmware/louis-corps/louis-corps.ino` (compilé automatiquement par GitHub à chaque modification).
+- Programme : `firmware/louis-corps/louis-corps.ino` (compilé automatiquement par GitHub à chaque modification). Version 1.1 : mode suivi de ligne (`LIGNE 1`).
 - Installation depuis un ordinateur avec Chrome ou Edge : **https://louis-robot.vercel.app/flash/**
 - Câblage et étalonnage : `firmware/CABLAGE.md`

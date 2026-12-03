@@ -24,11 +24,13 @@
 //    TETE <angle>           servo de tête (si activé), 0-180
 //    CFG <clé> <valeur>     réglage enregistré (voir REGLAGES plus bas)
 //    CFG?                   renvoie tous les réglages
+//    LIGNE <1|0>            suivre une ligne noire sur fond clair avec les 2 capteurs du dessous (2 min max)
 //    PING                   répond PONG
 //  Messages envoyés :
 //    BONJOUR <version>      à la connexion
 //    ETAT bat=<V> pct=<%> bordG=<0|1> bordD=<0|1> mvt=<0|1>   toutes les 2 s
 //    BORD G|D|GD            le vide est détecté devant (le robot s'est arrêté et a reculé)
+//    LIGNE on|off|fin       mode suivi de ligne
 //    CFG <clé>=<valeur> ...
 // =====================================================================
 
@@ -40,7 +42,7 @@
 #include <Preferences.h>
 #include <Adafruit_NeoPixel.h>
 
-#define VERSION "1.0.0"
+#define VERSION "1.1.0"
 
 // ---------- Broches ----------
 const int PIN_A1 = 25, PIN_A2 = 26;   // moteur gauche
@@ -157,6 +159,9 @@ struct Pas { int g, d, ms; };
 const Pas DANSE[] = { {60, -60, 250}, {-60, 60, 250}, {60, -60, 250}, {-60, 60, 250}, {50, 50, 200}, {-50, -50, 200}, {0, 0, 150} };
 int pasDanse = -1; unsigned long finPas = 0;
 
+// ---------- Suivi de ligne ----------
+bool ligne = false; unsigned long ligneFin = 0;
+
 // ---------- Capteurs de bord ----------
 bool videG = false, videD = false;
 unsigned long derniereAlerte = 0;
@@ -246,7 +251,8 @@ void executer(String cmd) {
   else if (mot == "AR") bouger(-v, -v, n >= 1 ? a : 400);
   else if (mot == "TG") bouger(-v, v, n >= 1 ? a : 300);
   else if (mot == "TD") bouger(v, -v, n >= 1 ? a : 300);
-  else if (mot == "ST") stop(true);
+  else if (mot == "ST") { if (ligne) { ligne = false; envoyer("LIGNE off"); } stop(true); }
+  else if (mot == "LIGNE") { ligne = a != 0; ligneFin = millis() + 120000UL; stop(true); envoyer(ligne ? "LIGNE on" : "LIGNE off"); }
   else if (mot == "M")  bouger(a, b, n >= 3 ? c : 400);
   else if (mot == "DA") { pasDanse = 0; finPas = 0; }
   else if (mot == "LED")   { ledR = constrain(a, 0, 255); ledV = constrain(b, 0, 255); ledB = constrain(c, 0, 255); if (effet == "eteint") effet = "fixe"; }
@@ -315,7 +321,15 @@ void loop() {
   // 5. capteurs de bord : jamais avancer vers le vide
   videG = lireVide(PIN_BORD_G); videD = lireVide(PIN_BORD_D);
   bool avance = cibleG > 0 || cibleD > 0 || actuG > 1 || actuD > 1;
-  if (R.bord && (videG || videD) && avance) {
+  if (ligne) {
+    // capteur au-dessus du noir = même lecture que le vide ; la ligne passe entre les deux capteurs
+    float v = R.vitesse * 0.55f;
+    if (t > ligneFin) { ligne = false; stop(true); envoyer("LIGNE fin"); }
+    else if (videG && !videD) bouger(-v * 0.2f, v, 150);      // la ligne part à gauche
+    else if (videD && !videG) bouger(v, -v * 0.2f, 150);      // la ligne part à droite
+    else bouger(v, v, 150);                                   // tout droit (ou croisement)
+  }
+  else if (R.bord && (videG || videD) && avance) {
     pasDanse = -1; stop(true);
     bouger(-60, -60, 300);   // petit recul
     if (t - derniereAlerte > 1000) { derniereAlerte = t; envoyer(String("BORD ") + (videG && videD ? "GD" : videG ? "G" : "D")); }

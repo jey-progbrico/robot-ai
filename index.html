@@ -247,6 +247,11 @@
       <button class="sx-row sx-link" id="modelsRefresh">Actualiser la liste<span class="sx-val">depuis tes clés</span></button>
     </div>
     <p class="sx-foot">« Automatique » garde l’ordre le moins cher. Prix pour 1 million de mots-clés (entrée / sortie), payés seulement avec la clé payante.</p>
+    <div class="sx-gh">Cerveau dans le téléphone · expérimental</div>
+    <div class="sx-group" id="llmList"></div>
+    <div class="sx-group" id="llmSizeList"></div>
+    <div class="sx-group"><button class="sx-row sx-link" id="llmGet">Télécharger le modèle<span class="sx-val" id="llmState"></span></button></div>
+    <p class="sx-foot">Une petite IA qui tourne dans le téléphone, sans Internet et sans clé : gratuite et privée, mais moins maline, et elle ne sait ni commander la maison, ni chercher sur le web, ni voir. Le téléchargement se fait une seule fois, de préférence en Wi-Fi.</p>
   </div></section>
 
   <!-- Vision -->
@@ -310,12 +315,30 @@
       <div class="sx-row"><h3>L’actualité</h3><p>Demande un résultat, une info récente, un prix : il cherche sur Internet avec ta clé gratuite.</p></div>
       <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Comportement), ou touche deux fois l’écran.</p></div>
     </div>
+    <div class="sx-gh">Jouer (gratuit, sans IA)</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>« On joue ? »</h3><p>Il te donne la liste. Avec la caméra et la main : pierre-feuille-ciseaux, calcul avec les doigts. Avec la caméra : un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache.</p></div>
+      <div class="sx-row"><h3>À la voix</h3><p>Simon (couleurs dans ses yeux), patate chaude, plus ou moins, ni oui ni non, devinettes, blagues, quiz (« un quiz sur les dinosaures » : il invente les questions), tables de multiplication (« révise la table de 7 »), mots d’anglais, respiration.</p></div>
+      <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Liam qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
+      <div class="sx-row"><h3>Avec le corps</h3><p>« Danse sur la musique » : il bouge en rythme (touche l’écran pour arrêter). « Suis la ligne » : il suit une ligne de ruban noir sur une table claire.</p></div>
+    </div>
+    <div class="sx-gh">Au quotidien</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Rappels</h3><p>« Rappelle-moi de sortir la poubelle à 19 heures », « dans 20 minutes », « demain à 8 h 30 ». « Mes rappels », « annule mes rappels ».</p></div>
+      <div class="sx-row"><h3>Courses</h3><p>« Ajoute du lait à la liste de courses », « il faut acheter du beurre », « qu’est-ce qu’il y a sur la liste de courses ? », « enlève le lait de la liste ». Si Home Assistant a une liste de courses, il l’utilise.</p></div>
+      <div class="sx-row"><h3>Radio</h3><p>« Mets la radio », « mets France Inter », FIP, France Info, France Culture, France Musique, Mouv. « Plus fort », « moins fort », « coupe la radio ».</p></div>
+      <div class="sx-row"><h3>Lire un texte</h3><p>Montre une page ou une étiquette : « lis ce texte ».</p></div>
+      <div class="sx-row"><h3>Journal de famille</h3><p>« Note dans le journal que Liam a perdu une dent », puis « qu’est-ce qu’on a fait cette semaine ? ».</p></div>
+      <div class="sx-row"><h3>Veilleuse</h3><p>« Allume la veilleuse » : une douce lumière orange, plus vive si quelqu’un bouge dans la nuit. Touche l’écran pour l’éteindre.</p></div>
+      <div class="sx-row"><h3>Brossage des dents</h3><p>« On se brosse les dents » : deux minutes en musique, zone par zone.</p></div>
+      <div class="sx-row"><h3>Demande à Gemini</h3><p>Commence par « demande à Gemini… » pour une question difficile : il prend un modèle plus fort.</p></div>
+    </div>
     <div class="sx-gh">Le toucher</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Une touche</h3><p>Il réagit. Sur le nez : « boop ». Pendant qu’il parle : il se tait.</p></div>
       <div class="sx-row"><h3>Deux touches</h3><p>Il s’endort ou se réveille.</p></div>
       <div class="sx-row"><h3>Trois touches ou plus</h3><p>Chatouilles !</p></div>
-      <div class="sx-row"><h3>Glisser le doigt</h3><p>Une caresse : il fond, avec des cœurs.</p></div>
+      <div class="sx-row"><h3>Glisser le doigt</h3><p>Une caresse : il fond, avec des cœurs, et il ronronne (vibration).</p></div>
     </div>
     <div class="sx-gh">Les gestes de la main (devant la caméra)</div>
     <div class="sx-group">
@@ -351,6 +374,9 @@
     <div class="sx-gh">Ce qu’il fait tout seul</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, ses yeux suivent ton visage. Pars au moins 20 secondes hors de son champ de vision : à ton retour, il dit coucou (pas pendant une conversation, ni si tu l’as endormi d’un double appui).</p></div>
+      <div class="sx-row"><h3>Il dit bonjour le matin</h3><p>La première fois qu’il te voit le matin, avec un conseil météo : parapluie, bonnet. Le jour d’un anniversaire noté dans Moi et souvenirs : confettis et chanson.</p></div>
+      <div class="sx-row"><h3>Ses besoins</h3><p>Batterie faible : il réclame le chargeur. Pas de câlin depuis longtemps : il en demande un. Pas de jeu depuis longtemps : il en propose un. Réglable dans Caractère et quotidien.</p></div>
+      <div class="sx-row"><h3>Les fêtes</h3><p>En décembre, il porte un bonnet et il neige sur l’écran.</p></div>
       <div class="sx-row"><h3>Il s’endort</h3><p>Après 4 minutes sans personne (1 min 30 la nuit). L’heure s’affiche en grands pixels, avec la météo de ta ville si tu l’as indiquée.</p></div>
     </div>
     <div class="sx-gh">Ce que disent ses yeux</div>
@@ -424,6 +450,9 @@
       <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
       <label class="sx-row"><span class="sx-lbl">Afficher le texte (sous-titres)</span><input type="checkbox" class="sw" id="cfgSubs"></label>
     </div>
+    <div class="sx-gh">Son oreille</div>
+    <div class="sx-group" id="earList"></div>
+    <p class="sx-foot">Whisper comprend mieux les enfants, les noms propres et les phrases dans le bruit. Il utilise ta clé Groq gratuite (environ 2 000 phrases par jour).</p>
     <div class="sx-gh">Il te laisse finir ta phrase</div>
     <div class="sx-group" id="pauseList"></div>
     <p class="sx-foot">S’il te coupe la parole, choisis « Patient ». S’il met trop de temps à répondre, choisis « Rapide ».</p>
@@ -585,7 +614,7 @@
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '', perso: 'taquin', bavard: 'normal', needs: 'normal', morning: true, fetes: true, kid: false, kidBed: '20:30', kidPin: '', annivs: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '', perso: 'taquin', bavard: 'normal', needs: 'normal', morning: true, fetes: true, kid: false, kidBed: '20:30', kidPin: '', annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -1880,7 +1909,7 @@ Tes souvenirs, par thème :
 ${mem}`;
 }
 async function startSession(firstText = '') {
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
   if (ws || eco.on) return;
   if (cfg.bips) astro('surpris', 0.6);
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
@@ -1946,6 +1975,7 @@ function endSession() {
   cleanupSession();
 }
 function cleanupSession() {
+  if (eco.wStream) { eco.wStream.getTracks().forEach(t => t.stop()); eco.wStream = null; } eco.wFail = false;
   if (game) { endGame(); beat(false); }
   if (store.get('louis.memAutoTidy', 0) && (memory.length > 60 || store.get('louis.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('louis.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
   clearInterval(idleInt); stopMic(); ws = null; ready = false; endAt = 0; hideSubs();
@@ -2102,9 +2132,11 @@ async function brain(body) {
   const errs = [];
   const base = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
   const GM = smartNext ? ['gemini-2.5-flash', ...base] : base;
+  if (cfg.llm === 'priorite' && !smartNext && store.get('louis.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body)); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body)); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
+  if (cfg.llm === 'secours' && store.get('louis.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
 
@@ -2507,7 +2539,7 @@ const JOKES = ['Que dit un escargot quand il croise une limace ? Oh, un naturist
 function localJoke() { let k = store.get('louis.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('louis.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
-const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, calcul avec les doigts, tables de multiplication, mots d’anglais, danse et statue';
+const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, calcul avec les doigts, tables de multiplication, mots d’anglais, danse et statue, cache-cache, danse sur la musique, brossage des dents';
 async function gameVoice(t, raw) {
   if (game) {
     if (/^(stop|j.arrete|on arrete|arrete( le jeu| de jouer)?|fin du jeu|j.abandonne|termine|c.est fini)\b/.test(t)) { const n = game.name; endGame(); beat(false); return { say: n === 'soleil' || n === 'patate' ? 'D’accord, on arrête.' : 'D’accord, on arrête de jouer.' }; }
@@ -2799,6 +2831,137 @@ async function lifeVoice(t, raw) {
   return null;
 }
 
+// ============ Oreille Whisper (Groq, gratuit) : détection de voix maison + transcription plus fiable ============
+const WHISPER_JUNK = /^\s*(sous-titr|merci d.avoir regard|abonnez|♪|\.+\s*$|merci\.?\s*$|\[.*\]\s*$)/i;
+async function whisperText(blob) {
+  const fd = new FormData(); fd.append('file', blob, 'voix.webm'); fd.append('model', 'whisper-large-v3-turbo'); fd.append('language', 'fr'); fd.append('temperature', '0'); fd.append('response_format', 'json');
+  const r = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: 'Bearer ' + cfg.groqKey }, body: fd });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('Whisper : ' + ((j.error && j.error.message) || r.status));
+  return String(j.text || '').trim();
+}
+async function ecoListenWhisper() {
+  let stream = eco.wStream;
+  if (!stream || !stream.active) { try { stream = eco.wStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setStatus('Micro refusé'); return endSession(); } }
+  if (!eco.on || mode !== 'listen' || gsaying || eco.rec) return;
+  const ctx = eco.wCtx || (eco.wCtx = new AudioContext()); if (ctx.state === 'suspended') ctx.resume();
+  const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
+  const buf = new Float32Array(an.fftSize), chunks = [];
+  const rec = new MediaRecorder(stream, MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? { mimeType: 'audio/webm;codecs=opus' } : {});
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  const pause = PAUSES[cfg.pause] || PAUSES.normal, t0 = Date.now();
+  let floor = 0, n = 0, talk = 0, quiet = 0, spoke = false, done = false;
+  const handle = { abort() { finish(false, false); } }; eco.rec = handle;
+  const iv = setInterval(() => {
+    an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; const rms = Math.sqrt(s / buf.length);
+    if (n < 6) { floor = (floor * n + rms) / (n + 1); n++; return; }
+    const thr = Math.max(0.012, floor * 3);
+    if (rms > thr) { talk += 50; quiet = 0; if (talk >= 150) { spoke = true; eye.mic = Math.min(1, rms * 12); lastActivity = Date.now(); endAt = 0; } }
+    else { talk = Math.max(0, talk - 25); quiet += 50; eye.mic = 0; if (!spoke) floor = floor * 0.95 + rms * 0.05; }
+    if (spoke && (quiet >= pause || Date.now() - t0 > 25000)) finish(true);
+    else if (!spoke && Date.now() - t0 > 12000) finish(false, true); // rien entendu : on recommence un enregistrement neuf
+  }, 50);
+  function finish(send, again) {
+    if (done) return; done = true; clearInterval(iv); try { src.disconnect(); } catch {}
+    if (eco.rec === handle) eco.rec = null; eye.mic = 0;
+    rec.onstop = async () => {
+      if (!eco.on) return;
+      if (!send) { if (again && mode === 'listen' && !eco.rec && !gsaying) ecoListen(); return; }
+      mode = 'think'; setEmotion('reflechit', 1500);
+      let text = '';
+      try { text = await whisperText(new Blob(chunks, { type: rec.mimeType || 'audio/webm' })); }
+      catch (e) { logEx({ err: String(e.message).slice(0, 200) }); eco.wFail = true; } // en cas de panne, retour à l'oreille du navigateur
+      if (!eco.on) return;
+      if (!text || WHISPER_JUNK.test(text)) { mode = 'listen'; ecoListen(); return; }
+      ecoAsk(text);
+    };
+    try { rec.stop(); } catch { rec.onstop(); }
+  }
+  rec.start(250);
+}
+
+// ============ Cerveau local dans le téléphone (WebGPU, expérimental) ============
+const LOCAL_MODELS = { leger: ['Qwen2.5-0.5B-Instruct-q4f16_1-MLC', 'environ 400 Mo'], moyen: ['Qwen2.5-1.5B-Instruct-q4f16_1-MLC', 'environ 1 Go'] };
+const llm = { engine: null, loading: null, pct: 0, err: '' };
+async function llmLoad(manual) {
+  if (llm.engine) return llm.engine; if (llm.loading) return llm.loading;
+  if (!navigator.gpu) { llm.err = 'WebGPU absent sur cet appareil'; throw new Error(llm.err); }
+  if (!manual && !store.get('louis.llmReady', false)) throw new Error('modèle local pas encore téléchargé');
+  const id = (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[0];
+  llm.err = ''; llm.pct = 0;
+  llm.loading = (async () => {
+    const webllm = await import('https://esm.run/@mlc-ai/web-llm');
+    const eng = await webllm.CreateMLCEngine(id, { initProgressCallback: (p) => { llm.pct = Math.round((p.progress || 0) * 100); const el = $('llmState'); if (el) el.textContent = llm.pct + ' %'; } });
+    llm.engine = eng; store.set('louis.llmReady', true); return eng;
+  })().catch(e => { llm.err = String(e.message || e).slice(0, 160); llm.loading = null; throw e; });
+  return llm.loading;
+}
+async function llmChat(body) {
+  const eng = await llmLoad(false);
+  const { messages } = toOpenAI(body);
+  const msgs = messages.filter(m => m.role !== 'tool' && (m.content || '').trim()).map(m => ({ role: m.role === 'assistant' ? 'assistant' : m.role === 'system' ? 'system' : 'user', content: String(m.content) }));
+  const r = await eng.chat.completions.create({ messages: msgs, temperature: 0.6, max_tokens: 200 });
+  const text = (r.choices[0].message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  return { j: { candidates: [{ content: { parts: [{ text }] } }] }, who: 'Téléphone (IA locale)', tier: 0, model: (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[0], cost: 0 };
+}
+// chargement discret au démarrage si le modèle a déjà été téléchargé
+setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('louis.llmReady', false)) llmLoad(false).catch(() => {}); }, 15000);
+
+// ============ Jeux du corps : cache-cache, disco (danse sur la musique), suivi de ligne ============
+function gameCache() {
+  let found = false;
+  const g = { name: 'cache', onSpeech() { return silent(); },
+    onTap() { if (found) return; found = true; endGame(); addStar(); setEmotion('surpris', 2000); pSparks(6); gsay(`Ah ! Tu m’as eu, ${who()} ! Tu as gagné.`); },
+    async run() {
+      await gsay('Cache-cache ! Je ferme les yeux et je compte jusqu’à dix. Cache-toi !');
+      setEmotion('dort', 12000);
+      for (let i = 1; i <= 10 && game === g; i++) { showSym('n' + (i % 10), 800); gtone(400 + i * 30, 120); await sleepMs(1000); }
+      if (game !== g) return;
+      setEmotion('malicieux', 1500); await gsay('Prêt ou pas, j’arrive !');
+      const t0 = performance.now(); let turn = 0;
+      while (game === g && performance.now() - t0 < 60000) {
+        if (performance.now() - eye.faceSeen < 400) { found = true; endGame(); setEmotion('rire', 2500); eye.hop = performance.now(); if (bodyOn()) bleSend('DA'); await gsay(pick(['Je te vois ! Trouvé !', 'Coucou ! Je t’ai trouvé !'])); return; }
+        if (bodyOn() && cfg.bodyAuto && turn++ % 6 === 0) bleSend('TD 260');
+        eye.tx = Math.sin(performance.now() / 900); await sleepMs(500);
+      }
+      if (game === g) { endGame(); setEmotion('triste', 2000); await gsay('Je ne te trouve pas ! Tu as gagné, montre-toi !'); addStar(); }
+    } };
+  return g;
+}
+function gameDisco() {
+  let stream = null, ctx = null, iv = null;
+  const g = { name: 'disco', onSpeech() { return silent(); }, onTap() { endGame(); gsay('Fin de la danse !'); },
+    cleanup() { clearInterval(iv); if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => {}); if (bodyOn()) bleSend('ST'); },
+    async run() {
+      await gsay('Mets de la musique, je danse dessus ! Touche mon écran pour arrêter.');
+      if (game !== g) return;
+      if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
+      gsaying = true; // pas d'écoute de la voix pendant la musique
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { gsaying = false; endGame(); await gsay('Je n’ai pas accès au micro.'); return; }
+      ctx = new AudioContext(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
+      const f = new Uint8Array(an.frequencyBinCount); let avg = 0, last = 0, side = 1, beats = 0; const t0 = performance.now();
+      iv = setInterval(() => {
+        an.getByteFrequencyData(f); let e = 0; for (let i = 1; i < 12; i++) e += f[i]; e /= 11;
+        avg = avg * 0.93 + e * 0.07; const now = performance.now();
+        if (e > avg * 1.35 && e > 60 && now - last > 280) {
+          last = now; beats++; side = -side; eye.hop = now; eye.tx = side * 0.6;
+          if (beats % 4 === 0) { setEmotion(pick(['rire', 'content', 'malicieux', 'amoureux']), 900); pNote(); }
+          if (bodyOn() && cfg.bodyAuto) bleSend(beats % 8 < 6 ? `M ${side * 65} ${-side * 65} 160` : `M ${side * 55} ${side * 55} 160`);
+        }
+        if (now - t0 > 180000) { endGame(); }
+      }, 40);
+      while (game === g) await sleepMs(300);
+      gsaying = false; if (eco.on && !eco.rec && mode === 'listen') ecoListen();
+    } };
+  return g;
+}
+function bodyGameVoice(t) {
+  if (/cache.cache/.test(t)) { if (!camStream) return { say: 'Pour jouer à cache-cache, j’ai besoin de ma caméra.' }; runGame(gameCache()); return { say: '', silent: true }; }
+  if (/(danse|bouge).{0,20}(musique|rythme|chanson)|\bdisco\b|mode fete/.test(t)) { runGame(gameDisco()); return { say: '', silent: true }; }
+  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Il faut que mon corps soit connecté.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis la ligne noire. Dis stop pour m’arrêter.' }; }
+  return null;
+}
+
 // ---- Commandes vocales du corps (gratuites, traitées par le téléphone) ----
 function bodyVoice(t) {
   t = t.replace(/^(peux.tu |tu peux |est.ce que tu peux |allez |vas.y |va.y )/, '').replace(/ (s.il te plait|stp)$/, '').trim();
@@ -2834,6 +2997,7 @@ async function local(raw) {
   const t = norm(raw).replace(/^(ok |dis |hey |he )?louis[ ,]*/, '').trim();
   const gv = await gameVoice(t, raw); if (gv) return gv;
   const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
+  const bg = bodyGameVoice(t); if (bg) return bg;
   const bm = bodyOn() && bodyVoice(t); if (bm) return bm;
   if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Et voilà, photo enregistrée !', 'Clic ! C’est dans ta galerie.', 'Magnifique ! Photo enregistrée.']) : 'Ma caméra n’est pas disponible.' }; }
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
@@ -2902,6 +3066,7 @@ function ecoArm() {
 function ecoListen() {
   if (!eco.on || gsaying) return;
   mode = 'listen';
+  if (cfg.ear === 'whisper' && cfg.groqKey && !eco.wFail && window.MediaRecorder && navigator.mediaDevices) { if (!eco.rec) ecoListenWhisper(); return; }
   const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1; eco.rec = r;
   let finalTxt = '';
   r.onresult = (ev) => {
@@ -3106,6 +3271,7 @@ function bodyMsg(line) {
   }
   bodyLogAdd('← ' + line);
   if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); if (cfg.bips) astro('surpris'); }
+  if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne !', 1600); }
   if (w === 'BONJOUR') body.ver = rest[0] || '';
   if (w === 'CFG') { for (const k in kv) body.cfg[k] = kv[k]; if (kv.v) body.ver = kv.v; paintBody(); }
 }
@@ -3259,6 +3425,11 @@ function refreshSettings() {
   radioList($('needsList'), [['normal', 'Il le dit', 'émotions et petites phrases'], ['discret', 'Discret', 'seulement ses yeux'], ['off', 'Désactivés', '']], cfg.needs, (v) => { cfg.needs = v; saveCfg(); refreshSettings(); });
   $('cfgMorning').checked = cfg.morning !== false; $('cfgFetes').checked = cfg.fetes !== false; $('cfgKid').checked = !!cfg.kid; if (document.activeElement !== $('cfgKidBed')) $('cfgKidBed').value = cfg.kidBed || '';
   $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
+  radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
+  radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
+  radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
+  $('llmSizeList').hidden = $('llmGet').parentElement.hidden = (cfg.llm || 'off') === 'off';
+  $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('louis.llmReady', false) ? 'téléchargé ✓' : '';
   $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
   $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté'; paintBody();
@@ -3363,6 +3534,11 @@ $('cfgKid').onchange = async () => {
   saveCfg(); refreshSettings();
 };
 $('cfgKidBed').onchange = () => { cfg.kidBed = $('cfgKidBed').value; saveCfg(); };
+$('llmGet').onclick = async () => {
+  if (!navigator.gpu) { alert('Ce téléphone ou ce navigateur ne gère pas WebGPU : le cerveau local ne peut pas fonctionner ici.'); return; }
+  const c = navigator.connection; if (c && c.type === 'cellular' && !confirm('Tu es en données mobiles. Télécharger ' + (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[1] + ' quand même ?')) return;
+  try { await llmLoad(true); } catch {} refreshSettings();
+};
 $('cfgDirect').onchange = () => { cfg.eco = !$('cfgDirect').checked; saveCfg(); paintEco(); refreshSettings(); };
 $('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').textContent = cfg.idleSec + ' s'; saveCfg(); };
 $('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
