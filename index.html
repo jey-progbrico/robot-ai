@@ -120,6 +120,11 @@
   #wiz .wz-nav button { flex: 1; } #wiz .wz-ghost { background: #1E232A; color: var(--txt); }
   .help h3 { font-size: 15px; margin: 0; color: var(--eye); } .help p { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
   .help .sx-row { display: block; cursor: default; padding: 12px 14px; }
+  .htiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 22px; }
+  .htile { background: #16191E; border: 0; border-radius: 12px; color: inherit; font: inherit; text-align: left; padding: 14px; min-height: 84px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer; }
+  .htile b { font-size: 15px; font-weight: 600; } .htile span { font-size: 12.5px; color: var(--muted); }
+  .htile svg { width: 22px; height: 22px; stroke: var(--eye); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .hback { background: none; border: 0; color: var(--eye); font: inherit; font-size: 15px; padding: 0 0 14px 4px; cursor: pointer; }
   video { display: none; }
   #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
@@ -293,8 +298,8 @@
     </div>
     <div class="sx-gh">Tes données</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Sur ton téléphone</h3><p>Réglages, clés, souvenirs et dépenses restent dans ce navigateur. L’image de la caméra ne quitte jamais le téléphone.</p></div>
-      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta voix est transcrite par la reconnaissance vocale de Chrome (Google). Tes questions partent chez Google Gemini ou Groq. Avec une clé Gemini gratuite, Google peut utiliser ces échanges pour améliorer ses services : évite d’y dire des choses très personnelles.</p></div>
+      <div class="sx-row"><h3>Sur ton téléphone</h3><p>Réglages, clés, souvenirs, jeux, rappels et dépenses restent dans ce navigateur. L’image de la caméra reste sur le téléphone, sauf quand tu lui demandes de regarder, de lire un texte ou de prendre une photo à décrire.</p></div>
+      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta voix est transcrite par la reconnaissance vocale de Chrome (Google), ou par Groq si tu choisis l’oreille Whisper. Tes questions partent chez Google Gemini ou Groq. Avec une clé Gemini gratuite, Google peut utiliser ces échanges pour améliorer ses services : évite d’y dire des choses très personnelles.</p></div>
       <div class="sx-row"><h3>Maison</h3><p>Ton adresse et ton jeton Home Assistant restent sur ton téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Louis, qui les transmet sans rien enregistrer. Serrures et alarme sont toujours bloquées.</p></div>
     </div>
     <div class="sx-gh">Un souci ?</div>
@@ -319,7 +324,7 @@
     <div class="sx-group">
       <div class="sx-row"><h3>« On joue ? »</h3><p>Il te donne la liste. Avec la caméra et la main : pierre-feuille-ciseaux, calcul avec les doigts. Avec la caméra : un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache.</p></div>
       <div class="sx-row"><h3>À la voix</h3><p>Simon (couleurs dans ses yeux), patate chaude, plus ou moins, ni oui ni non, devinettes, blagues, quiz (« un quiz sur les dinosaures » : il invente les questions), tables de multiplication (« révise la table de 7 »), mots d’anglais, respiration.</p></div>
-      <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Liam qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
+      <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Emma qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
       <div class="sx-row"><h3>Avec le corps</h3><p>« Danse sur la musique » : il bouge en rythme (touche l’écran pour arrêter). « Suis la ligne » : il suit une ligne de ruban noir sur une table claire.</p></div>
     </div>
     <div class="sx-gh">Au quotidien</div>
@@ -328,7 +333,7 @@
       <div class="sx-row"><h3>Courses</h3><p>« Ajoute du lait à la liste de courses », « il faut acheter du beurre », « qu’est-ce qu’il y a sur la liste de courses ? », « enlève le lait de la liste ». Si Home Assistant a une liste de courses, il l’utilise.</p></div>
       <div class="sx-row"><h3>Radio</h3><p>« Mets la radio », « mets France Inter », FIP, France Info, France Culture, France Musique, Mouv. « Plus fort », « moins fort », « coupe la radio ».</p></div>
       <div class="sx-row"><h3>Lire un texte</h3><p>Montre une page ou une étiquette : « lis ce texte ».</p></div>
-      <div class="sx-row"><h3>Journal de famille</h3><p>« Note dans le journal que Liam a perdu une dent », puis « qu’est-ce qu’on a fait cette semaine ? ».</p></div>
+      <div class="sx-row"><h3>Journal de famille</h3><p>« Note dans le journal qu’Emma a perdu une dent », puis « qu’est-ce qu’on a fait cette semaine ? ».</p></div>
       <div class="sx-row"><h3>Veilleuse</h3><p>« Allume la veilleuse » : une douce lumière orange, plus vive si quelqu’un bouge dans la nuit. Touche l’écran pour l’éteindre.</p></div>
       <div class="sx-row"><h3>Brossage des dents</h3><p>« On se brosse les dents » : deux minutes en musique, zone par zone.</p></div>
       <div class="sx-row"><h3>Demande à Gemini</h3><p>Commence par « demande à Gemini… » pour une question difficile : il prend un modèle plus fort.</p></div>
@@ -393,7 +398,7 @@
     <div id="spend" class="spend"></div>
     <div class="sx-gh" style="margin-top:20px">Journal des échanges</div>
     <div class="sx-group">
-      <button class="sx-row sx-link" id="copyReport">Copier le rapport pour Claude<span class="sx-val" id="copyState"></span></button>
+      <button class="sx-row sx-link" id="copyReport">Copier le rapport<span class="sx-val" id="copyState"></span></button>
       <button class="sx-row sx-danger" id="clearJournal">Vider le journal</button>
     </div>
     <ul class="jr sx-group" id="journal"></ul>
@@ -485,7 +490,7 @@
       <label class="sx-field"><span>Passions</span><input data-cfg="pPassions" autocomplete="off" placeholder="Ex. : électronique, impression 3D, jardin"></label>
       <label class="sx-field"><span>Projets en cours</span><input data-cfg="pProjets" autocomplete="off" placeholder="Ex. : construire un robot"></label>
       <label class="sx-field"><span>Comment Louis doit me parler</span><input data-cfg="pTon" autocomplete="off" placeholder="Ex. : réponses courtes, un peu d’humour"></label>
-      <label class="sx-field"><span>Anniversaires</span><input data-cfg="annivs" autocomplete="off" placeholder="Ex. : Liam 12/03, Léa 05/07"></label>
+      <label class="sx-field"><span>Anniversaires</span><input data-cfg="annivs" autocomplete="off" placeholder="Ex. : Emma 12/03, Hugo 05/07"></label>
       <label class="sx-field"><span>Autre</span><textarea id="cfgFiche" data-cfg="fiche" rows="2" placeholder="Tout ce qui peut l’aider à mieux te connaître"></textarea></label>
     </div>
 
@@ -1169,7 +1174,7 @@ function stopCamera() { if (camStream) camStream.getTracks().forEach(t => t.stop
 async function loadExtraVision(why) {
   if (!visionLib) return;
   const make = async (Cls, urls, opts) => { let err; for (const u of urls) for (const delegate of ['GPU', 'CPU']) { try { return await Cls.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: u, delegate }, runningMode: 'VIDEO', ...opts }); } catch (e) { err = e; } } throw err; };
-  if ((cfg.seeGest || why === 'hands') && !gestures) try { gestures = await make(visionLib.GestureRecognizer, [MODELS + '/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task', 'https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/gesture_recognizer.task'], { numHands: 1 }); } catch (e) { logEx({ err: 'gestes indisponibles : ' + String(e.message || e).slice(0, 80) }); }
+  if ((cfg.seeGest || why === 'hands') && !gestures) try { gestures = await make(visionLib.GestureRecognizer, [MODELS + '/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task', 'https://storage.googleapis.com/mediapipe-tasks/gesture_recognizer/gesture_recognizer.task'], { numHands: 1, minHandDetectionConfidence: 0.4, minHandPresenceConfidence: 0.4, minTrackingConfidence: 0.4 }); } catch (e) { logEx({ err: 'gestes indisponibles : ' + String(e.message || e).slice(0, 80) }); }
   if (cfg.seeObj && !objects) try { objects = await make(visionLib.ObjectDetector, [MODELS + '/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite', MODELS + '/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite'], { scoreThreshold: 0.55, maxResults: 5 }); } catch (e) { logEx({ err: 'objets indisponibles : ' + String(e.message || e).slice(0, 80) }); }
 }
 let lastTrack = 0, helloAt = 0, lastGest = 0, lastObj = 0;
@@ -1235,14 +1240,22 @@ function countFingers(lm) {
   if (!lm || lm.length < 21) return -1;
   const d = (a, b) => Math.hypot(lm[a].x - lm[b].x, lm[a].y - lm[b].y);
   let n = 0; for (const [tip, pip] of [[8, 6], [12, 10], [16, 14], [20, 18]]) if (d(tip, 0) > d(pip, 0) * 1.12) n++;
-  if (d(4, 17) > d(3, 17) * 1.08 && d(4, 5) > d(3, 5)) n++;
+  if (d(4, 17) > d(3, 17) * 1.08 && d(4, 5) > d(3, 5) && d(4, 9) > d(5, 9) * 0.9) n++;
   return n;
 }
+let gestSeen = 0;
 function reactGesture(r, now) {
-  const g = r && r.gestures && r.gestures[0] && r.gestures[0][0], name = g && g.score > 0.6 ? g.categoryName : 'None';
-  const wrist = r && r.landmarks && r.landmarks[0] && r.landmarks[0][0];
-  if (r && r.landmarks && r.landmarks[0]) lastHand = { name, t: now, fingers: countFingers(r.landmarks[0]) };
+  const g = r && r.gestures && r.gestures[0] && r.gestures[0][0], lm = r && r.landmarks && r.landmarks[0];
+  // seuil plus bas pour le poing (souvent reconnu avec peu de confiance), et repli : main vue sans aucun doigt tendu = poing
+  let name = g && g.score > (g.categoryName === 'Closed_Fist' ? 0.4 : 0.6) ? g.categoryName : 'None';
+  const fingers = lm ? countFingers(lm) : -1;
+  if (name === 'None' && lm && fingers === 0) name = 'Closed_Fist';
+  const wrist = lm && lm[0];
+  if (lm) lastHand = { name, t: now, fingers };
   if (game) return;
+  // une image ratée au milieu d'un geste ne remet pas le compteur à zéro
+  if (name === 'None' && gestName !== 'None' && now - gestSeen < 450) return;
+  if (name !== 'None') gestSeen = now;
   if (name !== gestName) { gestName = name; gestSince = now; palmX = []; }
   if (name === 'Open_Palm' && wrist) { palmX.push(wrist.x); if (palmX.length > 12) palmX.shift(); }
   const held = now - gestSince;
@@ -1252,7 +1265,7 @@ function reactGesture(r, now) {
     if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); if (cfg.bips) astro('content'); }
     return;
   }
-  if (busy() || held < 600) return;
+  if (busy() || held < (name === 'Closed_Fist' ? 350 : 600)) return;
   if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); if (cfg.bips) astro('ok'); }
   else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); if (cfg.bips) astro('triste', 0.6); }
   else if (name === 'ILoveYou' && cooled('love', 10000)) { setEmotion('amoureux', 2500); pHearts && pHearts(4); }
@@ -2037,8 +2050,35 @@ addEventListener('error', (e) => logEx({ err: 'page : ' + (e.message || e.type) 
 addEventListener('unhandledrejection', (e) => logEx({ err: 'page : ' + String(e.reason && e.reason.message || e.reason).slice(0, 200) }));
 
 // ---- Appels aux IA ----
-async function geminiKey(key, models, body) {
+// Réponse en flux : la première phrase peut être dite pendant que l'IA écrit la suite
+let streamHook = null;
+async function geminiStream(key, m, body, hook) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:streamGenerateContent?alt=sse&key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error((j.error && j.error.message) || ('erreur ' + r.status)), { status: r.status }); }
+  const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', parts = [], usage = null, pend = '', calls = false;
+  const addPart = (p) => { const l = parts[parts.length - 1]; if (p.text != null && !p.thought && l && l.text != null && !l.thought && !p.thoughtSignature) l.text += p.text; else parts.push({ ...p }); };
+  for (;;) {
+    const { value, done } = await rd.read(); if (done) break;
+    buf += dec.decode(value, { stream: true }); let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line.startsWith('data:')) continue;
+      let c; try { c = JSON.parse(line.slice(5)); } catch { continue; }
+      if (c.usageMetadata) usage = c.usageMetadata;
+      for (const p of (c.candidates && c.candidates[0] && c.candidates[0].content && c.candidates[0].content.parts) || []) {
+        addPart(p); if (p.functionCall) calls = true;
+        if (p.text && !p.thought && !calls) { pend += p.text; let mm; while ((mm = pend.match(/^([\s\S]*?[.!?…])\s+/)) && mm[1].trim().length > 2) { hook(mm[1].trim()); pend = pend.slice(mm[0].length); } }
+      }
+    }
+  }
+  return { j: { candidates: [{ content: { role: 'model', parts } }], usageMetadata: usage }, model: m };
+}
+async function geminiKey(key, models, body, canStream) {
   let last;
+  if (canStream && streamHook && !(body.generationConfig && body.generationConfig.responseModalities)) {
+    for (const m of models) { try { return await geminiStream(key, m, body, streamHook); } catch (e) { last = e; if (e.status !== 404 && e.status !== 400) throw e; } }
+    throw last;
+  }
   for (const m of models) {
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
@@ -2133,9 +2173,9 @@ async function brain(body) {
   const base = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
   const GM = smartNext ? ['gemini-2.5-flash', ...base] : base;
   if (cfg.llm === 'priorite' && !smartNext && store.get('louis.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
-  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body)); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
+  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
-  if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body)); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
+  if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body), true); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
   if (cfg.llm === 'secours' && store.get('louis.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
@@ -2550,17 +2590,17 @@ async function gameVoice(t, raw) {
     const list = Object.entries(scores).sort((a, b) => b[1] - a[1]); if (!list.length) return { say: 'Personne n’a encore d’étoile. On joue ?' };
     return { say: `${list[0][0]} est en tête avec ${list[0][1]} étoile${list[0][1] > 1 ? 's' : ''}.` + (list.length > 1 ? ' Ensuite : ' + list.slice(1, 4).map(([n, s]) => `${n}, ${s}`).join(' ; ') + '.' : '') };
   }
-  if (/\b(raconte|dis|fais).{0,12}\bblague|\bune blague\b|\bblague\b.{0,6}$/.test(t)) return { say: localJoke() };
+  if (/\b(raconte|dis|fais|connais|une autre).{0,14}\bblague|^(une )?(autre )?blague[ !?.]*$/.test(t)) return { say: localJoke() };
   const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('content', 1500); if (cfg.bips) astro('content', 0.6); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
   if (/(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/.test(t)) { const e = needHands(); return start(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute.' : ''); }
   if (/(\b(1|un)\b.{0,4}\b(2|deux)\b.{0,4}\b(3|trois)\b.{0,6}soleil)/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameSoleil()); }
   if (/concours de regard|jeu du regard|qui cligne|bataille de regard/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas assez bien tes yeux pour ce jeu.' }; return start(gameRegard()); }
   if (/grimace/.test(t) && /(concours|jeu|on fait|faisons|joue)/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas assez bien ton visage pour ce jeu.' }; return start(gameGrimace()); }
-  if (/\bsimon\b|jeu des couleurs/.test(t)) return start(gameSimon());
+  if (/^(on joue a |jouons a |jouer a |joue a |le jeu de |lance )?simon[ !.]*$|(jeu|jouer|joue).{0,10}\bsimon\b|jeu des couleurs/.test(t)) return start(gameSimon());
   if (/patate chaude/.test(t)) return start(gamePatate());
-  if (/plus ou moins|devine (un|mon|le) nombre|juste prix/.test(t)) return start(gamePlusMoins());
+  if (/(jeu|jouer|joue|jouons).{0,12}plus ou moins|^plus ou moins[ !?.]*$|devine (un|mon|le) nombre|juste prix/.test(t)) return start(gamePlusMoins());
   if (/ni oui ni non/.test(t)) return start(gameNiOui());
-  if (/devinette|charade|enigme/.test(t)) return start(gameDevinette());
+  if (/(une|des|autre|pose|dis|fais|jeu de|jouer aux) .{0,8}(devinettes?|charades?|enigmes?)|^(devinettes?|charades?|enigmes?)[ !?.]*$/.test(t)) return start(gameDevinette());
   if (/\bquiz+\b|questionnaire|pose.moi des questions/.test(t)) {
     const th = (t.match(/\b(?:sur|des|du|de la|de l)\s+(?:les |le |la |l.)?([a-z0-9 ' -]{3,40})$/) || [])[1];
     if (th && !/^(questions?|culture)/.test(th)) { const qs = await quizFromAI(th); if (qs && qs.length >= 3) return start(gameQuiz(qs), `Quiz sur ${th} ! Question 1 : ${qs[0][0]}`); }
@@ -2570,9 +2610,9 @@ async function gameVoice(t, raw) {
   const tb = t.match(/table(?:s)? de (\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)|reviser (?:les |mes )?tables|tables? de multiplication/);
   if (tb) return start(gameTables(tb[1] ? parseNum(tb[1]) : 0));
   if (/(mots? d.anglais|apprendre l.anglais|cours d.anglais|jeu.{0,10}anglais)/.test(t)) return start(gameAnglais());
-  if (/\b(respir|on se calme|calme.toi|relaxation|meditation)/.test(t)) return start(gameRespire());
+  if (/(exercice de respiration|on respire|respirons|respirer ensemble|respiration[ !.]*$|relaxation|meditation|on se calme)/.test(t)) return start(gameRespire());
   if (/danse.{0,5}statue|jeu de la statue/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameStatue()); }
-  if (/\b(on joue|jouons|joue avec moi|tu veux jouer|a quoi (on )?(peut )?jouer|quels? jeux|t.as des jeux|on fait un jeu)\b/.test(t)) return { say: 'Je connais : ' + GAME_LIST + '. Lequel ?' };
+  if (/^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|a quoi (on )?(peut |pourrait )?jouer|quels? (sont tes )?jeux|t.as des jeux|tu connais (quels|des) jeux/.test(t)) return { say: 'Je connais : ' + GAME_LIST + '. Lequel ?' };
   return null;
 }
 
@@ -2790,7 +2830,7 @@ async function lifeVoice(t, raw) {
     return { say: `D’accord, je te rappellerai ${fmtAt(when.at)} : ${what}.`, ok: 1 };
   }
   // Courses
-  const ca = t.match(/^(?:ajoute|rajoute|mets|note|il faut acheter|il manque)\s+(.+?)\s+(?:a|sur|dans) (?:la |ma )?liste(?: de courses| des courses)?$/) || t.match(/^(?:il faut acheter|il manque|on n.a plus de|plus de)\s+(.+)$/);
+  const ca = t.match(/^(?:ajoute|rajoute|mets|note|il faut acheter|il manque)\s+(.+?)\s+(?:a|sur|dans) (?:la |ma )?liste(?: de courses| des courses)?$/) || t.match(/^(?:il faut (?:acheter|racheter)|il faudrait acheter|on n.a plus d[e'])\s*(.+?)(?:\s+(?:a la maison|dans le frigo|dans le placard))?$/);
   if (ca && !/rappel/.test(t)) { const items = splitItems(ca[1]); if (!items.length) return null; try { const w = await coursesAdd(items); setEmotion('content', 1200); return { say: `C’est noté${w === 'maison' ? ' sur la liste de la maison' : ''} : ${items.join(', ')}.`, ok: 1 }; } catch (e) { return { say: 'Je n’arrive pas à joindre la liste de la maison.', err: e.message }; } }
   const cr = t.match(/^(?:enleve|retire|supprime|barre|j.ai achete|j.ai pris)\s+(.+?)(?:\s+(?:de|sur) (?:la |ma )?liste.*)?$/);
   if (cr && /liste|achete|pris/.test(t)) { const items = splitItems(cr[1]); try { for (const it of items) await coursesRemove(it); } catch {} return { say: `J’ai enlevé ${items.join(', ')}.`, ok: 1 }; }
@@ -2799,7 +2839,7 @@ async function lifeVoice(t, raw) {
   }
   if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste de courses vidée.', ok: 1 }; }
   // Radio
-  if (/\bradio\b|fip|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t)) {
+  if (/\bradio\b|\bfip\b|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t) && (/^(mets|met|lance|allume|joue|ecoute|on ecoute|coupe|arrete|eteins|stop|monte|baisse|plus fort|moins fort|je veux|tu peux mettre|peux.tu mettre)\b/.test(t) || /^(la radio|fip|france (inter|info|culture|musique)|franceinfo|mouv)$/.test(t))) {
     if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée.', ok: 1 }; }
     if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('louis.radioVol', 0.6) + 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
     if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('louis.radioVol', 0.6) - 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
@@ -2810,7 +2850,7 @@ async function lifeVoice(t, raw) {
   }
   if (radio.name && /^(stop|coupe|arrete|chut|silence)( la musique| le son)?[ !.]*$/.test(t)) { radioStop(); return { say: '', ok: 1 }; }
   // Lire un texte montré à la caméra
-  if (/\b(lis|lire|lit)\b.{0,20}\b(texte|ce que je (montre|tiens)|cette page|ce papier|cette lettre|l.etiquette|ce livre|ca)\b/.test(t)) {
+  if (/^(lis|lis.moi|peux.tu (me )?lire|tu peux (me )?lire)\b.{0,20}\b(texte|ce que je (montre|tiens)|cette page|ce papier|cette lettre|l.etiquette|ce livre|ce qui est (ecrit|marque)|ca)\b/.test(t)) {
     const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active.' };
     setEmotion('reflechit', 2000);
     return await visionAsk('Lis à voix haute, mot pour mot, le texte visible sur l’image (s’il est long, les premières phrases seulement). Pas de commentaire. S’il n’y a pas de texte lisible, dis-le en une phrase.', img);
@@ -3061,7 +3101,9 @@ function ecoFlush() {
 function ecoArm() {
   clearTimeout(ecoSendTimer);
   const base = PAUSES[cfg.pause] || PAUSES.normal, t = norm(ecoPending.trim());
-  ecoSendTimer = setTimeout(ecoFlush, UNFINISHED.test(t) ? base * 2 : base);
+  // phrase visiblement complète (question, ordre court, remerciement) : on répond plus vite
+  const done = !UNFINISHED.test(t) && (/^(quelle?s?|quel|qui|quoi|ou|quand|comment|combien|pourquoi|est.ce|c.est quoi|allume|eteins|mets|lance|ouvre|ferme|arrete|stop|merci|salut|bonjour|bonne nuit|au revoir|raconte|dis.moi|rappelle|ajoute)\b/.test(t) && t.split(' ').length >= 2 || /\?$/.test(ecoPending.trim()));
+  ecoSendTimer = setTimeout(ecoFlush, UNFINISHED.test(t) ? base * 2 : done ? Math.max(450, base * 0.55) : base);
 }
 function ecoListen() {
   if (!eco.on || gsaying) return;
@@ -3092,7 +3134,7 @@ async function ecoAsk(text) {
   clearTimeout(ecoSendTimer); ecoSendTimer = null; ecoPending = '';
   mode = 'think'; endAt = 0; lastActivity = Date.now(); youTxt = text; renderSubs();
   const t0 = performance.now();
-  let reply = '', entry = { heard: text, tier: 0, who: 'Téléphone', model: '', cost: 0 };
+  let reply = '', entry = { heard: text, tier: 0, who: 'Téléphone', model: '', cost: 0 }, early = [], earlyChain = Promise.resolve();
   try {
     let loc = null; try { loc = await local(text); } catch (e) { entry.err = 'téléphone : ' + String(e.message).slice(0, 120); }
     if (loc) {
@@ -3103,6 +3145,7 @@ async function ecoAsk(text) {
     } else {
       if (cfg.bips) astro('reflechit', 0.5);
       eco.hist.push({ role: 'user', parts: [{ text }] });
+      if (PIPER_VOICES[cfg.voiceEngine]) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
       for (let step = 0; step < 5 && eco.on; step++) {
         const res = await brain({
           systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
@@ -3129,11 +3172,17 @@ async function ecoAsk(text) {
     reply = /aucune clé/.test(e.message) ? 'Il me manque une clé dans les réglages.' : 'Je n’arrive pas à joindre mon cerveau pour l’instant.';
     eco.hist.pop();
   }
+  streamHook = null;
   entry.ms = Math.round(performance.now() - t0);
   if (!eco.on) { logEx(entry); return; }
   if (reply) { louisTxt = reply.replace(/[*_#`]/g, ''); entry.reply = louisTxt.slice(0, 300); renderSubs(); moodFrom(louisTxt); }
   if (entry.reply !== '(jeu)') logEx(entry);
-  if (reply) await speak(louisTxt);
+  if (early.length) { // une partie est déjà dite (ou en cours) : on ne dit que la suite
+    await earlyChain;
+    let cur = 0; for (const e of early) { const k = louisTxt.indexOf(e, cur); if (k >= 0) cur = k + e.length; }
+    const rest = louisTxt.slice(cur).trim();
+    if (rest && eco.on) await speak(rest); else { await waitSpoken(); if (eco.on) mode = 'listen'; }
+  } else if (reply) await speak(louisTxt);
   trimHist(); smartNext = false;
   if (!eco.on) return;
   lastActivity = Date.now();
@@ -3193,7 +3242,10 @@ async function speak(text) {
   if (PIPER_VOICES[cfg.voiceEngine]) {
     try {
       const all = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);
-      const parts = text.length <= 220 || all.length < 2 ? [text] : [all[0], all.slice(1).join(' ')];
+      // la première phrase part seule (et coupée à une virgule si elle est longue) : il commence à parler plus tôt
+      let parts = all.length < 2 ? [text] : [all[0], all.slice(1).join(' ')];
+      const c = parts[0].length > 90 ? parts[0].indexOf(', ', 30) : -1;
+      if (c > 0 && c < parts[0].length - 20) parts = [parts[0].slice(0, c + 1), parts[0].slice(c + 2), ...parts.slice(1)];
       for (const p of parts) { if (!eco.on) return; playBuf(await piperBuf(p)); }
       await waitSpoken(); if (eco.on) mode = 'listen'; return;
     } catch (e) { logEx({ err: 'voix locale : ' + e.message }); }
@@ -3389,16 +3441,45 @@ document.querySelectorAll('[data-pad]').forEach(b => {
 
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
-const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'moi', 'maison', 'corps', 'aide', 'apropos', 'vision'];
+const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'vie', 'moi', 'maison', 'corps', 'aide', 'apropos', 'vision'];
 const VOICE_OPTS = [['tom', 'Tom', 'sur le téléphone · gratuite'], ['siwis', 'Siwis', 'sur le téléphone · gratuite'], ['upmc', 'UPMC', 'sur le téléphone · gratuite'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
 const DROID_OPTS = [['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
 let curPage = '';
+// ---- Comment interagir : une case par thème ----
+const HELP_ICONS = {
+  'Lui parler': '<path d="M4 5h16v11H9l-5 4z"/>', 'Jouer': '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/>',
+  'Au quotidien': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', 'Le toucher': '<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 9a1.5 1.5 0 0 1 3 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.5L9 14"/>',
+  'gestes': '<path d="M7 11V7a1.5 1.5 0 0 1 3 0v3M10 10V5.5a1.5 1.5 0 0 1 3 0V10M13 10V6.5a1.5 1.5 0 0 1 3 0V12M16 12v-1.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2-3.5a1.5 1.5 0 0 1 2.5-1.6L7 14"/>',
+  'caméra': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'corps': '<rect x="3" y="13" width="18" height="6" rx="3"/><circle cx="7" cy="16" r="1"/><circle cx="17" cy="16" r="1"/><path d="M9 13V8h6v5"/>',
+  'téléphone': '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>', 'tout seul': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'yeux': '<circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/>'
+};
+function helpTheme(name) {
+  const wrap = $('pg-aide').querySelector('.sx-wrap');
+  if (!wrap.dataset.ready) {
+    wrap.dataset.ready = 1;
+    const secs = [];
+    [...wrap.querySelectorAll(':scope > .sx-gh')].forEach(h => { const g = h.nextElementSibling; const box = document.createElement('div'); box.className = 'hsec'; box.dataset.t = h.textContent; h.before(box); box.append(h, g); secs.push(box); });
+    const grid = document.createElement('div'); grid.className = 'htiles';
+    for (const b of secs) {
+      const t = b.dataset.t, short = ({ 'Ce qu’il remarque avec la caméra': 'Ce qu’il voit', 'Ce qu’il fait tout seul': 'Tout seul', 'Ce que disent ses yeux': 'Ses yeux', 'Les gestes de la main (devant la caméra)': 'Gestes de la main', 'Le corps à chenilles': 'Le corps', 'Jouer (gratuit, sans IA)': 'Jouer' })[t] || t.replace(/\s*\(.*\)/, ''), ic = Object.keys(HELP_ICONS).find(k => t.includes(k));
+      const n = b.querySelectorAll('.sx-row').length, btn = document.createElement('button'); btn.className = 'htile';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HELP_ICONS[ic] || HELP_ICONS['tout seul']}</svg><b>${cap(short)}</b><span>${n} astuce${n > 1 ? 's' : ''}</span>`;
+      btn.onclick = () => helpTheme(t); grid.appendChild(btn);
+    }
+    const back = document.createElement('button'); back.className = 'hback'; back.textContent = '‹ Tous les thèmes'; back.onclick = () => helpTheme('');
+    wrap.prepend(back); wrap.prepend(grid);
+  }
+  wrap.querySelector('.htiles').hidden = !!name; wrap.querySelector('.hback').hidden = !name;
+  wrap.querySelectorAll('.hsec').forEach(b => b.hidden = b.dataset.t !== name);
+  wrap.scrollTop = 0;
+}
 function showPage(p) {
   curPage = p || '';
   $('pg-main').classList.toggle('off', !!curPage);
   SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
   if (curPage) $('pg-' + curPage).querySelector('.sx-wrap').scrollTop = 0;
+  if (curPage === 'aide') helpTheme('');
   if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey)) fetchModels();
   refreshSettings();
 }
@@ -3490,7 +3571,7 @@ function renderMem() {
     const row = (m) => `<div class="mem-item"><span class="t" contenteditable="plaintext-only" data-i="${m.i}">${esc(m.fait)}</span><button data-del="${m.i}" aria-label="Oublier">✕</button></div>`;
     items.filter(m => !m.qui).forEach(m => html += row(m));
     [...new Set(items.filter(m => m.qui).map(m => m.qui))].forEach(p => { html += `<div class="mem-person">${esc(p)}</div>`; items.filter(m => m.qui === p).forEach(m => html += row(m)); });
-    html += `<input class="mem-add" data-cat="${c}" placeholder="+ Ajouter${c === 'famille' ? ' (ex. Liam : beau-fils, 12 ans)' : ''}" enterkeyhint="done">`;
+    html += `<input class="mem-add" data-cat="${c}" placeholder="+ Ajouter${c === 'famille' ? ' (ex. Emma : ma fille, 9 ans)' : ''}" enterkeyhint="done">`;
     d.innerHTML = html; box.appendChild(d);
   }
   const bak = store.get('louis.memory.bak', null), at = store.get('louis.memTidyAt', 0);
@@ -3650,7 +3731,7 @@ $('startBtn').onclick = async () => {
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, reminders: () => reminders, parseWhen, festive, annivToday, veilleuse, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, festive, annivToday, veilleuse, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
