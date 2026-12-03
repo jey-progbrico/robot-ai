@@ -1,0 +1,46 @@
+// Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
+// ============ Démarrage ============
+let wakeLock = null;
+async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'off') keepAwake(); });
+let wzStep = 0;
+function wzShow(n) {
+  wzStep = n; document.querySelectorAll('#wiz .wz-step').forEach(el => el.classList.toggle('on', +el.dataset.step === n));
+  document.querySelectorAll('#wiz .wz-dot').forEach((d, i) => d.classList.toggle('on', i <= n));
+  $('wzBack').style.visibility = n ? 'visible' : 'hidden';
+  $('wzNext').textContent = n === 2 ? 'Réveiller Louis' : (n === 0 && !cfg.keyFree && !cfg.groqKey && !cfg.apiKey ? 'Plus tard' : 'Continuer');
+  ['wzKeyFree', 'wzGroq'].forEach(id => { const i = $(id); i.value = ''; i.placeholder = cfg[i.dataset.key] ? 'Clé enregistrée ✓' : (id === 'wzGroq' ? 'Colle la clé Groq ici' : 'Colle ta clé ici'); });
+  paintMemFile();
+  $('wzName').value = cfg.name; $('wzCity').value = cfg.city; $('wzFiche').value = cfg.fiche;
+  const tl = $('wzTheme'); tl.innerHTML = '';
+  for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); wzShow(wzStep); }; tl.appendChild(b); }
+  radioList($('wzEyes'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); wzShow(wzStep); });
+}
+function openWizard() { $('wiz').classList.add('on'); wzShow(0); }
+$('wzName').oninput = () => { cfg.name = $('wzName').value.trim(); saveCfg(); };
+$('wzCity').oninput = () => { cfg.city = $('wzCity').value.trim(); saveCfg(); ambient = null; ambientAt = 0; };
+$('wzFiche').oninput = () => { cfg.fiche = $('wzFiche').value; saveCfg(); };
+$('wzVoice').onclick = testVoice;
+$('wzBack').onclick = () => wzShow(Math.max(0, wzStep - 1));
+$('wzNext').onclick = () => {
+  if (wzStep < 2) return wzShow(wzStep + 1);
+  cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
+  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `Ravi de te connaître, ${cfg.name} !` : 'C’est parti !', 2000); }
+};
+$('wzAgain').onclick = () => { closeSettings(); openWizard(); };
+if (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey) openWizard();
+const installed = () => matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let installEvt = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installRow').hidden = false; });
+addEventListener('appinstalled', () => { installEvt = null; $('installRow').hidden = true; });
+$('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('installRow').hidden = true; };
+$('startBtn').onclick = async () => {
+  $('start').style.display = 'none';
+  if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
+  resumeMemFile(true); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
+  startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
+  if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
+};
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, festive, annivToday, veilleuse, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };

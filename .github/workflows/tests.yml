@@ -1,13 +1,14 @@
 name: Tests de la voix
 on:
   push:
-    paths: ['index.html', 'tests/**', '.github/workflows/tests.yml']
+    paths: ['index.html', 'app.js', 'js/**', 'outils/**', 'tests/**', '.github/workflows/tests.yml']
   workflow_dispatch:
 jobs:
   phrases:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: node outils/assembler.mjs --check
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install playwright==1.48.0

@@ -32,7 +32,10 @@ Les clés, le jeton et la mémoire restent **uniquement sur le téléphone** (st
 
 ## Fichiers
 
-- `index.html` : toute l'application (HTML, CSS, JavaScript).
+- `index.html` : la page (HTML et CSS).
+- `js/` : le code, rangé par thème ; `app.js` : ces morceaux assemblés (`node outils/assembler.mjs`).
+- `api/` : relais Home Assistant et actualités ; `tests/` : phrases types vérifiées à chaque modification.
+- `sw.js` : garde l'app sur le téléphone pour démarrer vite et marcher sans Internet.
 - `manifest.webmanifest`, `sw.js`, `icon.svg`, `icon-192.png` : installation comme une app.
 - `vercel.json` : en-têtes (caméra, micro, Bluetooth, calcul multi-cœurs).
 

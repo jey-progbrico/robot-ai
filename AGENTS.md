@@ -22,4 +22,5 @@
 - Le moins cher d'abord : téléphone sans IA → IA gratuite → IA payante sous plafond. Toute nouvelle fonction doit afficher son coût dans le journal.
 - Serrures et alarme interdites ; aucune commande d'appareil sans demande claire.
 - Pendant une conversation, rien ne s'affiche en texte (seuls les yeux réagissent) ; la transparence passe par le journal et l'écran Dépenses.
-- Tout est dans `index.html` (une seule page) tant que l'app reste une web app.
+- La page est `index.html` (HTML et CSS) ; le code est rangé par thème dans `js/01-…` à `js/14-…`. On modifie `js/`, puis `node outils/assembler.mjs` régénère `app.js` (le fichier réellement chargé). GitHub refuse un `app.js` pas à jour.
+- Avant chaque push : `python tests/voix.py` (phrases types : téléphone, jeu ou IA). Ajouter une phrase dans `tests/phrases.json` pour chaque nouvelle commande vocale.

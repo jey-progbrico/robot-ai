@@ -1,0 +1,260 @@
+// Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
+// ============ Réglages (façon iOS / Android) ============
+const dlg = $('settings');
+const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'vie', 'moi', 'maison', 'corps', 'aide', 'apropos', 'vision'];
+const VOICE_OPTS = [['tom', 'Tom', 'sur le téléphone · gratuite'], ['siwis', 'Siwis', 'sur le téléphone · gratuite'], ['upmc', 'UPMC', 'sur le téléphone · gratuite'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
+const DROID_OPTS = [['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
+const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
+let curPage = '';
+// ---- Comment interagir : une case par thème ----
+const HELP_ICONS = {
+  'Lui parler': '<path d="M4 5h16v11H9l-5 4z"/>', 'Jouer': '<rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3M15 12h.01M17 14h.01"/>',
+  'Au quotidien': '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>', 'Le toucher': '<path d="M9 11V5a1.5 1.5 0 0 1 3 0v5M12 10V4a1.5 1.5 0 0 1 3 0v6M15 9a1.5 1.5 0 0 1 3 0v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.5L9 14"/>',
+  'gestes': '<path d="M7 11V7a1.5 1.5 0 0 1 3 0v3M10 10V5.5a1.5 1.5 0 0 1 3 0V10M13 10V6.5a1.5 1.5 0 0 1 3 0V12M16 12v-1.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2-3.5a1.5 1.5 0 0 1 2.5-1.6L7 14"/>',
+  'caméra': '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'corps': '<rect x="3" y="13" width="18" height="6" rx="3"/><circle cx="7" cy="16" r="1"/><circle cx="17" cy="16" r="1"/><path d="M9 13V8h6v5"/>',
+  'téléphone': '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>', 'tout seul': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', 'yeux': '<circle cx="8" cy="12" r="3"/><circle cx="16" cy="12" r="3"/>'
+};
+function helpTheme(name) {
+  const wrap = $('pg-aide').querySelector('.sx-wrap');
+  if (!wrap.dataset.ready) {
+    wrap.dataset.ready = 1;
+    const secs = [];
+    [...wrap.querySelectorAll(':scope > .sx-gh')].forEach(h => { const g = h.nextElementSibling; const box = document.createElement('div'); box.className = 'hsec'; box.dataset.t = h.textContent; h.before(box); box.append(h, g); secs.push(box); });
+    const grid = document.createElement('div'); grid.className = 'htiles';
+    for (const b of secs) {
+      const t = b.dataset.t, short = ({ 'Ce qu’il remarque avec la caméra': 'Ce qu’il voit', 'Ce qu’il fait tout seul': 'Tout seul', 'Ce que disent ses yeux': 'Ses yeux', 'Les gestes de la main (devant la caméra)': 'Gestes de la main', 'Le corps à chenilles': 'Le corps', 'Jouer (gratuit, sans IA)': 'Jouer' })[t] || t.replace(/\s*\(.*\)/, ''), ic = Object.keys(HELP_ICONS).find(k => t.includes(k));
+      const n = b.querySelectorAll('.sx-row').length, btn = document.createElement('button'); btn.className = 'htile';
+      btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HELP_ICONS[ic] || HELP_ICONS['tout seul']}</svg><b>${cap(short)}</b><span>${n} astuce${n > 1 ? 's' : ''}</span>`;
+      btn.onclick = () => helpTheme(t); grid.appendChild(btn);
+    }
+    const back = document.createElement('button'); back.className = 'hback'; back.textContent = '‹ Tous les thèmes'; back.onclick = () => helpTheme('');
+    wrap.prepend(back); wrap.prepend(grid);
+  }
+  wrap.querySelector('.htiles').hidden = !!name; wrap.querySelector('.hback').hidden = !name;
+  wrap.querySelectorAll('.hsec').forEach(b => b.hidden = b.dataset.t !== name);
+  wrap.scrollTop = 0;
+}
+function showPage(p) {
+  curPage = p || '';
+  $('pg-main').classList.toggle('off', !!curPage);
+  SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
+  if (curPage) $('pg-' + curPage).querySelector('.sx-wrap').scrollTop = 0;
+  if (curPage === 'aide') helpTheme('');
+  if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey)) fetchModels();
+  refreshSettings();
+}
+function saveCfg(fromFile) { store.set('louis.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
+function radioList(el, opts, value, onPick) {
+  el.innerHTML = '';
+  for (const [v, name, desc] of opts) {
+    const b = document.createElement('button'); b.className = 'sx-row' + (v === value ? ' sel' : '');
+    b.innerHTML = `<span class="sx-lbl">${name}<br><span class="hint">${desc}</span></span><span class="sx-check">✓</span>`;
+    b.onclick = () => onPick(v); el.appendChild(b);
+  }
+}
+function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
+function refreshSettings() {
+  if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
+  const vName = (VOICE_OPTS.find(x => x[0] === cfg.voiceEngine) || ['', 'Tom'])[1], dName = (DROID_OPTS.find(x => x[0] === cfg.droid) || ['', 'Protocolaire'])[1];
+  const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
+  const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
+  $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
+  $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
+  $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
+  radioList($('persoList'), [['taquin', 'Taquin', 'curieux et chaleureux'], ['calme', 'Calme', 'doux et rassurant'], ['rigolo', 'Rigolo', 'blagues et jeux de mots'], ['serieux', 'Sérieux', 'droit au but'], ['poete', 'Poète', 'rêveur']], cfg.perso, (v) => { cfg.perso = v; saveCfg(); refreshSettings(); });
+  radioList($('bavardList'), [['peu', 'Peu', 'une phrase, et rarement de lui-même'], ['normal', 'Normalement', ''], ['beaucoup', 'Beaucoup', 'développe et relance']], cfg.bavard, (v) => { cfg.bavard = v; saveCfg(); refreshSettings(); });
+  radioList($('needsList'), [['normal', 'Il le dit', 'émotions et petites phrases'], ['discret', 'Discret', 'seulement ses yeux'], ['off', 'Désactivés', '']], cfg.needs, (v) => { cfg.needs = v; saveCfg(); refreshSettings(); });
+  $('cfgMorning').checked = cfg.morning !== false; $('cfgFetes').checked = cfg.fetes !== false; $('cfgKid').checked = !!cfg.kid; if (document.activeElement !== $('cfgKidBed')) $('cfgKidBed').value = cfg.kidBed || '';
+  $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
+  radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
+  radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
+  radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
+  $('llmSizeList').hidden = $('llmGet').parentElement.hidden = (cfg.llm || 'off') === 'off';
+  $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('louis.llmReady', false) ? 'téléchargé ✓' : '';
+  $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
+  $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
+  $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté'; paintBody();
+  $('heroState').textContent = `Cerveau ${brain} · voix ${$('vVoix').textContent}`;
+  $('welcome').classList.toggle('on', !cfg.keyFree && !cfg.apiKey && !cfg.groqKey);
+  keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
+  if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
+  radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
+  radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
+  radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); refreshSettings(); });
+  radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
+  $('cfgCamera').checked = cfg.camera !== false; for (const id in SWITCHES) if (/^cfgSee/.test(id)) { $(id).checked = !!cfg[SWITCHES[id]]; $(id).disabled = cfg.camera === false; }
+  radioList($('seeAIList'), [['5', 'Toutes les 5 minutes', 'très bavard'], ['10', 'Toutes les 10 minutes', 'conseillé'], ['20', 'Toutes les 20 minutes', 'discret'], ['30', 'Toutes les 30 minutes', 'très discret']], String(cfg.seeAIMin || 10), (v) => { cfg.seeAIMin = +v; saveCfg(); refreshSettings(); });
+  $('seeAIList').hidden = !cfg.seeAI || cfg.camera === false;
+  $('vVision').textContent = cfg.camera === false ? 'caméra coupée' : (['seeExpr', 'seeGest', 'seeVisit', 'seeMove', 'seeLight', 'seeObj'].filter(k => cfg[k]).length + ' / 6' + (cfg.seeAI ? ' · IA' : ''));
+  $('cfgBips').checked = cfg.bips; $('cfgMouth').checked = cfg.mouth; $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
+  $('cfgWake').checked = cfg.wake; $('cfgHalf').checked = cfg.half; $('cfgSubs').checked = cfg.subs; $('cfgDirect').checked = !cfg.eco;
+  $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
+  $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
+  { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
+  if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
+  const tl = $('themeList'); tl.innerHTML = '';
+  for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
+  renderSpend(); renderJournal(); renderMem(); renderModels();
+}
+let models = store.get('louis.models', { gemini: [], groq: [], t: 0 });
+function priceTxt(id) { const p = PRICE[id]; return p ? ` · ${p.in} / ${p.out} $` : ''; }
+function renderModels() {
+  const g = $('cfgGeminiModel'), q = $('cfgGroqModel');
+  const gl = [...new Set(ECO_MODELS.concat(models.gemini))], ql = [...new Set(GROQ_MODELS.concat(models.groq))];
+  g.innerHTML = '<option value="">Automatique</option>' + gl.map(m => `<option value="${m}">${m.replace('gemini-', '')}${priceTxt(m)}</option>`).join('');
+  q.innerHTML = '<option value="">Automatique</option>' + ql.map(m => `<option value="${m}">${m.replace(/^.*\//, '')} · gratuit</option>`).join('');
+  g.value = gl.includes(cfg.geminiModel) ? cfg.geminiModel : ''; q.value = ql.includes(cfg.groqModel) ? cfg.groqModel : '';
+}
+async function fetchModels() {
+  $('modelsState').textContent = '· chargement…'; const out = { gemini: [], groq: [], t: Date.now() };
+  const k = cfg.keyFree || cfg.apiKey;
+  try { if (k) { const j = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k))).json();
+    out.gemini = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
+      .filter(n => /^gemini/.test(n) && !/(tts|image|embedding|live|audio|vision|robotics|computer|exp-)/.test(n)).sort(); } } catch {}
+  try { if (cfg.groqKey) { const j = await (await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.groqKey } })).json();
+    out.groq = (j.data || []).map(m => m.id).filter(n => !/(whisper|tts|guard|playai|orpheus|prompt)/.test(n)).sort(); } } catch {}
+  models = out; store.set('louis.models', models);
+  $('modelsState').textContent = `· ${out.gemini.length + out.groq.length} trouvés`; renderModels();
+}
+const memOpen = new Set(['famille']);
+function renderMem() {
+  paintMemFile();
+  document.querySelectorAll('#pg-moi [data-cfg]').forEach(el => { if (document.activeElement !== el) el.value = cfg[el.dataset.cfg] || ''; });
+  $('memCount').textContent = memory.length ? `· ${memory.length}` : '';
+  const esc = (t) => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const box = $('memCats'); box.innerHTML = '';
+  for (const [c, lab] of MEM_CATS) {
+    const items = memory.map((m, i) => ({ ...m, i })).filter(m => m.cat === c);
+    const d = document.createElement('details'); d.className = 'sx-group mem-cat'; if (memOpen.has(c)) d.open = true;
+    d.ontoggle = () => d.open ? memOpen.add(c) : memOpen.delete(c);
+    let html = `<summary class="sx-row"><span class="sx-lbl">${lab}</span><span class="sx-val">${items.length || ''}</span></summary>`;
+    const row = (m) => `<div class="mem-item"><span class="t" contenteditable="plaintext-only" data-i="${m.i}">${esc(m.fait)}</span><button data-del="${m.i}" aria-label="Oublier">✕</button></div>`;
+    items.filter(m => !m.qui).forEach(m => html += row(m));
+    [...new Set(items.filter(m => m.qui).map(m => m.qui))].forEach(p => { html += `<div class="mem-person">${esc(p)}</div>`; items.filter(m => m.qui === p).forEach(m => html += row(m)); });
+    html += `<input class="mem-add" data-cat="${c}" placeholder="+ Ajouter${c === 'famille' ? ' (ex. Emma : ma fille, 9 ans)' : ''}" enterkeyhint="done">`;
+    d.innerHTML = html; box.appendChild(d);
+  }
+  const bak = store.get('louis.memory.bak', null), at = store.get('louis.memTidyAt', 0);
+  $('memUndo').hidden = !bak; $('memTidyState').textContent = at ? 'dernier : ' + new Date(at).toLocaleDateString('fr-FR') : '';
+}
+$('memCats').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; memory.splice(+b.dataset.del, 1); saveMem(); renderMem(); });
+$('memCats').addEventListener('focusout', (e) => {
+  const t = e.target;
+  if (t.matches('.t[data-i]')) { const i = +t.dataset.i, v = t.textContent.trim(); if (!memory[i] || v === memory[i].fait) return; if (v) { memory[i].fait = v; memory[i].date = today(); } else memory.splice(i, 1); saveMem(); setTimeout(renderMem, 0); }
+  if (t.matches('.mem-add')) { let v = t.value.trim(), qui = ''; if (!v) return; const m = t.dataset.cat === 'famille' && v.match(/^([^:]{2,30})\s*:\s*(.+)$/); if (m) { qui = m[1].trim(); v = m[2].trim(); } memory.push({ fait: v, cat: t.dataset.cat, qui, date: today() }); saveMem(); memOpen.add(t.dataset.cat); setTimeout(renderMem, 0); }
+});
+$('memCats').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.matches('.mem-add') || e.target.matches('.t'))) { e.preventDefault(); e.target.blur(); } });
+document.querySelectorAll('#pg-moi [data-cfg]').forEach(el => el.addEventListener('input', () => { cfg[el.dataset.cfg] = el.dataset.cfg === 'fiche' ? el.value : el.value.trim(); saveCfg(); if (el.dataset.cfg === 'city') { ambient = null; ambientAt = 0; } }));
+$('memTidy').onclick = async () => { $('memTidyState').textContent = 'rangement…'; $('memTidyState').textContent = await tidyMemory(true); renderMem(); };
+$('memUndo').onclick = () => { const b = store.get('louis.memory.bak', null); if (!b) return; memory = b.memory; store.set('louis.memory.bak', null); saveMem(); renderMem(); };
+function openSettings(page) {
+  if (!dlg.open) dlg.showModal();
+  showPage(page || ((!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) ? 'cerveau' : ''));
+  setTimeout(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }, 0);
+}
+function closeSettings() {
+  dlg.close(); setStatus(''); haCache.t = 0;
+  if (mode === 'sleep') { stopWake(); startWake(); }
+}
+$('gear').onclick = () => openSettings('');
+dlg.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]'); if (go) return showPage(go.dataset.go);
+  if (e.target.closest('[data-back]')) return showPage('');
+  if (e.target.closest('[data-close]')) return closeSettings();
+  const cl = e.target.closest('[data-clear]'); if (cl) { cfg[cl.dataset.clear] = ''; saveCfg(); refreshSettings(); }
+});
+dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPage(''); else closeSettings(); });
+// Enregistrement automatique
+const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgBips: 'bips', cfgMouth: 'mouth', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning', cfgFetes: 'fetes' };
+for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); if (/^cfgSee(Gest|Obj)$/.test(id)) loadExtraVision(); };
+$('cfgCamera').onchange = () => { cfg.camera = $('cfgCamera').checked; saveCfg(); refreshSettings(); if (cfg.camera) { if ($('start').style.display === 'none') startCamera(); } else stopCamera(); };
+$('cfgKid').onchange = async () => {
+  const want = $('cfgKid').checked;
+  if (want) { const p = prompt('Choisis un code à 4 chiffres. Il sera demandé pour enlever le mode enfant.'); if (!p || !/^\d{4}$/.test(p.trim())) { $('cfgKid').checked = false; return; } cfg.kidPin = await sha(p.trim()); cfg.kid = true; }
+  else { const p = prompt('Code du mode enfant :'); if (!p || await sha(p.trim()) !== cfg.kidPin) { $('cfgKid').checked = true; alert('Code incorrect.'); return; } cfg.kid = false; }
+  saveCfg(); refreshSettings();
+};
+$('cfgKidBed').onchange = () => { cfg.kidBed = $('cfgKidBed').value; saveCfg(); };
+$('llmGet').onclick = async () => {
+  if (!navigator.gpu) { alert('Ce téléphone ou ce navigateur ne gère pas WebGPU : le cerveau local ne peut pas fonctionner ici.'); return; }
+  const c = navigator.connection; if (c && c.type === 'cellular' && !confirm('Tu es en données mobiles. Télécharger ' + (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[1] + ' quand même ?')) return;
+  try { await llmLoad(true); } catch {} refreshSettings();
+};
+$('cfgDirect').onchange = () => { cfg.eco = !$('cfgDirect').checked; saveCfg(); paintEco(); refreshSettings(); };
+$('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').textContent = cfg.idleSec + ' s'; saveCfg(); };
+$('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
+$('cfgModel').onchange = () => { cfg.model = $('cfgModel').value; saveCfg(); };
+$('cfgBudget').oninput = () => { cfg.budget = Math.max(0, +$('cfgBudget').value || 0); saveCfg(); };
+$('cfgCity').onchange = () => ambientWeather();
+$('cfgHaUrl').oninput = () => { cfg.haUrl = $('cfgHaUrl').value.trim().replace(/\/+$/, ''); haCache.t = 0; saveCfg(); };
+document.querySelectorAll('.sx-key').forEach(inp => inp.onchange = () => { const v = inp.value.trim(); if (v) { cfg[inp.dataset.key] = v; saveCfg(); buzz(15); refreshSettings(); } });
+document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
+  const inp = $(b.dataset.for);
+  try { const t = (await navigator.clipboard.readText()).trim(); if (t) { cfg[inp.dataset.key] = t; saveCfg(); buzz(15); b.textContent = 'Collé ✓'; refreshSettings(); setTimeout(() => b.textContent = 'Coller', 1500); } }
+  catch { inp.focus(); b.textContent = 'Appui long dans le champ'; setTimeout(() => b.textContent = 'Coller', 2500); }
+});
+$('cfgGeminiModel').onchange = () => { cfg.geminiModel = $('cfgGeminiModel').value; saveCfg(); };
+$('cfgGroqModel').onchange = () => { cfg.groqModel = $('cfgGroqModel').value; saveCfg(); };
+$('modelsRefresh').onclick = fetchModels;
+$('haTest').onclick = async () => {
+  $('haState').textContent = 'Test…';
+  try { const r = await haFetch('/api/'); let m = ''; if (!r.ok) { try { m = (await r.json()).message || ''; } catch {} }
+    $('haState').textContent = r.ok ? 'Connecté ✓' : (m || (r.status === 401 ? 'Jeton refusé' : 'Refusé (' + r.status + ')')); }
+  catch { $('haState').textContent = 'Injoignable'; }
+};
+$('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
+let testing = false;
+async function testVoice() {
+  if (testing) return; testing = true;
+  try {
+    ensurePlay(); await initDroid(); applyDroid(); astro('content');
+    const was = eco.on, m = mode; eco.on = true;
+    if (PIPER_VOICES[cfg.voiceEngine]) await preparePiper();
+    await speak('Bonjour. Je suis Louis, ton droïde de bureau.'); eco.on = was; mode = m;
+  } finally { testing = false; }
+}
+$('voiceTest').onclick = testVoice;
+const usd = (v) => v < 0.005 && v > 0 ? '< 0,01 $' : v.toFixed(2).replace('.', ',') + ' $';
+function renderSpend() {
+  const d = spend[today()] || { t0: 0, t1: 0, t2: 0, cost: 0 }, m = today().slice(0, 7);
+  const ms = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => ({ t0: a.t0 + x.t0, t1: a.t1 + x.t1, t2: a.t2 + x.t2, cost: a.cost + x.cost }), { t0: 0, t1: 0, t2: 0, cost: 0 });
+  $('spend').innerHTML = `<div><b>${usd(d.cost)}</b>aujourd'hui</div><div><b>${usd(ms.cost)}</b>ce mois · plafond ${usd(+cfg.budget || 0)}</div>
+    <div><b>${d.t0} · ${d.t1} · ${d.t2}</b>aujourd'hui : téléphone · gratuit · payant</div><div><b>${ms.t0} · ${ms.t1} · ${ms.t2}</b>ce mois : téléphone · gratuit · payant</div>`;
+}
+const TAGS = ['Téléphone', 'Gratuit', 'Payant'];
+function renderJournal() {
+  const esc = (x) => String(x || '').replace(/</g, '&lt;');
+  $('journal').innerHTML = journal.length ? journal.slice(0, 40).map(e => { const h = new Date(e.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    if (e.err && !e.heard) return `<li><span class="tag te">Erreur</span>${h} · ${esc(e.err)}</li>`;
+    return `<li><span class="tag t${e.tier || 0}">${TAGS[e.tier || 0]}</span>${h} · « ${esc(e.heard)} »<br><span class="hint">${esc(e.who)}${e.model ? ' · ' + esc(e.model) : ''}${e.ms ? ' · ' + (e.ms / 1000).toFixed(1).replace('.', ',') + ' s' : ''}${e.cost ? ' · ' + usd(e.cost) : ''}${e.err ? ' · ⚠ ' + esc(e.err) : ''}${e.note ? ' · ↪ ' + esc(e.note) : ''}</span>${e.reply ? `<br>→ ${esc(e.reply)}` : ''}</li>`; }).join('')
+    : '<li class="hint">Rien pour l’instant.</li>';
+}
+$('copyReport').onclick = async () => {
+  const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
+  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.voiceEngine} / ${cfg.droid} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
+};
+$('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
+$('allExport').onclick = () => {
+  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('louis.')) data[k] = localStorage.getItem(k); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ louis: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
+  a.download = `louis-sauvegarde-${today()}.json`; a.click();
+};
+$('allImport').onchange = async (e) => {
+  try { const d = JSON.parse(await e.target.files[0].text()); if (!d.louis || !d.data) throw 0;
+    if (!confirm('Remplacer tout ce qui est dans ce téléphone par cette sauvegarde ?')) return;
+    for (const k in d.data) if (k.startsWith('louis.')) localStorage.setItem(k, d.data[k]);
+    location.reload();
+  } catch { alert('Ce fichier n’est pas une sauvegarde complète de Louis.'); } finally { e.target.value = ''; }
+};
+$('memExport').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([memToMd()], { type: 'text/markdown' }));
+  a.download = `louis-memoire-${today()}.md`; a.click();
+};
+$('memImport').onchange = async (e) => {
+  try { const txt = await e.target.files[0].text();
+    if (/^\s*\{/.test(txt)) { const d = JSON.parse(txt); if (Array.isArray(d.memory)) memory = d.memory.map(m => m.cat ? m : guessCat(m)); if (typeof d.fiche === 'string') cfg.fiche = d.fiche; saveMem(); saveCfg(); }
+    else if (!applyMd(txt)) throw 0; else { saveMem(); }
+    refreshSettings(); }
+  catch { alert('Fichier invalide'); }
+};
