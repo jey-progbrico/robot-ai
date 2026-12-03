@@ -115,6 +115,7 @@ function onTaps(n, pos) {
   const now = performance.now(), f = eye.face;
   if (n === 1) {
     if (weather) { weather = null; return; }
+    if (eco.on && mode === 'listen' && ecoSendNow()) return;
     if (ws || eco.on) { if (mode === 'speak') { stopPlayback(); try { speechSynthesis.cancel(); } catch {} } return; }
     if (!awake) { wake(); return; }
     eye.tx = clamp((pos.x / innerWidth - 0.5) * 2.2, -1, 1); eye.ty = clamp((pos.y / innerHeight - 0.5) * 2, -1, 1); eye.wanderAt = now + 1500;

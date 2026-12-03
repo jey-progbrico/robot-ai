@@ -19,14 +19,14 @@ async function ecoListenWhisper() {
   rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   const pause = PAUSES[cfg.pause] || PAUSES.normal, t0 = Date.now();
   let floor = 0, n = 0, talk = 0, quiet = 0, spoke = false, done = false;
-  const handle = { abort() { finish(false, false); } }; eco.rec = handle;
+  const handle = { abort() { finish(false, false); }, send() { if (!spoke) return false; finish(true); showSym('ok', 700); return true; } }; eco.rec = handle;
   const iv = setInterval(() => {
     an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; const rms = Math.sqrt(s / buf.length);
     if (n < 6) { floor = (floor * n + rms) / (n + 1); n++; return; }
     const thr = Math.max(0.012, floor * 3);
     if (rms > thr) { talk += 50; quiet = 0; if (talk >= 150) { spoke = true; eye.mic = Math.min(1, rms * 12); lastActivity = Date.now(); endAt = 0; } }
     else { talk = Math.max(0, talk - 25); quiet += 50; eye.mic = 0; if (!spoke) floor = floor * 0.95 + rms * 0.05; }
-    if (spoke && (quiet >= pause || Date.now() - t0 > 25000)) finish(true);
+    if (spoke && (quiet >= pause || Date.now() - t0 > 15000)) finish(true);
     else if (!spoke && Date.now() - t0 > 12000) finish(false, true); // rien entendu : on recommence un enregistrement neuf
   }, 50);
   function finish(send, again) {
@@ -219,8 +219,17 @@ function startEco(firstText) {
 const PAUSES = { rapide: 700, normal: 1400, patient: 2400 };
 const UNFINISHED = /\b(et|ou|mais|donc|alors|parce que|pour|avec|de|du|des|le|la|les|un|une|a|au|aux|en|dans|sur|que|qui|qu|si|est-ce que|euh|heu|bah|ben|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cette|quel|quelle|comment|combien)$/;
 let ecoPending = '', ecoSendTimer = null;
+// Envoyer sans attendre le silence (télé, chuchotements) : mot de fin, appui sur l'écran, pouce levé, ou 15 s de parole
+const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi louis|termine|over)[\s.!?]*$/;
+const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi louis|a toi louis|terminé|termine|over)[\s.!?]*$/i;
+function ecoSendNow() {
+  if (!eco.on || mode !== 'listen') return false;
+  if (eco.rec && eco.rec.send) return eco.rec.send(); // oreille Whisper
+  const t = (youTxt || ecoPending).replace(END_RAW, '').trim(); if (!t) return false;
+  ecoPending = t; showSym('ok', 700); if (cfg.bips) astro('ok', 0.5); ecoFlush(); return true;
+}
 function ecoFlush() {
-  clearTimeout(ecoSendTimer); ecoSendTimer = null;
+  clearTimeout(ecoSendTimer); ecoSendTimer = null; eco.talkSince = 0;
   const t = ecoPending.trim(); ecoPending = '';
   if (!eco.on || !t) return;
   if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
@@ -243,6 +252,8 @@ function ecoListen() {
     let t = ''; for (let i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTxt = t; }
     clearTimeout(ecoSendTimer); ecoSendTimer = null; // il reparle : on attend la fin
     youTxt = (ecoPending + ' ' + t).trim(); louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
+    if (!eco.talkSince) eco.talkSince = Date.now();
+    if (END_WORDS.test(norm(youTxt)) || Date.now() - eco.talkSince > 15000) ecoSendNow();
   };
   r.onend = () => {
     if (eco.rec === r) eco.rec = null; eye.mic = 0; if (!eco.on || mode !== 'listen') return;

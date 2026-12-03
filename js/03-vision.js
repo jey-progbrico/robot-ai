@@ -114,6 +114,7 @@ function reactGesture(r, now) {
     return;
   }
   if (busy() || held < (name === 'Closed_Fist' ? 350 : 600)) return;
+  if (name === 'Thumb_Up' && eco.on && mode === 'listen' && held > 400 && cooled('thumbSend', 3000) && ecoSendNow()) return;
   if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); if (cfg.bips) astro('ok'); }
   else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); if (cfg.bips) astro('triste', 0.6); }
   else if (name === 'ILoveYou' && cooled('love', 10000)) { setEmotion('amoureux', 2500); pHearts && pHearts(4); }
