@@ -73,7 +73,7 @@ async function writeMemFile() {
   try {
     if ((await memFile.queryPermission({ mode: 'readwrite' })) !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
     const w = await memFile.createWritable(); await w.write(memToMd()); await w.close();
-    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('louis.memStamp', memStamp); paintMemFile();
+    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('louis.memStamp', memStamp); store.set('louis.memFileOk', memFileAt); paintMemFile();
   } catch (e) { memFileState = 'error'; paintMemFile(); logEx({ err: 'fichier mémoire : ' + String(e.message || e).slice(0, 120) }); }
 }
 async function useMemFile(handle, readIt) {
@@ -107,7 +107,7 @@ function paintMemFile() {
   let html = '', ft = '';
   if (memFileState === 'unsupported') { html = `<div class="sx-row"><span class="sx-lbl">Dans ce navigateur seulement</span></div>`; ft = 'Ce navigateur ne permet pas d’écrire dans un fichier (c’est possible sur Android avec Chrome). Pense à télécharger une copie de temps en temps, en bas de cette page.'; }
   else if (memFileState === 'ok') { html = `<div class="sx-row"><span class="sx-lbl">louis-memoire.md</span><span class="sx-val">enregistré ✓ ${at}</span></div><button class="sx-row sx-link" data-mf="open">Utiliser un autre fichier</button>`; ft = 'Louis écrit ce fichier à chaque nouveau souvenir. Même si les données du navigateur sont effacées, il suffit de rouvrir ce fichier pour tout retrouver.'; }
-  else if (memFileState === 'needperm') { html = `<button class="sx-row sx-link" data-mf="perm">Réautoriser le fichier mémoire<span class="sx-val">à faire</span></button>`; ft = 'Chrome demande de confirmer l’accès au fichier. Touche le bouton ci-dessus.'; }
+  else if (memFileState === 'needperm') { html = `<button class="sx-row sx-link" data-mf="perm">Réautoriser le fichier mémoire<span class="sx-val">à faire</span></button>`; ft = 'Les souvenirs sont bien gardés dans le téléphone. Pour les recopier aussi dans le fichier, touche le bouton : Chrome demande l’accès à chaque ouverture, alors Louis ne le redemande tout seul qu’une fois par semaine.'; }
   else if (memFileState === 'error') { html = `<div class="sx-row"><span class="sx-lbl">Fichier introuvable ou illisible</span></div><button class="sx-row sx-link" data-mf="create">Créer un nouveau fichier</button><button class="sx-row sx-link" data-mf="open">Ouvrir un fichier existant</button>`; ft = 'Le fichier a peut-être été déplacé ou supprimé.'; }
   else { html = `<button class="sx-row sx-link" data-mf="create">Créer mon fichier mémoire<span class="sx-val">recommandé</span></button><button class="sx-row sx-link" data-mf="open">J’ai déjà un fichier louis-memoire.md</button>`; ft = 'Pour l’instant, la mémoire est seulement dans le navigateur : si tu effaces les données de Chrome, elle disparaît. Avec un fichier sur le téléphone (par exemple dans Documents), elle est à l’abri.'; }
   box.innerHTML = html; foot.textContent = ft;
@@ -3162,7 +3162,9 @@ $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prom
 $('startBtn').onclick = async () => {
   $('start').style.display = 'none';
   if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
-  resumeMemFile(true); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  // Chrome sur Android oublie l'autorisation du fichier mémoire à chaque ouverture : on ne la redemande
+  // qu'une fois par semaine, et seulement s'il y a de nouveaux souvenirs à recopier (ils restent de toute façon dans le téléphone)
+  { const last = store.get('louis.memFileOk', 0); resumeMemFile(memStamp > last + 3000 && Date.now() - last > 7 * 864e5); } try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');

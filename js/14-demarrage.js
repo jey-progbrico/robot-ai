@@ -37,7 +37,9 @@ $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prom
 $('startBtn').onclick = async () => {
   $('start').style.display = 'none';
   if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
-  resumeMemFile(true); try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  // Chrome sur Android oublie l'autorisation du fichier mémoire à chaque ouverture : on ne la redemande
+  // qu'une fois par semaine, et seulement s'il y a de nouveaux souvenirs à recopier (ils restent de toute façon dans le téléphone)
+  { const last = store.get('louis.memFileOk', 0); resumeMemFile(memStamp > last + 3000 && Date.now() - last > 7 * 864e5); } try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
