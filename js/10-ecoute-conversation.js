@@ -26,7 +26,8 @@ async function ecoListenWhisper() {
     const thr = Math.max(0.012, floor * 3);
     if (rms > thr) { talk += 50; quiet = 0; if (talk >= 150) { spoke = true; eye.mic = Math.min(1, rms * 12); lastActivity = Date.now(); endAt = 0; } }
     else { talk = Math.max(0, talk - 25); quiet += 50; eye.mic = 0; if (!spoke) floor = floor * 0.95 + rms * 0.05; }
-    if (spoke && (quiet >= pause || Date.now() - t0 > 15000)) finish(true);
+    const pn = performance.now(), still = pn - mouthSeenAt < 700 && mouthMovedAt && pn - mouthMovedAt > 1800 && Date.now() - t0 > 2500;
+    if (spoke && (quiet >= pause || still || Date.now() - t0 > 45000)) finish(true);
     else if (!spoke && Date.now() - t0 > 12000) finish(false, true); // rien entendu : on recommence un enregistrement neuf
   }, 50);
   function finish(send, again) {
@@ -253,7 +254,9 @@ function ecoListen() {
     clearTimeout(ecoSendTimer); ecoSendTimer = null; // il reparle : on attend la fin
     youTxt = (ecoPending + ' ' + t).trim(); louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
     if (!eco.talkSince) eco.talkSince = Date.now();
-    if (END_WORDS.test(norm(youTxt)) || Date.now() - eco.talkSince > 15000) ecoSendNow();
+    // la caméra voit ton visage et ta bouche ne bouge plus depuis 1,8 s : ce qu'il entend encore, c'est la télé ou quelqu'un d'autre
+    const pnow = performance.now(), faceOn = pnow - mouthSeenAt < 700, mouthStill = faceOn && mouthMovedAt && pnow - mouthMovedAt > 1800 && Date.now() - eco.talkSince > 2500;
+    if (END_WORDS.test(norm(youTxt)) || mouthStill || Date.now() - eco.talkSince > (faceOn ? 90000 : 45000)) ecoSendNow();
   };
   r.onend = () => {
     if (eco.rec === r) eco.rec = null; eye.mic = 0; if (!eco.on || mode !== 'listen') return;

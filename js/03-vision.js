@@ -57,6 +57,7 @@ function trackLoop(now = performance.now()) {
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
       eye.faceSeen = now; lastFace = { x: eye.tx, size: f.w, t: now };
       followStep();
+      if (f.bs) noteMouth(f.bs, now);
       if (awake && f.bs && (cfg.seeExpr || game)) reactExpression(f.bs, now);
     }
     if (awake) seePeople(faces.length, now);
@@ -69,6 +70,13 @@ function trackLoop(now = performance.now()) {
 }
 // ---- Expressions du visage (sourire, surprise, bâillement, clin d'œil, sourcils froncés) ----
 let jawSince = 0, winkFrames = 0;
+// La bouche de la personne bouge-t-elle ? Sert à savoir qu'elle a fini de parler même si la télé parle encore.
+let mouthPrev = 0, mouthMovedAt = 0, mouthSeenAt = 0;
+function noteMouth(b, now) {
+  const m = (b.jawOpen || 0) + (b.mouthFunnel || 0) * 0.5 + (b.mouthPucker || 0) * 0.5 + (b.mouthLowerDownLeft || 0) * 0.5 + (b.mouthLowerDownRight || 0) * 0.5;
+  if (Math.abs(m - mouthPrev) > 0.05) mouthMovedAt = now;
+  mouthPrev = m; mouthSeenAt = now; lastBS = b; lastBSAt = now;
+}
 function reactExpression(b, now) {
   lastBS = b; lastBSAt = now; if (game) return;
   if (busy()) return;

@@ -605,6 +605,7 @@ function trackLoop(now = performance.now()) {
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
       eye.faceSeen = now; lastFace = { x: eye.tx, size: f.w, t: now };
       followStep();
+      if (f.bs) noteMouth(f.bs, now);
       if (awake && f.bs && (cfg.seeExpr || game)) reactExpression(f.bs, now);
     }
     if (awake) seePeople(faces.length, now);
@@ -617,6 +618,13 @@ function trackLoop(now = performance.now()) {
 }
 // ---- Expressions du visage (sourire, surprise, bâillement, clin d'œil, sourcils froncés) ----
 let jawSince = 0, winkFrames = 0;
+// La bouche de la personne bouge-t-elle ? Sert à savoir qu'elle a fini de parler même si la télé parle encore.
+let mouthPrev = 0, mouthMovedAt = 0, mouthSeenAt = 0;
+function noteMouth(b, now) {
+  const m = (b.jawOpen || 0) + (b.mouthFunnel || 0) * 0.5 + (b.mouthPucker || 0) * 0.5 + (b.mouthLowerDownLeft || 0) * 0.5 + (b.mouthLowerDownRight || 0) * 0.5;
+  if (Math.abs(m - mouthPrev) > 0.05) mouthMovedAt = now;
+  mouthPrev = m; mouthSeenAt = now; lastBS = b; lastBSAt = now;
+}
 function reactExpression(b, now) {
   lastBS = b; lastBSAt = now; if (game) return;
   if (busy()) return;
@@ -2320,7 +2328,8 @@ async function ecoListenWhisper() {
     const thr = Math.max(0.012, floor * 3);
     if (rms > thr) { talk += 50; quiet = 0; if (talk >= 150) { spoke = true; eye.mic = Math.min(1, rms * 12); lastActivity = Date.now(); endAt = 0; } }
     else { talk = Math.max(0, talk - 25); quiet += 50; eye.mic = 0; if (!spoke) floor = floor * 0.95 + rms * 0.05; }
-    if (spoke && (quiet >= pause || Date.now() - t0 > 15000)) finish(true);
+    const pn = performance.now(), still = pn - mouthSeenAt < 700 && mouthMovedAt && pn - mouthMovedAt > 1800 && Date.now() - t0 > 2500;
+    if (spoke && (quiet >= pause || still || Date.now() - t0 > 45000)) finish(true);
     else if (!spoke && Date.now() - t0 > 12000) finish(false, true); // rien entendu : on recommence un enregistrement neuf
   }, 50);
   function finish(send, again) {
@@ -2547,7 +2556,9 @@ function ecoListen() {
     clearTimeout(ecoSendTimer); ecoSendTimer = null; // il reparle : on attend la fin
     youTxt = (ecoPending + ' ' + t).trim(); louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
     if (!eco.talkSince) eco.talkSince = Date.now();
-    if (END_WORDS.test(norm(youTxt)) || Date.now() - eco.talkSince > 15000) ecoSendNow();
+    // la caméra voit ton visage et ta bouche ne bouge plus depuis 1,8 s : ce qu'il entend encore, c'est la télé ou quelqu'un d'autre
+    const pnow = performance.now(), faceOn = pnow - mouthSeenAt < 700, mouthStill = faceOn && mouthMovedAt && pnow - mouthMovedAt > 1800 && Date.now() - eco.talkSince > 2500;
+    if (END_WORDS.test(norm(youTxt)) || mouthStill || Date.now() - eco.talkSince > (faceOn ? 90000 : 45000)) ecoSendNow();
   };
   r.onend = () => {
     if (eco.rec === r) eco.rec = null; eye.mic = 0; if (!eco.on || mode !== 'listen') return;
