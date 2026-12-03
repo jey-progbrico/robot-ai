@@ -4,7 +4,7 @@
 import { lookup } from 'node:dns/promises';
 import net from 'node:net';
 
-const PATH_OK = /^\/api\/(|config|states|states\/[a-z_]+\.[\w-]+|services\/[a-z_]+\/[a-z_]+)$/;
+const PATH_OK = /^\/api\/(|config|states|states\/[a-z_]+\.[\w-]+|services\/[a-z_]+\/[a-z_]+(\?return_response(=true)?)?)$/;
 
 function privateIp(ip) {
   if (net.isIPv4(ip)) {

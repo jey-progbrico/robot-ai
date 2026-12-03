@@ -123,6 +123,8 @@
   video { display: none; }
   #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
+  #veil { position: fixed; inset: 0; z-index: 4; opacity: 0; pointer-events: none; transition: opacity 2.5s; background: radial-gradient(ellipse at 50% 62%, rgba(255,150,60,.55), rgba(255,105,30,.18) 55%, rgba(0,0,0,0) 78%); }
+  #veil.on { opacity: .55; pointer-events: auto; } #veil.on.vif { opacity: 1; }
 </style>
 </head>
 <body>
@@ -197,6 +199,7 @@
       <button class="sx-row sx-chev" data-go="voix"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="sx-lbl">Voix</span><span class="sx-val" id="vVoix"></span></button>
       <button class="sx-row sx-chev" data-go="apparence"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Apparence</span><span class="sx-val" id="vApparence"></span></button>
       <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="sx-lbl">Comportement</span><span class="sx-val" id="vComportement"></span></button>
+      <button class="sx-row sx-chev" data-go="vie"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="sx-lbl">Caractère et quotidien</span><span class="sx-val" id="vVie"></span></button>
       <button class="sx-row sx-chev" data-go="vision"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Vision</span><span class="sx-val" id="vVision"></span></button>
     </div>
     <div class="sx-group">
@@ -396,6 +399,26 @@
   </div></section>
 
   <!-- Comportement -->
+  <section class="sx-page sx-sub" id="pg-vie"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Caractère</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+    <div class="sx-gh">Son caractère</div>
+    <div class="sx-group" id="persoList"></div>
+    <div class="sx-gh">Il parle</div>
+    <div class="sx-group" id="bavardList"></div>
+    <div class="sx-gh">Ses besoins</div>
+    <div class="sx-group" id="needsList"></div>
+    <p class="sx-foot">Énergie : il réclame le chargeur quand la batterie est faible. Affection : sans câlin depuis longtemps, il en demande un. Ennui : s’il n’a pas joué depuis longtemps, il propose un jeu. Seulement de 8 h à 21 h, quand quelqu’un est devant lui.</p>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Bonjour du matin<br><span class="hint">avec un conseil météo : parapluie, bonnet</span></span><input type="checkbox" class="sw" id="cfgMorning"></label>
+      <label class="sx-row"><span class="sx-lbl">Fêtes<br><span class="hint">neige et bonnet en décembre, anniversaires</span></span><input type="checkbox" class="sw" id="cfgFetes"></label>
+    </div>
+    <p class="sx-foot">Les dates d’anniversaire se notent dans Moi et souvenirs.</p>
+    <div class="sx-gh">Mode enfant</div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Mode enfant<br><span class="hint">mots simples, sans recherche web, sans clé payante, sans la maison</span></span><input type="checkbox" class="sw" id="cfgKid"></label>
+      <label class="sx-row"><span class="sx-lbl">Heure du coucher</span><input type="time" id="cfgKidBed"></label>
+    </div>
+    <p class="sx-foot">Pour l’activer, tu choisis un code à 4 chiffres : il sera demandé pour l’enlever. Après l’heure du coucher, Louis envoie au lit et ne fait plus que la veilleuse, les rappels et la radio.</p>
+  </div></section>
   <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
@@ -433,6 +456,7 @@
       <label class="sx-field"><span>Passions</span><input data-cfg="pPassions" autocomplete="off" placeholder="Ex. : électronique, impression 3D, jardin"></label>
       <label class="sx-field"><span>Projets en cours</span><input data-cfg="pProjets" autocomplete="off" placeholder="Ex. : construire un robot"></label>
       <label class="sx-field"><span>Comment Louis doit me parler</span><input data-cfg="pTon" autocomplete="off" placeholder="Ex. : réponses courtes, un peu d’humour"></label>
+      <label class="sx-field"><span>Anniversaires</span><input data-cfg="annivs" autocomplete="off" placeholder="Ex. : Liam 12/03, Léa 05/07"></label>
       <label class="sx-field"><span>Autre</span><textarea id="cfgFiche" data-cfg="fiche" rows="2" placeholder="Tout ce qui peut l’aider à mieux te connaître"></textarea></label>
     </div>
 
@@ -561,7 +585,7 @@
 <script type="module">
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '' };
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '', perso: 'taquin', bavard: 'normal', needs: 'normal', morning: true, fetes: true, kid: false, kidBed: '20:30', kidPin: '', annivs: '' };
 const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
@@ -964,14 +988,25 @@ function pZ() { const f = fx(); spawn('z', { x: f.x + f.gap / 2 + f.W * 0.9, y: 
 function pNote() { const f = fx(); spawn('note', { x: f.x + f.gap / 2 + f.W, y: f.y + f.H * 0.6, vx: rnd(0.3, 0.8), vy: rnd(0.7, 1.1), s: f.W * 0.22, life: 1800, txt: pick(['♪', '♫']) }); }
 function pBang(txt) { const f = fx(); spawn('bang', { x: f.x + f.gap / 2 + f.W * 0.9, y: f.y - f.H * 0.95, s: f.W * 0.5, life: 900, txt }); }
 function pTear() { const f = fx(); spawn('drop', { x: f.x - f.gap / 2 - f.W / 2 - f.W * 0.2, y: f.y + f.H * 0.35, vy: 0, s: f.W * 0.08, life: 1100 }); }
+function drawHat(f) {
+  const cx = f.x + f.gap / 2 + f.W / 2, top = f.y - f.H / 2 - f.H * 0.06, w = f.W * 0.62;
+  ctx.save(); ctx.globalAlpha = 0.9;
+  ctx.fillStyle = '#D7263D'; ctx.beginPath(); ctx.moveTo(cx - w, top); ctx.quadraticCurveTo(cx, top - f.H * 0.55, cx + w * 1.5, top - f.H * 0.62); ctx.lineTo(cx + w, top); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#F4F4F4'; ctx.fillRect(cx - w * 1.08, top - f.H * 0.06, w * 2.16, f.H * 0.12);
+  ctx.beginPath(); ctx.arc(cx + w * 1.5, top - f.H * 0.62, f.W * 0.11, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
 function say(txt, ms = 1900) { parts = parts.filter(p => p.type !== 'bubble'); spawn('bubble', { txt, life: ms }); }
 function drawParts(now) {
   const f = fx();
+  if (festive() && awake && mode !== 'off') drawHat(f);
   parts = parts.filter(p => now - p.born < p.life);
   for (const p of parts) {
     const t = (now - p.born) / p.life; if (t < 0) continue;
     ctx.save();
     switch (p.type) {
+      case 'snow': p.y += p.vy; p.x += p.vx + Math.sin(now / 900 + p.s * 3) * 0.4; ctx.globalAlpha = 0.75 * Math.min(1, (1 - t) * 4); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); break;
+      case 'confetti': p.y += p.vy; p.x += p.vx + Math.sin(now / 160 + p.s) * 0.8; ctx.globalAlpha = Math.min(1, (1 - t) * 3); ctx.fillStyle = p.c; ctx.translate(p.x, p.y); ctx.rotate(now / 180 + p.s); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); break;
       case 'heart': p.y -= p.vy; p.x += p.vx + Math.sin(now / 200 + p.s) * 0.6; ctx.globalAlpha = 1 - t; ctx.fillStyle = '#FF4F8B'; heartPath(p.x, p.y, p.s); ctx.fill(); break;
       case 'star': { const a = p.a + now / 260, rx = f.gap / 2 + f.W * 1.3, x = f.x + Math.cos(a) * rx, y = f.y - f.H * 0.75 + Math.sin(a) * f.H * 0.22;
         ctx.globalAlpha = t > 0.75 ? (1 - t) * 4 : 1; ctx.fillStyle = '#FFE066'; ctx.shadowColor = '#FFE066'; ctx.shadowBlur = 10; starPath(x, y, f.W * 0.13, now / 200); ctx.fill(); break; }
@@ -1573,8 +1608,8 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!pDown) return; pDown.dist += Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y); pDown.x = e.clientX; pDown.y = e.clientY;
-  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmmh…', 'Encore !', 'Ronron…'])); }
-  else if (pDown.caress && pDown.dist > (caressHearts + 1) * 90) { caressHearts++; pHearts(1); eye.emoUntil = performance.now() + 2500; }
+  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); love(15); purr(); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmmh…', 'Encore !', 'Ronron…'])); }
+  else if (pDown.caress && pDown.dist > (caressHearts + 1) * 90) { caressHearts++; pHearts(1); if (caressHearts % 4 === 0) purr(); eye.emoUntil = performance.now() + 2500; }
 });
 canvas.addEventListener('pointerup', (e) => {
   clearTimeout(longTimer); const p = pDown; pDown = null;
@@ -1584,6 +1619,8 @@ canvas.addEventListener('pointerup', (e) => {
 });
 function onTaps(n, pos) {
   if (game && game.onTap) { game.onTap(); return; }
+  if (veil.on) { veilleuse(false); return; }
+  love(2);
   const now = performance.now(), f = eye.face;
   if (n === 1) {
     if (weather) { weather = null; return; }
@@ -1828,8 +1865,8 @@ function systemPrompt() {
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu es Louis, petit robot de bureau fait maison (ton visage est un écran de téléphone). Curieux, chaleureux, un peu taquin. Tu tutoies.
-Français parlé, phrases courtes, réponses brèves, pas de listes à l'oral.
+  return `Tu es Louis, petit robot de bureau fait maison (ton visage est un écran de téléphone). ${PERSOS[cfg.perso] || PERSOS.taquin} Tu tutoies.
+Français parlé, phrases courtes, réponses brèves, pas de listes à l'oral. ${BAVARD[cfg.bavard] || ''}${cfg.kid ? "\nTu parles à un enfant : mots simples, ton doux et encourageant, rien d'effrayant, de violent ou pour les adultes ; pour ces sujets, dis gentiment que c'est une question pour ses parents. Tu ne peux ni chercher sur le web ni commander la maison." : ''}${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
 Météo : appelle toujours l'outil meteo (jamais la recherche web), puis résume en une ou deux phrases.
 Recherche web : seulement pour l'actualité ou une info précise que tu ignores.
@@ -1959,7 +1996,7 @@ function addSpend(tier, cost) {
   store.set('louis.spend', spend);
 }
 const monthCost = () => { const m = today().slice(0, 7); return Object.entries(spend).filter(([d]) => d.startsWith(m)).reduce((a, [, s]) => a + s.cost, 0); };
-const budgetLeft = () => (+cfg.budget || 0) - monthCost();
+const budgetLeft = () => cfg.kid ? 0 : (+cfg.budget || 0) - monthCost();
 function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('louis.journal', journal); }
 function costOf(model, u, modal) {
   const p = PRICE[model]; if (!p || !u) return 0;
@@ -2063,9 +2100,10 @@ async function webSearch(question) {
 }
 async function brain(body) {
   const errs = [];
-  const GM = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
+  const base = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
+  const GM = smartNext ? ['gemini-2.5-flash', ...base] : base;
   if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body)); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
-  if (cfg.groqKey) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
+  if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body)); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
@@ -2106,7 +2144,7 @@ async function gsay(text) {
   gsaying = false; lastActivity = Date.now();
   if (eco.on && !eco.rec && (mode === 'listen' || mode === 'think')) ecoListen();
 }
-function endGame(msg) { const g = game; game = null; if (g && g.cleanup) try { g.cleanup(); } catch {} return msg; }
+function endGame(msg) { const g = game; game = null; lastPlay = Date.now(); if (g && g.cleanup) try { g.cleanup(); } catch {} return msg; }
 setInterval(() => { if (game) { lastActivity = Date.now(); if (game.tick) game.tick(performance.now()); } }, 100);
 const silent = () => ({ say: '', silent: true });
 const WORD_NUM = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100 };
@@ -2506,6 +2544,261 @@ async function gameVoice(t, raw) {
   return null;
 }
 
+// ============ Vie quotidienne : caractère, besoins, fêtes, rappels, courses, radio, veilleuse, mode enfant ============
+const PERSOS = { taquin: 'Curieux, chaleureux, un peu taquin.', calme: 'Calme, doux et rassurant, tu parles posément.', rigolo: 'Très drôle : tu glisses souvent une petite blague ou un jeu de mots.', serieux: 'Sérieux et précis : tu vas droit au but, sans plaisanter.', poete: 'Rêveur et poète : tu aimes les jolies images et les mots doux.' };
+const BAVARD = { peu: 'Réponses très brèves : une phrase, sauf si on te demande des détails.', normal: '', beaucoup: 'Tu peux développer un peu et relancer avec une question.' };
+let speakAnyBusy = false;
+// Louis prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
+async function speakAny(text) {
+  if (eco.on) return gsay(text);
+  if (mode === 'sleep') { if (!awake) wake(); return blurt(text); }
+  say(text, 3500);
+}
+const kidOn = () => !!cfg.kid;
+function bedtime() {
+  if (!cfg.kid || !cfg.kidBed) return false;
+  const [h, m] = cfg.kidBed.split(':').map(Number), d = new Date(), now = d.getHours() * 60 + d.getMinutes(), bed = h * 60 + (m || 0);
+  return now >= bed || now < 6 * 60 + 30;
+}
+async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('louis:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+
+// ---- Besoins : énergie (batteries), affection (câlins), ennui (personne ne joue) ----
+let needs = store.get('louis.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
+function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('louis.needs', needs); }
+const needGap = (min) => min * 60000 * (cfg.bavard === 'peu' ? 2 : cfg.bavard === 'beaucoup' ? 0.6 : 1);
+const someoneHere = () => performance.now() - eye.faceSeen < 20000;
+const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 21; };
+const canChat = () => mode === 'sleep' && awake && !deepSleep && !game && !veil.on && dayTime();
+function needVoice(text, emo) { setEmotion(emo, 3500); if (cfg.needs === 'normal') speakAny(text); }
+setInterval(() => {
+  if (cfg.needs === 'off') return;
+  love(-0.25);
+  if (!someoneHere() || !canChat()) return;
+  if (needs.aff < 22 && cooled('needAff', needGap(45))) { pTear(); needVoice(pick(['Tu me fais un petit câlin ? Glisse ton doigt sur mon écran.', 'Personne ne me caresse aujourd’hui…', 'J’ai besoin d’un câlin, moi.']), 'triste'); }
+  else if (Date.now() - lastPlay > 100 * 60000 && cooled('needBore', needGap(70))) needVoice(pick(['Je m’ennuie un peu… on fait un jeu ?', 'Bâille… Tu veux jouer à pierre-feuille-ciseaux ?', 'Et si on faisait un quiz ?']), 'fatigue');
+}, 60000);
+if (navigator.getBattery) navigator.getBattery().then(b => {
+  phoneBat = b;
+  b.addEventListener('chargingchange', () => { if (cfg.needs === 'off') return; if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000) && cfg.needs === 'normal') speakAny(pick(['Miam, de l’électricité !', 'Merci, je recharge mes batteries.'])); } });
+  b.addEventListener('levelchange', () => { if (cfg.needs === 'off' || b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est presque vide, branche-moi s’il te plaît.', 'J’ai faim… mets-moi au chargeur !']), 'fatigue'); });
+}).catch(() => {});
+// Ronronnement : vibration et grondement doux pendant une caresse
+function purr() {
+  if (navigator.vibrate) navigator.vibrate([18, 32, 18, 32, 18, 32, 18, 32, 18, 32, 18, 32, 18, 32, 18]);
+  try { ensurePlay(); const t = playCtx.currentTime, o = playCtx.createOscillator(), g = playCtx.createGain(), l = playCtx.createOscillator(), lg = playCtx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 55; l.frequency.value = 24; lg.gain.value = 0.05; l.connect(lg); lg.connect(g.gain); g.gain.setValueAtTime(0.05, t); g.gain.linearRampToValueAtTime(0, t + 1.3);
+    const f = playCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f); f.connect(g); g.connect(playCtx.destination); o.start(t); l.start(t); o.stop(t + 1.35); l.stop(t + 1.35); } catch {}
+}
+
+// ---- Fêtes et anniversaires ----
+function annivToday() {
+  const d = new Date(), out = [];
+  String(cfg.annivs || '').replace(/([\p{L}][\p{L} '-]{0,30}?)\s*:?\s*(?:le\s*)?(\d{1,2})\s*[\/.-]\s*(\d{1,2})/gu, (_, n, dd, mm) => { if (+dd === d.getDate() && +mm === d.getMonth() + 1) out.push(n.trim()); });
+  return out;
+}
+const festive = () => cfg.fetes !== false && new Date().getMonth() === 11;
+function pSnow() { spawn('snow', { x: Math.random() * innerWidth, y: -10, vx: rnd(-0.3, 0.3), vy: rnd(0.6, 1.4), s: rnd(1.5, 3.5), life: rnd(6000, 9000) }); }
+function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9500']) }); }
+setInterval(() => { if (festive() && awake && mode !== 'off' && document.visibilityState === 'visible' && Math.random() < 0.6) pSnow(); }, 700);
+const BDAY = [[392, 1], [392, 1], [440, 2], [392, 2], [523, 2], [494, 4], [392, 1], [392, 1], [440, 2], [392, 2], [587, 2], [523, 4]];
+async function birthdaySong() { for (const [f, d] of BDAY) { gtone(f, d * 190, 0.2, 'triangle'); await sleepMs(d * 210); } }
+
+// ---- Bonjour du matin avec conseil météo ----
+let morningDay = store.get('louis.morning', '');
+async function morningAdvice() {
+  if (!cfg.city) return '';
+  try {
+    const geo = await geoOf(cfg.city.trim()); if (!geo) return '';
+    const m = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=1&timezone=auto`)).json();
+    const tmin = Math.round(m.daily.temperature_2m_min[0]), tmax = Math.round(m.daily.temperature_2m_max[0]), rain = m.daily.precipitation_probability_max[0] || 0, code = m.daily.weather_code[0];
+    const tips = [];
+    if (code >= 71 && code <= 77) tips.push('il va neiger, couvre-toi bien');
+    else if (rain >= 50) tips.push('prends ton parapluie');
+    if (tmin <= 3) tips.push('mets ton bonnet et tes gants');
+    else if (tmin <= 8) tips.push('prends une veste chaude');
+    if (tmax >= 28) tips.push('pense à boire de l’eau');
+    return `Aujourd’hui, de ${tmin} à ${tmax} degrés${tips.length ? ' : ' + tips.join(', et ') : ''}.`;
+  } catch { return ''; }
+}
+setInterval(async () => {
+  const d = new Date(), key = d.toDateString();
+  if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep || veil.on) return;
+  const h = d.getHours(); if (h < 6 || h >= 12) return;
+  morningDay = key; store.set('louis.morning', key);
+  const bd = annivToday();
+  if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')} !`); birthdaySong(); return; }
+  if (d.getMonth() === 0 && d.getDate() === 1) { pConfetti(40); setEmotion('rire', 3000); await speakAny('Bonne année ! Je te souhaite plein de belles choses.'); return; }
+  if (cfg.morning === false) return;
+  setEmotion('content', 2500); eye.hop = performance.now();
+  const adv = await morningAdvice();
+  const hello = d.getMonth() === 11 && d.getDate() === 25 ? 'Joyeux Noël' : d.getMonth() === 11 && d.getDate() === 24 ? 'Bonjour ! C’est le réveillon ce soir' : 'Bonjour';
+  speakAny(`${hello}${cfg.name ? ' ' + cfg.name : ''} ! ${adv}`.trim());
+}, 5000);
+
+// ---- Veilleuse et gardien de nuit ----
+const veil = { on: false, el: null, bright: 0 };
+function veilleuse(on) {
+  veil.on = on;
+  if (!veil.el) { veil.el = document.createElement('div'); veil.el.id = 'veil'; document.body.appendChild(veil.el); veil.el.onclick = () => veilleuse(false); }
+  veil.el.classList.toggle('on', on);
+  if (on) { setEmotion('fatigue', 2000); wantSleep = true; } else { veil.el.classList.remove('vif'); setEmotion('content', 1500); }
+}
+setInterval(() => {
+  if (!veil.on || !veil.el) return;
+  if (motionNow > 25) { veil.bright = Date.now() + 20000; veil.el.classList.add('vif'); }
+  else if (Date.now() > veil.bright) veil.el.classList.remove('vif');
+}, 500);
+
+// ---- Rappels ----
+let reminders = store.get('louis.reminders', []);
+function saveRem() { store.set('louis.reminders', reminders); }
+function parseWhen(t) {
+  let m = t.match(/\bdans (\d+|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt|trente|quarante|cinquante) ?(secondes?|sec|minutes?|min|heures?|h)\b( et demie?)?/);
+  if (m) { const v = parseNum(m[1]) || 1, u = /^s/.test(m[2]) ? 1000 : /^h/.test(m[2]) ? 3600000 : 60000; return { at: Date.now() + v * u + (m[3] ? u / 2 : 0), txt: m[0] }; }
+  m = t.match(/\b(?:a|vers) (\d{1,2}|midi|minuit) ?(?:h|heures?|:)? ?(\d{1,2}|et demie?|et quart|moins le quart)?\b/);
+  if (m) {
+    let h = m[1] === 'midi' ? 12 : m[1] === 'minuit' ? 0 : +m[1], mn = 0;
+    if (m[2]) mn = /demi/.test(m[2]) ? 30 : /et quart/.test(m[2]) ? 15 : /moins/.test(m[2]) ? -15 : +m[2];
+    if (h < 12 && /\b(soir|apres.midi|aprem)\b/.test(t)) h += 12;
+    const d = new Date(); d.setHours(h, mn, 0, 0);
+    if (/\bdemain\b/.test(t) || d.getTime() < Date.now() - 30000) d.setDate(d.getDate() + 1);
+    return { at: d.getTime(), txt: m[0] };
+  }
+  return null;
+}
+const fmtAt = (at) => { const mn = Math.round((at - Date.now()) / 60000); if (mn >= 1 && mn < 60) return `dans ${mn} minute${mn > 1 ? 's' : ''}`; const d = new Date(at), same = d.toDateString() === new Date().toDateString(); return (same ? '' : 'demain ') + `à ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}`; };
+setInterval(() => {
+  const due = reminders.filter(r => r.at <= Date.now()); if (!due.length) return;
+  reminders = reminders.filter(r => r.at > Date.now()); saveRem();
+  for (const r of due) {
+    beep(); setEmotion('surpris', 3000); eye.hop = performance.now(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Louis', { body: 'Rappel : ' + r.what, icon: 'icon-192.png' }); } catch {}
+    setTimeout(() => speakAny(`${cfg.name ? cfg.name + ', ' : ''}rappel : ${r.what}.`), 1200);
+  }
+}, 5000);
+
+// ---- Liste de courses (Home Assistant si une liste existe, sinon dans le téléphone) ----
+let courses = store.get('louis.courses', []);
+async function haTodo() {
+  if (!haReady()) return null;
+  try { const l = (await haStates()).filter(s => s.entity_id.startsWith('todo.')); return (l.find(s => /course|shopping/.test(norm(s.entity_id + ' ' + (s.attributes.friendly_name || '')))) || l[0] || {}).entity_id || null; } catch { return null; }
+}
+async function coursesAdd(items) {
+  const id = await haTodo();
+  if (id) { for (const it of items) await ha('/api/services/todo/add_item', { entity_id: id, item: cap(it) }); return 'maison'; }
+  for (const it of items) if (!courses.some(c => norm(c) === norm(it))) courses.push(it); store.set('louis.courses', courses); return 'tel';
+}
+async function coursesList() {
+  const id = await haTodo();
+  if (id) { try { const r = await ha('/api/services/todo/get_items?return_response', { entity_id: id, status: 'needs_action' }); const sr = r.service_response || r; return ((sr[id] && sr[id].items) || []).map(i => i.summary); } catch { const s = (await haStates()).find(x => x.entity_id === id); return s ? Array(+s.state || 0).fill('?') : []; } }
+  return courses;
+}
+async function coursesRemove(item) {
+  const id = await haTodo();
+  if (id) { await ha('/api/services/todo/remove_item', { entity_id: id, item: cap(item) }).catch(() => ha('/api/services/todo/update_item', { entity_id: id, item: cap(item), status: 'completed' })); return; }
+  courses = courses.filter(c => norm(c) !== norm(item)); store.set('louis.courses', courses);
+}
+const splitItems = (s) => s.replace(/\b(du|de la|de l.|des|un|une|le|la|les|l.)\s+/g, '').split(/\s*(?:,| et | puis )\s*/).map(x => x.trim()).filter(x => x.length > 1);
+
+// ---- Radio (flux publics Radio France, gratuits) ----
+const RADIOS = { 'fip': 'fip', 'france inter': 'franceinter', 'inter': 'franceinter', 'france info': 'franceinfo', 'franceinfo': 'franceinfo', 'france culture': 'franceculture', 'france musique': 'francemusique', 'mouv': 'mouv' };
+const radio = { el: null, name: '' };
+function radioPlay(key) {
+  if (!radio.el) { radio.el = new Audio(); radio.el.preload = 'none'; }
+  radio.name = key; radio.el.src = `https://icecast.radiofrance.fr/${RADIOS[key]}-hifi.aac`; radio.el.volume = store.get('louis.radioVol', 0.6);
+  return radio.el.play().then(() => true).catch(() => false);
+}
+function radioStop() { if (radio.el) { radio.el.pause(); radio.el.removeAttribute('src'); radio.el.load(); } radio.name = ''; }
+// pendant qu'on lui parle, la radio baisse pour qu'il entende
+setInterval(() => { if (radio.el && radio.name) { const v = store.get('louis.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
+
+// ---- Journal de famille ----
+let journalFam = store.get('louis.famJournal', []);
+
+// ---- Brossage des dents (2 minutes en musique) ----
+function gameDents() {
+  const ZONES = ['En haut à gauche !', 'En haut à droite !', 'En bas à gauche !', 'En bas à droite !'];
+  const g = { name: 'dents', onSpeech() { return silent(); }, cleanup() { beat(false); },
+    async run() {
+      await gsay('C’est parti pour deux minutes de brossage ! Je compte avec toi.');
+      for (let z = 0; z < 4 && game === g; z++) {
+        await gsay(ZONES[z]); beat(true);
+        for (let s = 0; s < 28 && game === g; s++) { await sleepMs(1000); if (s === 14) { beat(false); await gsay(pick(['Bien !', 'Continue !', 'Les petits ronds !', 'N’oublie pas le fond !'])); beat(true); } }
+        beat(false);
+      }
+      if (game !== g) return;
+      endGame(); addStar(); setEmotion('amoureux', 3000); pSparks(8); await gsay('Terminé ! Des dents toutes propres. Une étoile pour toi !');
+    } };
+  return g;
+}
+
+// ---- Commandes vocales du quotidien ----
+let smartNext = false;
+async function lifeVoice(t, raw) {
+  if (/veilleuse|mode nuit|gardien de nuit/.test(t)) {
+    if (/(eteins|arrete|coupe|stop|enleve|desactive)/.test(t)) { veilleuse(false); return { say: 'Veilleuse éteinte.' }; }
+    veilleuse(true); return { say: 'Je fais la veilleuse. Bonne nuit ! Touche l’écran pour l’éteindre.', quick: 1 };
+  }
+  if (bedtime() && !/(rappel|radio|stop)/.test(t)) { wantSleep = true; setEmotion('fatigue', 3000); return { say: pick(['C’est l’heure de dormir ! Bonne nuit, à demain.', 'Il est tard, au lit ! Je fais dodo moi aussi.']) }; }
+  // Demande à Gemini : on saute le moteur local et Groq, on prend un modèle Gemini plus fort
+  if (/^(demande a gemini|gemini|question pour gemini)\b/.test(t)) { smartNext = true; return null; }
+  // Rappels
+  if (/^(quels? sont |c.est quoi |dis.moi |liste )?(mes|les) rappels/.test(t)) { if (!reminders.length) return { say: 'Tu n’as aucun rappel.' }; return { say: reminders.sort((a, b) => a.at - b.at).slice(0, 5).map(r => `${r.what} ${fmtAt(r.at)}`).join(' ; ') + '.' }; }
+  if (/(annule|supprime|efface|oublie) (tous )?(mes |les )?rappels?/.test(t)) { const n = reminders.length; reminders = []; saveRem(); return { say: n ? 'Rappels annulés.' : 'Il n’y avait aucun rappel.', ok: 1 }; }
+  const rm = t.match(/\b(?:rappelle[ -]?moi|fais[ -]moi penser|n.oublie pas de me (?:dire|rappeler))\s*(.*)$/);
+  if (rm) {
+    const when = parseWhen(rm[1]);
+    const rest = (raw.match(/(?:rappelle[ -]?moi|fais[ -]moi penser|me rappeler|me dire)\s*(.*)$/i) || [])[1] || rm[1];
+    const what = rest.replace(/(?<=^|\s)(dans \S+ ?(secondes?|sec|minutes?|min|heures?|h)( et demie?)?|(à|a|vers) (\d{1,2}|midi|minuit) ?(h|heures?|:)? ?(\d{1,2}|et demie?|et quart|moins le quart)?|ce soir|cet après-midi|cet apres-midi|ce matin|demain)(?=\s|$|[.,!?])/gi, ' ')
+      .replace(/^\s*(de |d’|d'|qu’|qu'|que )/i, '').replace(/\s+/g, ' ').replace(/[ .,!?]+$/, '').trim();
+    if (!when) return what ? { say: 'Quand ? Par exemple : rappelle-moi de sortir la poubelle à 19 heures, ou dans 10 minutes.' } : null;
+    if (!what) return null; // « rappelle-moi dans 10 minutes » : c’est un minuteur
+    reminders.push({ at: when.at, what }); saveRem();
+    if (window.Notification && Notification.permission === 'default') try { Notification.requestPermission(); } catch {}
+    return { say: `D’accord, je te rappellerai ${fmtAt(when.at)} : ${what}.`, ok: 1 };
+  }
+  // Courses
+  const ca = t.match(/^(?:ajoute|rajoute|mets|note|il faut acheter|il manque)\s+(.+?)\s+(?:a|sur|dans) (?:la |ma )?liste(?: de courses| des courses)?$/) || t.match(/^(?:il faut acheter|il manque|on n.a plus de|plus de)\s+(.+)$/);
+  if (ca && !/rappel/.test(t)) { const items = splitItems(ca[1]); if (!items.length) return null; try { const w = await coursesAdd(items); setEmotion('content', 1200); return { say: `C’est noté${w === 'maison' ? ' sur la liste de la maison' : ''} : ${items.join(', ')}.`, ok: 1 }; } catch (e) { return { say: 'Je n’arrive pas à joindre la liste de la maison.', err: e.message }; } }
+  const cr = t.match(/^(?:enleve|retire|supprime|barre|j.ai achete|j.ai pris)\s+(.+?)(?:\s+(?:de|sur) (?:la |ma )?liste.*)?$/);
+  if (cr && /liste|achete|pris/.test(t)) { const items = splitItems(cr[1]); try { for (const it of items) await coursesRemove(it); } catch {} return { say: `J’ai enlevé ${items.join(', ')}.`, ok: 1 }; }
+  if (/liste (de|des) courses/.test(t) && /(qu.y a|quoi|lis|dis|donne|c.est quoi|il y a|montre)/.test(t)) {
+    try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
+  }
+  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste de courses vidée.', ok: 1 }; }
+  // Radio
+  if (/\bradio\b|fip|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t)) {
+    if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée.', ok: 1 }; }
+    if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('louis.radioVol', 0.6) + 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
+    if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('louis.radioVol', 0.6) - 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
+    const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('louis.radio', 'fip');
+    store.set('louis.radio', key); quickEnd = true;
+    const ok = await radioPlay(key); setEmotion('content', 2000); pNote();
+    return { say: ok ? '' : 'La radio ne démarre pas, vérifie la connexion.', ok: ok ? 1 : 0 };
+  }
+  if (radio.name && /^(stop|coupe|arrete|chut|silence)( la musique| le son)?[ !.]*$/.test(t)) { radioStop(); return { say: '', ok: 1 }; }
+  // Lire un texte montré à la caméra
+  if (/\b(lis|lire|lit)\b.{0,20}\b(texte|ce que je (montre|tiens)|cette page|ce papier|cette lettre|l.etiquette|ce livre|ca)\b/.test(t)) {
+    const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active.' };
+    setEmotion('reflechit', 2000);
+    return await visionAsk('Lis à voix haute, mot pour mot, le texte visible sur l’image (s’il est long, les premières phrases seulement). Pas de commentaire. S’il n’y a pas de texte lisible, dis-le en une phrase.', img);
+  }
+  // Journal de famille
+  const jn = raw.match(/(?:note|ecris|écris|ajoute) (?:dans|au) (?:le |notre )?journal(?: de famille)?\s*:?\s*(?:que )?(.+)$/i);
+  if (jn) { journalFam.unshift({ t: Date.now(), txt: jn[1].trim(), qui: player || cfg.name || '' }); journalFam = journalFam.slice(0, 300); store.set('louis.famJournal', journalFam); setEmotion('content', 1500); return { say: 'C’est écrit dans le journal de famille.', ok: 1 }; }
+  if (/(lis|raconte|qu.y a.t.il dans|qu.est.ce qu.il y a dans|qu.avons.nous|qu.est.ce qu.on a) .{0,25}(journal|fait cette semaine|fait aujourd)/.test(t)) {
+    const since = /semaine/.test(t) ? Date.now() - 7 * 864e5 : /aujourd/.test(t) ? new Date().setHours(0, 0, 0, 0) : 0;
+    const l = journalFam.filter(e => e.t >= since).slice(0, 6);
+    if (!l.length) return { say: 'Le journal est vide pour l’instant. Dis : note dans le journal, puis ce qui s’est passé.' };
+    return { say: l.map(e => `${new Date(e.t).toLocaleDateString('fr-FR', { weekday: 'long' })}${e.qui ? ', ' + e.qui : ''} : ${e.txt}`).join('. ') + '.' };
+  }
+  // Brossage des dents
+  if (/(brosse|brossage|brosser).{0,12}dents/.test(t)) { runGame(gameDents()); setEmotion('content', 1500); return { say: '', silent: true }; }
+  // Câlin demandé
+  if (/\b(je t.aime|t.es mignon|t.es trop chou|gros calin|un calin)\b/.test(t)) { love(10); setEmotion('amoureux', 3000); pHearts(8); purr(); return { say: pick(['Oh, moi aussi je t’aime bien !', 'Ronron…', 'Tu vas me faire rougir !']) }; }
+  return null;
+}
+
 // ---- Commandes vocales du corps (gratuites, traitées par le téléphone) ----
 function bodyVoice(t) {
   t = t.replace(/^(peux.tu |tu peux |est.ce que tu peux |allez |vas.y |va.y )/, '').replace(/ (s.il te plait|stp)$/, '').trim();
@@ -2540,6 +2833,7 @@ async function haFind(words, domains) {
 async function local(raw) {
   const t = norm(raw).replace(/^(ok |dis |hey |he )?louis[ ,]*/, '').trim();
   const gv = await gameVoice(t, raw); if (gv) return gv;
+  const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
   const bm = bodyOn() && bodyVoice(t); if (bm) return bm;
   if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Et voilà, photo enregistrée !', 'Clic ! C’est dans ta galerie.', 'Magnifique ! Photo enregistrée.']) : 'Ma caméra n’est pas disponible.' }; }
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
@@ -2648,7 +2942,7 @@ async function ecoAsk(text) {
         const res = await brain({
           systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
           contents: eco.hist,
-          tools: [{ functionDeclarations: (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
+          tools: [{ functionDeclarations: cfg.kid ? TOOLS : (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
         });
         entry.tier = Math.max(entry.tier, res.tier); entry.who = res.who; if (res.trail) entry.note = res.trail; entry.model = res.model; entry.cost += res.cost; addSpend(res.tier, res.cost);
         const parts = (res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts) || [];
@@ -2675,7 +2969,7 @@ async function ecoAsk(text) {
   if (reply) { louisTxt = reply.replace(/[*_#`]/g, ''); entry.reply = louisTxt.slice(0, 300); renderSubs(); moodFrom(louisTxt); }
   if (entry.reply !== '(jeu)') logEx(entry);
   if (reply) await speak(louisTxt);
-  trimHist();
+  trimHist(); smartNext = false;
   if (!eco.on) return;
   lastActivity = Date.now();
   if (wantSleep) return endSession();
@@ -2960,6 +3254,11 @@ function refreshSettings() {
   $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
   $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
+  radioList($('persoList'), [['taquin', 'Taquin', 'curieux et chaleureux'], ['calme', 'Calme', 'doux et rassurant'], ['rigolo', 'Rigolo', 'blagues et jeux de mots'], ['serieux', 'Sérieux', 'droit au but'], ['poete', 'Poète', 'rêveur']], cfg.perso, (v) => { cfg.perso = v; saveCfg(); refreshSettings(); });
+  radioList($('bavardList'), [['peu', 'Peu', 'une phrase, et rarement de lui-même'], ['normal', 'Normalement', ''], ['beaucoup', 'Beaucoup', 'développe et relance']], cfg.bavard, (v) => { cfg.bavard = v; saveCfg(); refreshSettings(); });
+  radioList($('needsList'), [['normal', 'Il le dit', 'émotions et petites phrases'], ['discret', 'Discret', 'seulement ses yeux'], ['off', 'Désactivés', '']], cfg.needs, (v) => { cfg.needs = v; saveCfg(); refreshSettings(); });
+  $('cfgMorning').checked = cfg.morning !== false; $('cfgFetes').checked = cfg.fetes !== false; $('cfgKid').checked = !!cfg.kid; if (document.activeElement !== $('cfgKidBed')) $('cfgKidBed').value = cfg.kidBed || '';
+  $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
   $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
   $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté'; paintBody();
@@ -3054,9 +3353,16 @@ dlg.addEventListener('click', (e) => {
 });
 dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPage(''); else closeSettings(); });
 // Enregistrement automatique
-const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgBips: 'bips', cfgMouth: 'mouth', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs' };
+const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgBips: 'bips', cfgMouth: 'mouth', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning', cfgFetes: 'fetes' };
 for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); if (/^cfgSee(Gest|Obj)$/.test(id)) loadExtraVision(); };
 $('cfgCamera').onchange = () => { cfg.camera = $('cfgCamera').checked; saveCfg(); refreshSettings(); if (cfg.camera) { if ($('start').style.display === 'none') startCamera(); } else stopCamera(); };
+$('cfgKid').onchange = async () => {
+  const want = $('cfgKid').checked;
+  if (want) { const p = prompt('Choisis un code à 4 chiffres. Il sera demandé pour enlever le mode enfant.'); if (!p || !/^\d{4}$/.test(p.trim())) { $('cfgKid').checked = false; return; } cfg.kidPin = await sha(p.trim()); cfg.kid = true; }
+  else { const p = prompt('Code du mode enfant :'); if (!p || await sha(p.trim()) !== cfg.kidPin) { $('cfgKid').checked = true; alert('Code incorrect.'); return; } cfg.kid = false; }
+  saveCfg(); refreshSettings();
+};
+$('cfgKidBed').onchange = () => { cfg.kidBed = $('cfgKidBed').value; saveCfg(); };
 $('cfgDirect').onchange = () => { cfg.eco = !$('cfgDirect').checked; saveCfg(); paintEco(); refreshSettings(); };
 $('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').textContent = cfg.idleSec + ' s'; saveCfg(); };
 $('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
@@ -3168,7 +3474,7 @@ $('startBtn').onclick = async () => {
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { local, gameVoice, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
+if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, reminders: () => reminders, parseWhen, festive, annivToday, veilleuse, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake };
 </script>
 </body>
 </html>
