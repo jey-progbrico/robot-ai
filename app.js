@@ -85,7 +85,9 @@ async function createMemFile() {
   try { await useMemFile(await showSaveFilePicker({ suggestedName: 'louis-memoire.md', types: fileTypes }), false); } catch {}
 }
 async function openMemFile() {
-  try { const [h] = await showOpenFilePicker({ types: fileTypes, multiple: false }); await useMemFile(h, true); } catch {}
+  try { const [h] = await showOpenFilePicker({ types: fileTypes, multiple: false });
+    if (memory.length && !confirm(`Remplacer les ${memory.length} souvenirs actuels par ceux de cette copie ?`)) return;
+    await useMemFile(h, true); } catch {}
 }
 // au démarrage (geste de l'utilisateur) : réautoriser le fichier et le relire s'il a été modifié à la main
 async function resumeMemFile(gesture) {
@@ -105,13 +107,15 @@ function paintMemFile() {
   const box = $('memFileBox'), foot = $('memFileFoot'), wz = $('wzMemBox'); if (!box) return;
   const at = memFileAt ? new Date(memFileAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   let html = '', ft = '';
-  if (memFileState === 'unsupported') { html = `<div class="sx-row"><span class="sx-lbl">Dans ce navigateur seulement</span></div>`; ft = 'Ce navigateur ne permet pas d’écrire dans un fichier (c’est possible sur Android avec Chrome). Pense à télécharger une copie de temps en temps, en bas de cette page.'; }
-  else if (memFileState === 'ok') { html = `<div class="sx-row"><span class="sx-lbl">louis-memoire.md</span><span class="sx-val">enregistré ✓ ${at}</span></div><button class="sx-row sx-link" data-mf="open">Utiliser un autre fichier</button>`; ft = 'Louis écrit ce fichier à chaque nouveau souvenir. Même si les données du navigateur sont effacées, il suffit de rouvrir ce fichier pour tout retrouver.'; }
-  else if (memFileState === 'needperm') { html = `<button class="sx-row sx-link" data-mf="perm">Réautoriser le fichier mémoire<span class="sx-val">à faire</span></button>`; ft = 'Les souvenirs sont bien gardés dans le téléphone. Pour les recopier aussi dans le fichier, touche le bouton : Chrome demande l’accès à chaque ouverture, alors Louis ne le redemande tout seul qu’une fois par semaine.'; }
-  else if (memFileState === 'error') { html = `<div class="sx-row"><span class="sx-lbl">Fichier introuvable ou illisible</span></div><button class="sx-row sx-link" data-mf="create">Créer un nouveau fichier</button><button class="sx-row sx-link" data-mf="open">Ouvrir un fichier existant</button>`; ft = 'Le fichier a peut-être été déplacé ou supprimé.'; }
-  else { html = `<button class="sx-row sx-link" data-mf="create">Créer mon fichier mémoire<span class="sx-val">recommandé</span></button><button class="sx-row sx-link" data-mf="open">J’ai déjà un fichier louis-memoire.md</button>`; ft = 'Pour l’instant, la mémoire est seulement dans le navigateur : si tu effaces les données de Chrome, elle disparaît. Avec un fichier sur le téléphone (par exemple dans Documents), elle est à l’abri.'; }
+  const n = memory.length, here = `<div class="sx-row"><span class="sx-lbl">Dans le téléphone</span><span class="sx-val">${n} souvenir${n > 1 ? 's' : ''} ✓</span></div>`;
+  const get = `<button class="sx-row sx-link" data-mf="open">Récupérer mes souvenirs depuis une copie</button>`;
+  if (memFileState === 'unsupported') { html = here; ft = 'Louis garde ses souvenirs dans le téléphone. Ce navigateur ne permet pas de tenir une copie à jour dans un fichier : utilise « Sauvegarder tout » en bas de cette page de temps en temps.'; }
+  else if (memFileState === 'ok') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">à jour ✓ ${at}</span></div>` + get; ft = 'Louis se sert des souvenirs gardés dans le téléphone, et en recopie une copie de secours dans le fichier louis-memoire.md. Si un jour ils disparaissent (données de Chrome effacées, nouveau téléphone), touche « Récupérer mes souvenirs depuis une copie » et choisis ce fichier.'; }
+  else if (memFileState === 'needperm') { html = here + `<button class="sx-row sx-link" data-mf="perm">Mettre la copie de secours à jour<span class="sx-val">à faire</span></button>` + get; ft = 'Tes souvenirs sont bien dans le téléphone. Seule la copie de secours (le fichier) attend : Chrome demande l’accès à chaque ouverture, alors Louis ne le redemande tout seul qu’une fois par semaine. Touche le bouton pour la mettre à jour maintenant.'; }
+  else if (memFileState === 'error') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours introuvable</span></div><button class="sx-row sx-link" data-mf="create">Créer une nouvelle copie de secours</button>` + get; ft = 'Le fichier a peut-être été déplacé ou supprimé. Tes souvenirs sont toujours dans le téléphone.'; }
+  else { html = here + `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours<span class="sx-val">recommandé</span></button>` + get; ft = 'Louis garde ses souvenirs dans le téléphone. Si tu effaces les données de Chrome ou si tu changes de téléphone, ils disparaissent : une copie de secours (un fichier, par exemple dans Documents) permet de tout récupérer.'; }
   box.innerHTML = html; foot.textContent = ft;
-  if (wz) { wz.innerHTML = memFileState === 'ok' ? `<div class="sx-row"><span class="sx-lbl">louis-memoire.md</span><span class="sx-val">✓</span></div>` : memFileState === 'unsupported' ? `<div class="sx-row"><span class="sx-lbl hint">Mémoire gardée dans le navigateur</span></div>` : `<button class="sx-row sx-link" data-mf="create">Créer mon fichier mémoire</button><button class="sx-row sx-link" data-mf="open">J’ai déjà un fichier</button>`; }
+  if (wz) { wz.innerHTML = memFileState === 'ok' ? `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">✓</span></div>` : memFileState === 'unsupported' ? `<div class="sx-row"><span class="sx-lbl hint">Mémoire gardée dans le navigateur</span></div>` : `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours de ses souvenirs</button><button class="sx-row sx-link" data-mf="open">Récupérer mes souvenirs depuis une copie</button>`; }
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-mf]'); if (!b) return; const a = b.dataset.mf; if (a === 'create') createMemFile(); else if (a === 'open') openMemFile(); else resumeMemFile(true); });
 
@@ -3164,7 +3168,7 @@ $('startBtn').onclick = async () => {
   if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
   // Chrome sur Android oublie l'autorisation du fichier mémoire à chaque ouverture : on ne la redemande
   // qu'une fois par semaine, et seulement s'il y a de nouveaux souvenirs à recopier (ils restent de toute façon dans le téléphone)
-  { const last = store.get('louis.memFileOk', 0); resumeMemFile(memStamp > last + 3000 && Date.now() - last > 7 * 864e5); } try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+  { const last = store.get('louis.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); } try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
