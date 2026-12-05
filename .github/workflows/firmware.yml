@@ -1,4 +1,4 @@
-# Compile le programme du corps de Louis à chaque modification du dossier firmware/
+# Compile le programme du corps de Belzé à chaque modification du dossier firmware/
 # et dépose le fichier prêt à installer dans flash/ (servi par Vercel avec la page d'installation).
 name: Programme du corps
 on:
@@ -21,20 +21,20 @@ jobs:
           arduino-cli lib install "Adafruit NeoPixel"
       - name: Compiler
         run: |
-          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app --output-dir build firmware/louis-corps
+          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app --output-dir build firmware/belze-corps
           ls -la build
       - name: Fichier unique à installer
         run: |
           python3 -m pip install --quiet esptool
-          python3 -m esptool --chip esp32 merge_bin -o flash/louis-corps.bin --flash_mode dio --flash_freq 40m --flash_size 4MB \
-            0x1000 build/louis-corps.ino.bootloader.bin 0x8000 build/louis-corps.ino.partitions.bin \
-            0xe000 "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -1)" 0x10000 build/louis-corps.ino.bin
-          VERSION=$(grep -oP '#define VERSION "\K[^"]+' firmware/louis-corps/louis-corps.ino)
+          python3 -m esptool --chip esp32 merge_bin -o flash/belze-corps.bin --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 build/belze-corps.ino.bootloader.bin 0x8000 build/belze-corps.ino.partitions.bin \
+            0xe000 "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -1)" 0x10000 build/belze-corps.ino.bin
+          VERSION=$(grep -oP '#define VERSION "\K[^"]+' firmware/belze-corps/belze-corps.ino)
           python3 - "$VERSION" <<'PY'
           import json, sys
           v = sys.argv[1]
-          json.dump({"name": "Louis — corps", "version": v, "new_install_prompt_erase": True,
-                     "builds": [{"chipFamily": "ESP32", "parts": [{"path": "louis-corps.bin", "offset": 0}]}]},
+          json.dump({"name": "Belzé — corps", "version": v, "new_install_prompt_erase": True,
+                     "builds": [{"chipFamily": "ESP32", "parts": [{"path": "belze-corps.bin", "offset": 0}]}]},
                     open("flash/manifest.json", "w"), ensure_ascii=False, indent=2)
           PY
           ls -la flash
@@ -42,5 +42,5 @@ jobs:
         run: |
           git config user.name "Jérémy Courjeau"
           git config user.email "jey-progbrico@users.noreply.github.com"
-          git add flash/louis-corps.bin flash/manifest.json
+          git add flash/belze-corps.bin flash/manifest.json
           git diff --cached --quiet || (git commit -m "Programme du corps compilé" && git push)

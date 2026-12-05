@@ -15,7 +15,7 @@ async def main():
             c = await b.new_context(service_workers='block'); pg = await c.new_page()
             errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto('http://localhost:8799/index.html#demo')
-            await pg.evaluate("localStorage.clear(); localStorage.setItem('louis.cfg', JSON.stringify({keyFree:'x', v:2, wizardDone:true, camera:false}))")
+            await pg.evaluate("localStorage.clear(); localStorage.setItem('belze.cfg', JSON.stringify({keyFree:'x', v:2, wizardDone:true, camera:false}))")
             await pg.reload(); await pg.wait_for_timeout(800)
             for q, exp in phrases:
                 r = json.loads(await pg.evaluate(f"robotDemo.local({json.dumps(q)}).then(r => JSON.stringify(r))"))

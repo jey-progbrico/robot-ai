@@ -12,7 +12,7 @@ const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du
 // une phrase déjà dite ne se repaie jamais et marche hors ligne.
 const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 async function sha1(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-async function voiceCache(key, b64) { try { const c = await caches.open('louis-voix'), url = '/voix/' + key; if (b64) { await c.put(url, new Response(b64)); return b64; } const r = await c.match(url); return r ? await r.text() : null; } catch { return null; } }
+async function voiceCache(key, b64) { try { const c = await caches.open('belze-voix'), url = '/voix/' + key; if (b64) { await c.put(url, new Response(b64)); return b64; } const r = await c.match(url); return r ? await r.text() : null; } catch { return null; } }
 function playPcmRaw(b64) { // sans effet : la voix telle que Gemini la donne
   ensurePlay();
   const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
@@ -164,5 +164,5 @@ async function speak(text) {
 const ecoBtn = $('ecoBtn');
 const paintEco = () => ecoBtn.classList.toggle('on', !!cfg.eco);
 paintEco();
-ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('louis.cfg', cfg); paintEco(); buzz(15);
+ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('belze.cfg', cfg); paintEco(); buzz(15);
   say(cfg.eco ? (SR ? 'Mode éco. Radin.' : 'Mode éco impossible ici') : 'Mode direct. Ça va coûter.', 1800); };

@@ -14,7 +14,7 @@ Tu parles souvent de tes besoins : l'énergie de ta prison, qu'on s'occupe de to
 Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
 }
 let speakAnyBusy = false;
-// Louis prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
+// Belzé prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
 async function speakAny(text) {
   if (eco.on) return gsay(text);
   if (mode === 'sleep') { if (!awake) wake(); return blurt(text); }
@@ -22,8 +22,8 @@ async function speakAny(text) {
 }
 
 // ---- Besoins : énergie (batteries), affection (câlins), ennui (personne ne joue) ----
-let needs = store.get('louis.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
-function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('louis.needs', needs); }
+let needs = store.get('belze.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
+function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('belze.needs', needs); }
 const needGap = (min) => min * 60000 * 0.6; // il est bavard : il réclame souvent
 const someoneHere = () => performance.now() - eye.faceSeen < 20000;
 const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 22; };
@@ -86,7 +86,7 @@ function grumbleWeather(min, rain) {
   return pick(['Rien de passionnant.', 'Bref, une journée comme les autres.', '']);
 }
 // ---- Bonjour du matin avec conseil météo ----
-let morningDay = store.get('louis.morning', '');
+let morningDay = store.get('belze.morning', '');
 async function morningAdvice() {
   if (!cfg.city) return '';
   try {
@@ -106,7 +106,7 @@ setInterval(async () => {
   const d = new Date(), key = d.toDateString();
   if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep) return;
   const h = d.getHours(); if (h < 6 || h >= 12) return;
-  morningDay = key; store.set('louis.morning', key);
+  morningDay = key; store.set('belze.morning', key);
   const bd = annivToday();
   if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')}. Un an de plus. Moi, je ne vieillis pas, je rouille.`); return; }
   if (cfg.morning === false) return;
@@ -116,8 +116,8 @@ setInterval(async () => {
 }, 5000);
 
 // ---- Rappels ----
-let reminders = store.get('louis.reminders', []);
-function saveRem() { store.set('louis.reminders', reminders); }
+let reminders = store.get('belze.reminders', []);
+function saveRem() { store.set('belze.reminders', reminders); }
 function parseWhen(t) {
   let m = t.match(/\bdans (\d+|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt|trente|quarante|cinquante) ?(secondes?|sec|minutes?|min|heures?|h)\b( et demie?)?/);
   if (m) { const v = parseNum(m[1]) || 1, u = /^s/.test(m[2]) ? 1000 : /^h/.test(m[2]) ? 3600000 : 60000; return { at: Date.now() + v * u + (m[3] ? u / 2 : 0), txt: m[0] }; }
@@ -144,7 +144,7 @@ setInterval(() => {
 }, 5000);
 
 // ---- Liste de courses (Home Assistant si une liste existe, sinon dans le téléphone) ----
-let courses = store.get('louis.courses', []);
+let courses = store.get('belze.courses', []);
 async function haTodo() {
   if (!haReady()) return null;
   try { const l = (await haStates()).filter(s => s.entity_id.startsWith('todo.')); return (l.find(s => /course|shopping/.test(norm(s.entity_id + ' ' + (s.attributes.friendly_name || '')))) || l[0] || {}).entity_id || null; } catch { return null; }
@@ -152,7 +152,7 @@ async function haTodo() {
 async function coursesAdd(items) {
   const id = await haTodo();
   if (id) { for (const it of items) await ha('/api/services/todo/add_item', { entity_id: id, item: cap(it) }); return 'maison'; }
-  for (const it of items) if (!courses.some(c => norm(c) === norm(it))) courses.push(it); store.set('louis.courses', courses); return 'tel';
+  for (const it of items) if (!courses.some(c => norm(c) === norm(it))) courses.push(it); store.set('belze.courses', courses); return 'tel';
 }
 async function coursesList() {
   const id = await haTodo();
@@ -162,7 +162,7 @@ async function coursesList() {
 async function coursesRemove(item) {
   const id = await haTodo();
   if (id) { await ha('/api/services/todo/remove_item', { entity_id: id, item: cap(item) }).catch(() => ha('/api/services/todo/update_item', { entity_id: id, item: cap(item), status: 'completed' })); return; }
-  courses = courses.filter(c => norm(c) !== norm(item)); store.set('louis.courses', courses);
+  courses = courses.filter(c => norm(c) !== norm(item)); store.set('belze.courses', courses);
 }
 const splitItems = (s) => s.replace(/\b(du|de la|de l.|des|un|une|le|la|les|l.)\s+/g, '').split(/\s*(?:,| et | puis )\s*/).map(x => x.trim()).filter(x => x.length > 1);
 
@@ -171,12 +171,12 @@ const RADIOS = { 'fip': 'fip', 'france inter': 'franceinter', 'inter': 'francein
 const radio = { el: null, name: '' };
 function radioPlay(key) {
   if (!radio.el) { radio.el = new Audio(); radio.el.preload = 'none'; }
-  radio.name = key; radio.el.src = `https://icecast.radiofrance.fr/${RADIOS[key]}-hifi.aac`; radio.el.volume = store.get('louis.radioVol', 0.6);
+  radio.name = key; radio.el.src = `https://icecast.radiofrance.fr/${RADIOS[key]}-hifi.aac`; radio.el.volume = store.get('belze.radioVol', 0.6);
   return radio.el.play().then(() => true).catch(() => false);
 }
 function radioStop() { if (radio.el) { radio.el.pause(); radio.el.removeAttribute('src'); radio.el.load(); } radio.name = ''; }
 // pendant qu'on lui parle, la radio baisse pour qu'il entende
-setInterval(() => { if (radio.el && radio.name) { const v = store.get('louis.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
+setInterval(() => { if (radio.el && radio.name) { const v = store.get('belze.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
 
 // ---- Commandes vocales du quotidien ----
 let smartNext = false;
@@ -206,14 +206,14 @@ async function lifeVoice(t, raw) {
   if (/liste (de|des) courses/.test(t) && /(qu.y a|quoi|lis|dis|donne|c.est quoi|il y a|montre)/.test(t)) {
     try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide. Comme ton frigo, j’imagine.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
   }
-  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste vidée. Bon appétit avec rien.', ok: 1 }; }
+  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('belze.courses', courses); return { say: 'Liste vidée. Bon appétit avec rien.', ok: 1 }; }
   // Radio
   if (/\bradio\b|\bfip\b|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t) && (/^(mets|met|lance|allume|joue|ecoute|on ecoute|coupe|arrete|eteins|stop|monte|baisse|plus fort|moins fort|je veux|tu peux mettre|peux.tu mettre)\b/.test(t) || /^(la radio|fip|france (inter|info|culture|musique)|franceinfo|mouv)$/.test(t))) {
     if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée. Enfin.', ok: 1 }; }
-    if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('louis.radioVol', 0.6) + 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
-    if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('louis.radioVol', 0.6) - 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
-    const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('louis.radio', 'fip');
-    store.set('louis.radio', key); quickEnd = true;
+    if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('belze.radioVol', 0.6) + 0.2); store.set('belze.radioVol', v); return { say: '', ok: 1 }; }
+    if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('belze.radioVol', 0.6) - 0.2); store.set('belze.radioVol', v); return { say: '', ok: 1 }; }
+    const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('belze.radio', 'fip');
+    store.set('belze.radio', key); quickEnd = true;
     const ok = await radioPlay(key); setEmotion('content', 2000); pNote();
     return { say: ok ? '' : 'La radio ne démarre pas. Vérifie ta connexion, moi je n’y suis pour rien.', ok: ok ? 1 : 0 };
   }

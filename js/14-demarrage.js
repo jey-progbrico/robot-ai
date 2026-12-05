@@ -63,10 +63,10 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installRow').hidden = false; });
 addEventListener('appinstalled', () => { installEvt = null; $('installRow').hidden = true; });
 $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('installRow').hidden = true; };
-// Démarrage : plus d'écran « Réveiller le grognon » à chaque ouverture. Louis démarre tout seul ;
+// Démarrage : plus d'écran « Réveiller le grognon » à chaque ouverture. Belzé démarre tout seul ;
 // ce qui exige un geste (son si le navigateur le bloque, plein écran, fichier mémoire) se débloque à la première touche, n'importe où.
 let booted = false;
-function bootLouis(gesture) {
+function bootBelze(gesture) {
   if (booted) return; booted = true;
   $('start').style.display = 'none';
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
@@ -85,11 +85,11 @@ async function firstTouch() {
   if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
   // Chrome sur Android oublie l'autorisation du fichier mémoire à chaque ouverture : on ne la redemande
   // qu'une fois par semaine, et seulement s'il y a de nouveaux souvenirs à recopier (ils restent de toute façon dans le téléphone)
-  { const last = store.get('louis.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); }
+  { const last = store.get('belze.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); }
 }
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (booted) firstTouch(); }, { capture: true });
-$('startBtn').onclick = () => bootLouis(true);
+$('startBtn').onclick = () => bootBelze(true);
 // réglages déjà faits : on démarre directement, sans page d'accueil
-if (!$('wiz').classList.contains('on')) bootLouis(false);
+if (!$('wiz').classList.contains('on')) bootBelze(false);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, annivToday, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake, sleepNow, setAmbient: (a) => { ambient = a; ambientAt = Date.now(); } };

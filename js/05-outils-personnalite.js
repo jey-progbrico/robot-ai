@@ -43,7 +43,7 @@ async function runTool(name, args) {
     case 'masquer_carte': hideCard(); weather = null; return 'ok';
     case 'meteo': return await meteo(args.ville);
     case 'minuteur': quickEnd = true; startTimer(args.secondes, args.libelle); return `minuteur lancé (${args.secondes} s)`;
-    case 'retenir': { const r = memRemember(args.fait, args.categorie, args.personne, args.remplace); if (memory.length > 60) store.set('louis.memAutoTidy', 1); return r; }
+    case 'retenir': { const r = memRemember(args.fait, args.categorie, args.personne, args.remplace); if (memory.length > 60) store.set('belze.memAutoTidy', 1); return r; }
     case 'oublier': {
       const q = norm(args.fait); const before = memory.length;
       memory = memory.filter(m => !norm(m.fait).includes(q) && !q.includes(norm(m.fait)) && !(m.qui && norm(m.qui) === q)); saveMem();
@@ -174,11 +174,11 @@ function wmo(c, day = 1) {
   return ['nuageux', 'Variable'];
 }
 async function geoOf(name) {
-  let geo = store.get('louis.geo.' + norm(name), null);
+  let geo = store.get('belze.geo.' + norm(name), null);
   if (!geo) {
     const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=fr&format=json`)).json();
     if (!g.results || !g.results.length) return null;
-    geo = { lat: g.results[0].latitude, lon: g.results[0].longitude, nom: g.results[0].name }; store.set('louis.geo.' + norm(name), geo);
+    geo = { lat: g.results[0].latitude, lon: g.results[0].longitude, nom: g.results[0].name }; store.set('belze.geo.' + norm(name), geo);
   }
   return geo;
 }

@@ -1,4 +1,4 @@
-// Actualité gratuite pour Louis : lit quelques flux RSS de médias français et renvoie les titres.
+// Actualité gratuite pour Belzé : lit quelques flux RSS de médias français et renvoie les titres.
 // Liste fermée de flux (pas d'adresse libre), rien n'est enregistré.
 const FEEDS = {
   une: ['https://www.francetvinfo.fr/titres.rss', 'https://www.lemonde.fr/rss/une.xml'],
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
   const items = [];
   await Promise.all(FEEDS[cat].map(async (url) => {
     try {
-      const r = await fetch(url, { headers: { 'User-Agent': 'Louis-robot (+https://louis-robot.vercel.app)' }, signal: AbortSignal.timeout(6000) });
+      const r = await fetch(url, { headers: { 'User-Agent': 'Belze (+https://belzebuth.vercel.app)' }, signal: AbortSignal.timeout(6000) });
       const xml = await r.text();
       const source = new URL(url).hostname.replace(/^www\./, '');
       for (const b of xml.split(/<item[\s>]/i).slice(1, 9)) {

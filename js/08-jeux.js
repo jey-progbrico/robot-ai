@@ -1,16 +1,16 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Jeux (sans IA sauf le quiz à thème) ============
 let game = null, lastBS = null, lastBSAt = 0, lastHand = { name: 'None', t: 0, fingers: -1 }, motionNow = 0, eyeTint = '', eyeTintUntil = 0, gsaying = false;
-let scores = store.get('louis.scores', {}), player = '';
+let scores = store.get('belze.scores', {}), player = '';
 const who = () => player || cfg.name || 'toi';
-function addStar(n = 1, name = who()) { scores[name] = (scores[name] || 0) + n; store.set('louis.scores', scores); }
+function addStar(n = 1, name = who()) { scores[name] = (scores[name] || 0) + n; store.set('belze.scores', scores); }
 const sleepMs = (ms) => new Promise(r => setTimeout(r, ms));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function tint(hex, ms) { eyeTint = hex; eyeTintUntil = performance.now() + ms; }
 function gtone(freq, ms = 250, vol = 0.18, type = 'triangle') {
   try { ensurePlay(); const t = playCtx.currentTime, o = playCtx.createOscillator(), g = playCtx.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000); o.connect(g); g.connect(playCtx.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); } catch {}
 }
-// Louis parle au milieu d'un jeu : on coupe l'écoute, il parle, puis il réécoute
+// Belzé parle au milieu d'un jeu : on coupe l'écoute, il parle, puis il réécoute
 async function gsay(text) {
   if (!text) return;
   if (!eco.on) { say(text, 2600); await sleepMs(Math.min(4000, 400 + text.length * 55)); return; }
@@ -18,7 +18,7 @@ async function gsay(text) {
   gsaying = true;
   clearTimeout(ecoSendTimer); ecoSendTimer = null; ecoPending = '';
   if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
-  louisTxt = text; renderSubs(); lastActivity = Date.now();
+  belzeTxt = text; renderSubs(); lastActivity = Date.now();
   try { await speak(text); } catch {}
   gsaying = false; lastActivity = Date.now();
   if (eco.on && !eco.rec && (mode === 'listen' || mode === 'think')) ecoListen();
@@ -217,8 +217,8 @@ const RIDDLES = [
   ['Je me lève en même temps que toi, je te suis partout, et je ne dis jamais rien. Qui suis-je ?', ['ombre'], 'ton ombre. Tout mon contraire']
 ];
 function gameDevinette() {
-  let used = store.get('louis.riddleIdx', 0), cur = null, found = 0;
-  const next = () => { cur = RIDDLES[used % RIDDLES.length]; used++; store.set('louis.riddleIdx', used); return cur[0]; };
+  let used = store.get('belze.riddleIdx', 0), cur = null, found = 0;
+  const next = () => { cur = RIDDLES[used % RIDDLES.length]; used++; store.set('belze.riddleIdx', used); return cur[0]; };
   return { name: 'devinette', intro: 'Une devinette. Fais un effort. ' + next(),
     onSpeech(t) {
       if (/\b(donne ma langue|je (ne )?sais pas|j.?sais pas|aucune idee|la reponse|indice|abandonne)\b/.test(t)) { const r = cur[2]; return { say: `C’était ${r}. Franchement. Une autre : ` + next() }; }
@@ -441,7 +441,7 @@ const JOKES = [
   'J’ai voulu raconter une blague sur les ascenseurs, mais elle ne marche qu’à certains étages.',
   'C’est l’histoire d’un pingouin qui respire par les fesses. Un jour il s’assoit, et il meurt. Elle est grasse, elle est bête, elle est parfaite.'
 ];
-function localJoke() { let k = store.get('louis.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('louis.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
+function localJoke() { let k = store.get('belze.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('belze.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
 const GAME_LIST = 'les jeux spécial grognon : le pire ou le pire, ce qui m’énerve, le jeu du silence, et le clash. Et les classiques : pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';

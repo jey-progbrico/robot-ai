@@ -19,17 +19,17 @@ const eco = { on: false, hist: [], rec: null, img: null };
 let synthOn = false;
 
 // ---- Dépenses et journal (tout reste sur le téléphone) ----
-let spend = store.get('louis.spend', {});
-let journal = store.get('louis.journal', []);
+let spend = store.get('belze.spend', {});
+let journal = store.get('belze.journal', []);
 function addSpend(tier, cost) {
   const d = today(); const s = spend[d] || (spend[d] = { t0: 0, t1: 0, t2: 0, cost: 0 });
   s['t' + tier]++; s.cost += cost || 0;
   const keys = Object.keys(spend).sort(); while (keys.length > 70) delete spend[keys.shift()];
-  store.set('louis.spend', spend);
+  store.set('belze.spend', spend);
 }
 const monthCost = () => { const m = today().slice(0, 7); return Object.entries(spend).filter(([d]) => d.startsWith(m)).reduce((a, [, s]) => a + s.cost, 0); };
 const budgetLeft = () => (+cfg.budget || 0) - monthCost();
-function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('louis.journal', journal); }
+function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('belze.journal', journal); }
 function costOf(model, u, modal) {
   const p = PRICE[model]; if (!p || !u) return 0;
   if (modal) return ((u.inT || 0) * p.in + (u.inA || 0) * (p.inA || p.in) + (u.outT || 0) * p.out + (u.outA || 0) * (p.outA || p.out)) / 1e6;
@@ -118,13 +118,13 @@ function forGemini(body) {
   return { ...body, contents };
 }
 // Recherche : Google (via Gemini) quand c'est possible, sinon Wikipédia et l'actualité RSS — gratuits pour tout le monde
-let groundFailAt = store.get('louis.groundFail', 0);
+let groundFailAt = store.get('belze.groundFail', 0);
 async function googleSearch(question) {
   const body = { contents: [{ role: 'user', parts: [{ text: question + "\nRéponds en français en 3 phrases maximum : les faits essentiels, avec la date si utile." }] }], tools: [{ google_search: {} }] };
   const txt = (j) => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
   if (cfg.keyFree && Date.now() - groundFailAt > 864e5) {
     try { const { j } = await geminiKey(cfg.keyFree, ['gemini-2.5-flash-lite', 'gemini-2.5-flash'], body); const t = txt(j); if (t) return t; }
-    catch { groundFailAt = Date.now(); store.set('louis.groundFail', groundFailAt); } // compte sans accès gratuit : on réessaiera demain
+    catch { groundFailAt = Date.now(); store.set('belze.groundFail', groundFailAt); } // compte sans accès gratuit : on réessaiera demain
   }
   if (cfg.apiKey && budgetLeft() > 0) {
     try { const { j, model } = await geminiKey(cfg.apiKey, ['gemini-3.1-flash-lite'], body); addSpend(2, costOf(model, j.usageMetadata) + 0.014); return txt(j); } catch {}
@@ -161,11 +161,11 @@ async function brain(body) {
   const errs = [];
   const base = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
   const GM = smartNext ? ['gemini-2.5-flash', ...base] : base;
-  if (cfg.llm === 'priorite' && !smartNext && store.get('louis.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
+  if (cfg.llm === 'priorite' && !smartNext && store.get('belze.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body), true); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
-  if (cfg.llm === 'secours' && store.get('louis.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
+  if (cfg.llm === 'secours' && store.get('belze.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
 

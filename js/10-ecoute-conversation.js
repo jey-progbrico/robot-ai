@@ -55,13 +55,13 @@ const llm = { engine: null, loading: null, pct: 0, err: '' };
 async function llmLoad(manual) {
   if (llm.engine) return llm.engine; if (llm.loading) return llm.loading;
   if (!navigator.gpu) { llm.err = 'WebGPU absent sur cet appareil'; throw new Error(llm.err); }
-  if (!manual && !store.get('louis.llmReady', false)) throw new Error('modèle local pas encore téléchargé');
+  if (!manual && !store.get('belze.llmReady', false)) throw new Error('modèle local pas encore téléchargé');
   const id = (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[0];
   llm.err = ''; llm.pct = 0;
   llm.loading = (async () => {
     const webllm = await import('https://esm.run/@mlc-ai/web-llm');
     const eng = await webllm.CreateMLCEngine(id, { initProgressCallback: (p) => { llm.pct = Math.round((p.progress || 0) * 100); const el = $('llmState'); if (el) el.textContent = llm.pct + ' %'; } });
-    llm.engine = eng; store.set('louis.llmReady', true); return eng;
+    llm.engine = eng; store.set('belze.llmReady', true); return eng;
   })().catch(e => { llm.err = String(e.message || e).slice(0, 160); llm.loading = null; throw e; });
   return llm.loading;
 }
@@ -74,7 +74,7 @@ async function llmChat(body) {
   return { j: { candidates: [{ content: { parts: [{ text }] } }] }, who: 'Téléphone (IA locale)', tier: 0, model: (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[0], cost: 0 };
 }
 // chargement discret au démarrage si le modèle a déjà été téléchargé
-setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('louis.llmReady', false)) llmLoad(false).catch(() => {}); }, 15000);
+setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('belze.llmReady', false)) llmLoad(false).catch(() => {}); }, 15000);
 
 // ============ Jeux du corps : cache-cache, disco (danse sur la musique), suivi de ligne ============
 function gameCache() {
@@ -153,7 +153,7 @@ function bodyVoice(t) {
 // ---- Étage 0 : ce que le téléphone sait faire seul (gratuit, instantané) ----
 const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50 };
 const VERB = { allume: 'allumer', allumer: 'allumer', active: 'allumer', lance: 'allumer', eteins: 'eteindre', eteint: 'eteindre', eteindre: 'eteindre', coupe: 'eteindre', arrete: 'eteindre', ouvre: 'ouvrir', ouvrir: 'ouvrir', ferme: 'fermer', fermer: 'fermer', monte: 'ouvrir', baisse: 'fermer', descends: 'fermer' };
-const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'louis', 'belze', 'belzebuth', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
+const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'belze', 'belzebuth', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
 function nameWords(t) { return norm(t).split(/[\s,.'’!?-]+/).filter(w => w.length > 2 && !STOPW.includes(w)); }
 async function haFind(words, domains) {
   const all = (await haStates()).filter(s => domains.includes(s.entity_id.split('.')[0]));
@@ -163,7 +163,7 @@ async function haFind(words, domains) {
   return scored[0].s;
 }
 async function local(raw) {
-  const t = norm(raw).replace(/^(ok |dis |hey |he )?(bel+e?[ -]?ze?bu(th|t|l)?|bel+e?[ -]?ze|louis)[ ,]*/, '').trim();
+  const t = norm(raw).replace(/^(ok |dis |hey |he )?(bel+e?[ -]?ze?bu(th|t|l)?|bel+e?[ -]?ze|belzebuth|belze)[ ,]*/, '').trim();
   const gv = await gameVoice(t, raw); if (gv) return gv;
   const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
   const bg = bodyGameVoice(t); if (bg) return bg;
@@ -172,9 +172,9 @@ async function local(raw) {
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Autorise-la, je ne lis pas dans le noir.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
   if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne au fond de ma prison. Ne me réveille pas pour rien.']) }; }
-  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( belzebuth| belze| louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
-  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( belzebuth| belze| louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
-  if (/^(ca va|comment ca va|tu vas bien|ca va belze|ca va belzebuth|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
+  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( belzebuth| belze)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
+  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( belzebuth| belze)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
+  if (/^(ca va|comment ca va|tu vas bien|ca va belze|ca va belzebuth)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
   if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé. Le reste se repose, eux au moins.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
   if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}. ${pick(['T’as pas de montre ?', 'Le temps passe, et toi tu ne fais rien.', 'Tu me remercieras plus tard.', ''])}`.trim() }; }
@@ -221,8 +221,8 @@ const PAUSES = { rapide: 700, normal: 1400, patient: 2400 };
 const UNFINISHED = /\b(et|ou|mais|donc|alors|parce que|pour|avec|de|du|des|le|la|les|un|une|a|au|aux|en|dans|sur|que|qui|qu|si|est-ce que|euh|heu|bah|ben|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cette|quel|quelle|comment|combien)$/;
 let ecoPending = '', ecoSendTimer = null;
 // Envoyer sans attendre le silence (télé, chuchotements) : mot de fin, appui sur l'écran, pouce levé, ou 15 s de parole
-const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi belze|a toi belzebuth|a toi louis|termine|over)[\s.!?]*$/;
-const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi belzé|à toi belzébuth|a toi belze|à toi louis|a toi louis|terminé|termine|over)[\s.!?]*$/i;
+const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi belze|a toi belzebuth|termine|over)[\s.!?]*$/;
+const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi belzé|à toi belzébuth|a toi belze|terminé|termine|over)[\s.!?]*$/i;
 function ecoSendNow() {
   if (!eco.on || mode !== 'listen') return false;
   if (eco.rec && eco.rec.send) return eco.rec.send(); // oreille Whisper
@@ -252,7 +252,7 @@ function ecoListen() {
   r.onresult = (ev) => {
     let t = ''; for (let i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTxt = t; }
     clearTimeout(ecoSendTimer); ecoSendTimer = null; // il reparle : on attend la fin
-    youTxt = (ecoPending + ' ' + t).trim(); louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
+    youTxt = (ecoPending + ' ' + t).trim(); belzeTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
     if (!eco.talkSince) eco.talkSince = Date.now();
     // la caméra voit ton visage et ta bouche ne bouge plus depuis 1,8 s : ce qu'il entend encore, c'est la télé ou quelqu'un d'autre
     const pnow = performance.now(), faceOn = pnow - mouthSeenAt < 700, mouthStill = faceOn && mouthMovedAt && pnow - mouthMovedAt > 1800 && Date.now() - eco.talkSince > 2500;
@@ -318,14 +318,14 @@ async function ecoAsk(text) {
   streamHook = null;
   entry.ms = Math.round(performance.now() - t0);
   if (!eco.on) { logEx(entry); return; }
-  if (reply) { louisTxt = reply.replace(/[*_#`]/g, ''); entry.reply = louisTxt.slice(0, 300); renderSubs(); moodFrom(louisTxt); }
+  if (reply) { belzeTxt = reply.replace(/[*_#`]/g, ''); entry.reply = belzeTxt.slice(0, 300); renderSubs(); moodFrom(belzeTxt); }
   if (entry.reply !== '(jeu)') logEx(entry);
   if (early.length) { // une partie est déjà dite (ou en cours) : on ne dit que la suite
     await earlyChain;
-    let cur = 0; for (const e of early) { const k = louisTxt.indexOf(e, cur); if (k >= 0) cur = k + e.length; }
-    const rest = louisTxt.slice(cur).trim();
+    let cur = 0; for (const e of early) { const k = belzeTxt.indexOf(e, cur); if (k >= 0) cur = k + e.length; }
+    const rest = belzeTxt.slice(cur).trim();
     if (rest && eco.on) await speak(rest); else { await waitSpoken(); if (eco.on) mode = 'listen'; }
-  } else if (reply) await speak(louisTxt);
+  } else if (reply) await speak(belzeTxt);
   trimHist(); smartNext = false;
   if (!eco.on) return;
   lastActivity = Date.now();

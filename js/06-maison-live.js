@@ -5,13 +5,13 @@ const HA_READ = ['sensor', 'binary_sensor', 'weather'];
 const haReady = () => !!(cfg.haUrl && cfg.haToken);
 let haCache = { t: 0, states: [] };
 // Home Assistant : appel direct si possible, sinon via le relais /api/ha (aucune configuration à faire chez le testeur)
-let haVia = store.get('louis.haVia', {});
+let haVia = store.get('belze.haVia', {});
 async function haFetch(path, body) {
   let url = cfg.haUrl.trim().replace(/\/+$/, ''); if (url && !/^https?:\/\//.test(url) && !url.startsWith('/')) url = 'https://' + url;
   const init = { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + cfg.haToken, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined };
   if (url.startsWith(location.origin) || url.startsWith('/')) return fetch(url + path, init);
-  if (haVia[url] !== 'relai') { try { const r = await fetch(url + path, init); haVia[url] = 'direct'; store.set('louis.haVia', haVia); return r; } catch {} }
-  if (haVia[url] !== 'relai') { haVia[url] = 'relai'; store.set('louis.haVia', haVia); }
+  if (haVia[url] !== 'relai') { try { const r = await fetch(url + path, init); haVia[url] = 'direct'; store.set('belze.haVia', haVia); return r; } catch {} }
+  if (haVia[url] !== 'relai') { haVia[url] = 'relai'; store.set('belze.haVia', haVia); }
   return fetch('/api/ha?path=' + encodeURIComponent(path), { ...init, headers: { ...init.headers, 'X-HA-Base': url } });
 }
 async function ha(path, body) {
@@ -106,7 +106,7 @@ ${mem}`;
 }
 let livePaidNext = false;
 async function startSession(firstText = '') {
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('belze.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   if (ws || eco.on) return;
  
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
@@ -147,12 +147,12 @@ async function startSession(firstText = '') {
     if (sc) {
       if (sc.interrupted) { stopPlayback(); mode = 'listen'; }
       if (sc.inputTranscription && sc.inputTranscription.text) { endAt = 0; showSub('you', sc.inputTranscription.text); if (mode === 'listen') mode = 'think'; }
-      if (sc.outputTranscription && sc.outputTranscription.text) { showSub('louis', sc.outputTranscription.text); moodFrom(louisTxt); }
+      if (sc.outputTranscription && sc.outputTranscription.text) { showSub('belze', sc.outputTranscription.text); moodFrom(belzeTxt); }
       for (const p of (sc.modelTurn && sc.modelTurn.parts) || []) {
         if (p.inlineData && p.inlineData.data && (p.inlineData.mimeType || '').startsWith('audio')) { playPcm(p.inlineData.data); mode = 'speak'; }
       }
       if (sc.turnComplete) {
-        const waitEnd = () => { if (isSpeaking()) return setTimeout(waitEnd, 200); mode = 'listen'; lastActivity = Date.now(); youTxt = ''; louisTxt = '';
+        const waitEnd = () => { if (isSpeaking()) return setTimeout(waitEnd, 200); mode = 'listen'; lastActivity = Date.now(); youTxt = ''; belzeTxt = '';
           if (wantSleep) return endSession();
           if (quickEnd) { quickEnd = false; endAt = Date.now() + 5000; } };
         waitEnd();
@@ -184,22 +184,22 @@ function endSession() {
 function cleanupSession() {
   if (eco.wStream) { eco.wStream.getTracks().forEach(t => t.stop()); eco.wStream = null; } eco.wFail = false;
   if (game) { endGame(); beat(false); }
-  if (store.get('louis.memAutoTidy', 0) && (memory.length > 60 || store.get('louis.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('louis.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
+  if (store.get('belze.memAutoTidy', 0) && (memory.length > 60 || store.get('belze.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('belze.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
   clearInterval(idleInt); stopMic(); ws = null; ready = false; endAt = 0; hideSubs();
   if (mode !== 'off') { mode = 'sleep'; awake = !deepSleep; stim(); setTimeout(startWake, 500); }
 }
 
 // ============ Sous-titres ============
-let youTxt = '', louisTxt = '', subsTimer = null;
+let youTxt = '', belzeTxt = '', subsTimer = null;
 function showSub(who, t) {
-  if (who === 'you') { youTxt += t; louisTxt = ''; } else louisTxt += t;
+  if (who === 'you') { youTxt += t; belzeTxt = ''; } else belzeTxt += t;
   if (!cfg.subs) return;
-  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + louisTxt.replace(/</g, '&lt;');
+  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + belzeTxt.replace(/</g, '&lt;');
   clearTimeout(subsTimer); subsTimer = setTimeout(hideSubs, 8000);
 }
 function hideSubs() { subsEl.innerHTML = ''; }
 function renderSubs() {
   if (!cfg.subs) return;
-  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + louisTxt.replace(/</g, '&lt;');
+  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + belzeTxt.replace(/</g, '&lt;');
   clearTimeout(subsTimer); subsTimer = setTimeout(hideSubs, 10000);
 }

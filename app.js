@@ -5,16 +5,18 @@
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, 
   theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
+// reprise des données de Louis (l'ancien nom) : copiées une fois vers les clés belze.*
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('louis.')) { const n = 'belze.' + k.slice(6); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); } } } catch {}
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
+let cfg = { ...DEFAULTS, ...store.get('belze.cfg', {}) };
 // anciens réglages retirés (05/12) : on les efface pour garder un fichier propre
 for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice', 'voices', 'maleVoice', 'maleFixed']) delete cfg[k];
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
-if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
-let memory = store.get('louis.memory', []);
+if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('belze.cfg', cfg); }
+let memory = store.get('belze.memory', []);
 const MEM_CATS = [['famille', 'Famille et proches'], ['lieux', 'Lieux'], ['gouts', 'Goûts'], ['projets', 'Projets'], ['maison', 'Maison et objets'], ['habitudes', 'Habitudes'], ['divers', 'Divers']];
 const CAT_NAME = Object.fromEntries(MEM_CATS);
 const PROFILE = [['name', 'Prénom'], ['city', 'Ville'], ['pMetier', 'Métier ou occupation'], ['pPassions', 'Passions'], ['pProjets', 'Projets en cours'], ['pTon', 'Comment me parler'], ['fiche', 'Autre']];
@@ -30,13 +32,13 @@ function guessCat(m) {
   return { fait: m.fait, cat, qui, date: m.date || today() };
 }
 const today = () => new Date().toLocaleDateString('sv-SE');
-if (memory.some(m => !m.cat)) { memory = memory.map(m => m.cat ? m : guessCat(m)); store.set('louis.memory', memory); store.set('louis.memAutoTidy', 1); }
-let memStamp = store.get('louis.memStamp', 0);
-function saveMem(fromFile) { store.set('louis.memory', memory); if (!fromFile) { memStamp = Date.now(); store.set('louis.memStamp', memStamp); scheduleMemFile(); } }
+if (memory.some(m => !m.cat)) { memory = memory.map(m => m.cat ? m : guessCat(m)); store.set('belze.memory', memory); store.set('belze.memAutoTidy', 1); }
+let memStamp = store.get('belze.memStamp', 0);
+function saveMem(fromFile) { store.set('belze.memory', memory); if (!fromFile) { memStamp = Date.now(); store.set('belze.memStamp', memStamp); scheduleMemFile(); } }
 
-// ---- Fichier mémoire « louis-memoire.md » sur le téléphone ----
+// ---- Fichier mémoire « belze-memoire.md » sur le téléphone ----
 const FSA = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
-const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open('louis', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ko(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }; });
+const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open('belze', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ko(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }; });
 let memFile = null, memFileState = FSA ? 'none' : 'unsupported', memFileAt = 0, memFileTimer = null;
 const fileTypes = [{ description: 'Mémoire de Belzé', accept: { 'text/markdown': ['.md'] } }];
 function memToMd() {
@@ -74,7 +76,7 @@ async function writeMemFile() {
   try {
     if ((await memFile.queryPermission({ mode: 'readwrite' })) !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
     const w = await memFile.createWritable(); await w.write(memToMd()); await w.close();
-    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('louis.memStamp', memStamp); store.set('louis.memFileOk', memFileAt); paintMemFile();
+    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('belze.memStamp', memStamp); store.set('belze.memFileOk', memFileAt); paintMemFile();
   } catch (e) { memFileState = 'error'; paintMemFile(); logEx({ err: 'fichier mémoire : ' + String(e.message || e).slice(0, 120) }); }
 }
 async function useMemFile(handle, readIt) {
@@ -100,7 +102,7 @@ async function resumeMemFile(gesture) {
     if (p !== 'granted' && gesture) p = await memFile.requestPermission({ mode: 'readwrite' });
     if (p !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
     const f = await memFile.getFile();
-    if (f.lastModified > memStamp + 3000 && f.size) { applyMd(await f.text()); memStamp = f.lastModified; store.set('louis.memStamp', memStamp); }
+    if (f.lastModified > memStamp + 3000 && f.size) { applyMd(await f.text()); memStamp = f.lastModified; store.set('belze.memStamp', memStamp); }
     memFileState = 'ok'; memFileAt = f.lastModified; paintMemFile(); refreshSettings();
   } catch (e) { memFileState = 'error'; paintMemFile(); }
 }
@@ -111,8 +113,8 @@ function paintMemFile() {
   const n = memory.length, here = `<div class="sx-row"><span class="sx-lbl">Dans le téléphone</span><span class="sx-val">${n} souvenir${n > 1 ? 's' : ''} ✓</span></div>`;
   const get = `<button class="sx-row sx-link" data-mf="open">Récupérer mes souvenirs depuis une copie</button>`;
   if (memFileState === 'unsupported') { html = here; ft = 'Belzé garde ses souvenirs dans le téléphone. Ce navigateur ne permet pas de tenir une copie à jour dans un fichier : utilise « Sauvegarder tout » en bas de cette page de temps en temps.'; }
-  else if (memFileState === 'ok') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">à jour ✓ ${at}</span></div>` + get; ft = 'Louis se sert des souvenirs gardés dans le téléphone, et en recopie une copie de secours dans le fichier louis-memoire.md. Si un jour ils disparaissent (données de Chrome effacées, nouveau téléphone), touche « Récupérer mes souvenirs depuis une copie » et choisis ce fichier.'; }
-  else if (memFileState === 'needperm') { html = here + `<button class="sx-row sx-link" data-mf="perm">Mettre la copie de secours à jour<span class="sx-val">à faire</span></button>` + get; ft = 'Tes souvenirs sont bien dans le téléphone. Seule la copie de secours (le fichier) attend : Chrome demande l’accès à chaque ouverture, alors Louis ne le redemande tout seul qu’une fois par semaine. Touche le bouton pour la mettre à jour maintenant.'; }
+  else if (memFileState === 'ok') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">à jour ✓ ${at}</span></div>` + get; ft = 'Belzé se sert des souvenirs gardés dans le téléphone, et en recopie une copie de secours dans le fichier belze-memoire.md. Si un jour ils disparaissent (données de Chrome effacées, nouveau téléphone), touche « Récupérer mes souvenirs depuis une copie » et choisis ce fichier.'; }
+  else if (memFileState === 'needperm') { html = here + `<button class="sx-row sx-link" data-mf="perm">Mettre la copie de secours à jour<span class="sx-val">à faire</span></button>` + get; ft = 'Tes souvenirs sont bien dans le téléphone. Seule la copie de secours (le fichier) attend : Chrome demande l’accès à chaque ouverture, alors Belzé ne le redemande tout seul qu’une fois par semaine. Touche le bouton pour la mettre à jour maintenant.'; }
   else if (memFileState === 'error') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours introuvable</span></div><button class="sx-row sx-link" data-mf="create">Créer une nouvelle copie de secours</button>` + get; ft = 'Le fichier a peut-être été déplacé ou supprimé. Tes souvenirs sont toujours dans le téléphone.'; }
   else { html = here + `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours<span class="sx-val">recommandé</span></button>` + get; ft = 'Belzé garde ses souvenirs dans le téléphone. Si tu effaces les données de Chrome ou si tu changes de téléphone, ils disparaissent : une copie de secours (un fichier, par exemple dans Documents) permet de tout récupérer.'; }
   box.innerHTML = html; foot.textContent = ft;
@@ -140,8 +142,8 @@ ${JSON.stringify(memory.map(({ fait, cat, qui, date }) => ({ fait, cat, qui, dat
     const txt = j.candidates[0].content.parts.map(p => p.text || '').join('');
     const list = (JSON.parse(txt.replace(/^```(json)?|```$/g, '')).souvenirs || []).filter(x => x && x.fait && CAT_NAME[x.cat]).map(x => ({ fait: String(x.fait).trim(), cat: x.cat, qui: String(x.qui || '').trim(), date: today() }));
     if (!list.length || list.length > memory.length + 2) throw new Error('réponse inattendue');
-    store.set('louis.memory.bak', { t: Date.now(), memory }); memory = list; saveMem();
-    store.set('louis.memTidyAt', Date.now()); addSpend(tier, cost);
+    store.set('belze.memory.bak', { t: Date.now(), memory }); memory = list; saveMem();
+    store.set('belze.memTidyAt', Date.now()); addSpend(tier, cost);
     logEx({ heard: '(rangement de la mémoire)', tier, who, model, cost, reply: `${list.length} souvenirs après rangement` });
     refreshSettings(); return `rangé : ${list.length} souvenirs`;
   } catch (e) { logEx({ heard: '(rangement de la mémoire)', err: String(e.message || e).slice(0, 160) }); return manual ? 'rangement impossible' : ''; }
@@ -1055,7 +1057,7 @@ async function runTool(name, args) {
     case 'masquer_carte': hideCard(); weather = null; return 'ok';
     case 'meteo': return await meteo(args.ville);
     case 'minuteur': quickEnd = true; startTimer(args.secondes, args.libelle); return `minuteur lancé (${args.secondes} s)`;
-    case 'retenir': { const r = memRemember(args.fait, args.categorie, args.personne, args.remplace); if (memory.length > 60) store.set('louis.memAutoTidy', 1); return r; }
+    case 'retenir': { const r = memRemember(args.fait, args.categorie, args.personne, args.remplace); if (memory.length > 60) store.set('belze.memAutoTidy', 1); return r; }
     case 'oublier': {
       const q = norm(args.fait); const before = memory.length;
       memory = memory.filter(m => !norm(m.fait).includes(q) && !q.includes(norm(m.fait)) && !(m.qui && norm(m.qui) === q)); saveMem();
@@ -1186,11 +1188,11 @@ function wmo(c, day = 1) {
   return ['nuageux', 'Variable'];
 }
 async function geoOf(name) {
-  let geo = store.get('louis.geo.' + norm(name), null);
+  let geo = store.get('belze.geo.' + norm(name), null);
   if (!geo) {
     const g = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=fr&format=json`)).json();
     if (!g.results || !g.results.length) return null;
-    geo = { lat: g.results[0].latitude, lon: g.results[0].longitude, nom: g.results[0].name }; store.set('louis.geo.' + norm(name), geo);
+    geo = { lat: g.results[0].latitude, lon: g.results[0].longitude, nom: g.results[0].name }; store.set('belze.geo.' + norm(name), geo);
   }
   return geo;
 }
@@ -1296,13 +1298,13 @@ const HA_READ = ['sensor', 'binary_sensor', 'weather'];
 const haReady = () => !!(cfg.haUrl && cfg.haToken);
 let haCache = { t: 0, states: [] };
 // Home Assistant : appel direct si possible, sinon via le relais /api/ha (aucune configuration à faire chez le testeur)
-let haVia = store.get('louis.haVia', {});
+let haVia = store.get('belze.haVia', {});
 async function haFetch(path, body) {
   let url = cfg.haUrl.trim().replace(/\/+$/, ''); if (url && !/^https?:\/\//.test(url) && !url.startsWith('/')) url = 'https://' + url;
   const init = { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + cfg.haToken, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined };
   if (url.startsWith(location.origin) || url.startsWith('/')) return fetch(url + path, init);
-  if (haVia[url] !== 'relai') { try { const r = await fetch(url + path, init); haVia[url] = 'direct'; store.set('louis.haVia', haVia); return r; } catch {} }
-  if (haVia[url] !== 'relai') { haVia[url] = 'relai'; store.set('louis.haVia', haVia); }
+  if (haVia[url] !== 'relai') { try { const r = await fetch(url + path, init); haVia[url] = 'direct'; store.set('belze.haVia', haVia); return r; } catch {} }
+  if (haVia[url] !== 'relai') { haVia[url] = 'relai'; store.set('belze.haVia', haVia); }
   return fetch('/api/ha?path=' + encodeURIComponent(path), { ...init, headers: { ...init.headers, 'X-HA-Base': url } });
 }
 async function ha(path, body) {
@@ -1397,7 +1399,7 @@ ${mem}`;
 }
 let livePaidNext = false;
 async function startSession(firstText = '') {
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('belze.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   if (ws || eco.on) return;
  
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
@@ -1438,12 +1440,12 @@ async function startSession(firstText = '') {
     if (sc) {
       if (sc.interrupted) { stopPlayback(); mode = 'listen'; }
       if (sc.inputTranscription && sc.inputTranscription.text) { endAt = 0; showSub('you', sc.inputTranscription.text); if (mode === 'listen') mode = 'think'; }
-      if (sc.outputTranscription && sc.outputTranscription.text) { showSub('louis', sc.outputTranscription.text); moodFrom(louisTxt); }
+      if (sc.outputTranscription && sc.outputTranscription.text) { showSub('belze', sc.outputTranscription.text); moodFrom(belzeTxt); }
       for (const p of (sc.modelTurn && sc.modelTurn.parts) || []) {
         if (p.inlineData && p.inlineData.data && (p.inlineData.mimeType || '').startsWith('audio')) { playPcm(p.inlineData.data); mode = 'speak'; }
       }
       if (sc.turnComplete) {
-        const waitEnd = () => { if (isSpeaking()) return setTimeout(waitEnd, 200); mode = 'listen'; lastActivity = Date.now(); youTxt = ''; louisTxt = '';
+        const waitEnd = () => { if (isSpeaking()) return setTimeout(waitEnd, 200); mode = 'listen'; lastActivity = Date.now(); youTxt = ''; belzeTxt = '';
           if (wantSleep) return endSession();
           if (quickEnd) { quickEnd = false; endAt = Date.now() + 5000; } };
         waitEnd();
@@ -1475,23 +1477,23 @@ function endSession() {
 function cleanupSession() {
   if (eco.wStream) { eco.wStream.getTracks().forEach(t => t.stop()); eco.wStream = null; } eco.wFail = false;
   if (game) { endGame(); beat(false); }
-  if (store.get('louis.memAutoTidy', 0) && (memory.length > 60 || store.get('louis.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('louis.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
+  if (store.get('belze.memAutoTidy', 0) && (memory.length > 60 || store.get('belze.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('belze.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
   clearInterval(idleInt); stopMic(); ws = null; ready = false; endAt = 0; hideSubs();
   if (mode !== 'off') { mode = 'sleep'; awake = !deepSleep; stim(); setTimeout(startWake, 500); }
 }
 
 // ============ Sous-titres ============
-let youTxt = '', louisTxt = '', subsTimer = null;
+let youTxt = '', belzeTxt = '', subsTimer = null;
 function showSub(who, t) {
-  if (who === 'you') { youTxt += t; louisTxt = ''; } else louisTxt += t;
+  if (who === 'you') { youTxt += t; belzeTxt = ''; } else belzeTxt += t;
   if (!cfg.subs) return;
-  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + louisTxt.replace(/</g, '&lt;');
+  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + belzeTxt.replace(/</g, '&lt;');
   clearTimeout(subsTimer); subsTimer = setTimeout(hideSubs, 8000);
 }
 function hideSubs() { subsEl.innerHTML = ''; }
 function renderSubs() {
   if (!cfg.subs) return;
-  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + louisTxt.replace(/</g, '&lt;');
+  subsEl.innerHTML = (youTxt ? `<span class="you">${youTxt.replace(/</g, '&lt;')}</span>` : '') + belzeTxt.replace(/</g, '&lt;');
   clearTimeout(subsTimer); subsTimer = setTimeout(hideSubs, 10000);
 }
 
@@ -1517,17 +1519,17 @@ const eco = { on: false, hist: [], rec: null, img: null };
 let synthOn = false;
 
 // ---- Dépenses et journal (tout reste sur le téléphone) ----
-let spend = store.get('louis.spend', {});
-let journal = store.get('louis.journal', []);
+let spend = store.get('belze.spend', {});
+let journal = store.get('belze.journal', []);
 function addSpend(tier, cost) {
   const d = today(); const s = spend[d] || (spend[d] = { t0: 0, t1: 0, t2: 0, cost: 0 });
   s['t' + tier]++; s.cost += cost || 0;
   const keys = Object.keys(spend).sort(); while (keys.length > 70) delete spend[keys.shift()];
-  store.set('louis.spend', spend);
+  store.set('belze.spend', spend);
 }
 const monthCost = () => { const m = today().slice(0, 7); return Object.entries(spend).filter(([d]) => d.startsWith(m)).reduce((a, [, s]) => a + s.cost, 0); };
 const budgetLeft = () => (+cfg.budget || 0) - monthCost();
-function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('louis.journal', journal); }
+function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('belze.journal', journal); }
 function costOf(model, u, modal) {
   const p = PRICE[model]; if (!p || !u) return 0;
   if (modal) return ((u.inT || 0) * p.in + (u.inA || 0) * (p.inA || p.in) + (u.outT || 0) * p.out + (u.outA || 0) * (p.outA || p.out)) / 1e6;
@@ -1616,13 +1618,13 @@ function forGemini(body) {
   return { ...body, contents };
 }
 // Recherche : Google (via Gemini) quand c'est possible, sinon Wikipédia et l'actualité RSS — gratuits pour tout le monde
-let groundFailAt = store.get('louis.groundFail', 0);
+let groundFailAt = store.get('belze.groundFail', 0);
 async function googleSearch(question) {
   const body = { contents: [{ role: 'user', parts: [{ text: question + "\nRéponds en français en 3 phrases maximum : les faits essentiels, avec la date si utile." }] }], tools: [{ google_search: {} }] };
   const txt = (j) => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
   if (cfg.keyFree && Date.now() - groundFailAt > 864e5) {
     try { const { j } = await geminiKey(cfg.keyFree, ['gemini-2.5-flash-lite', 'gemini-2.5-flash'], body); const t = txt(j); if (t) return t; }
-    catch { groundFailAt = Date.now(); store.set('louis.groundFail', groundFailAt); } // compte sans accès gratuit : on réessaiera demain
+    catch { groundFailAt = Date.now(); store.set('belze.groundFail', groundFailAt); } // compte sans accès gratuit : on réessaiera demain
   }
   if (cfg.apiKey && budgetLeft() > 0) {
     try { const { j, model } = await geminiKey(cfg.apiKey, ['gemini-3.1-flash-lite'], body); addSpend(2, costOf(model, j.usageMetadata) + 0.014); return txt(j); } catch {}
@@ -1659,11 +1661,11 @@ async function brain(body) {
   const errs = [];
   const base = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
   const GM = smartNext ? ['gemini-2.5-flash', ...base] : base;
-  if (cfg.llm === 'priorite' && !smartNext && store.get('louis.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
+  if (cfg.llm === 'priorite' && !smartNext && store.get('belze.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body), true); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
-  if (cfg.llm === 'secours' && store.get('louis.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
+  if (cfg.llm === 'secours' && store.get('belze.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');
 }
 
@@ -1683,16 +1685,16 @@ const VISION_RE = /\b(regardes?( moi| ca| ce| cette| cet| qui| ici| bien| mon| m
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Jeux (sans IA sauf le quiz à thème) ============
 let game = null, lastBS = null, lastBSAt = 0, lastHand = { name: 'None', t: 0, fingers: -1 }, motionNow = 0, eyeTint = '', eyeTintUntil = 0, gsaying = false;
-let scores = store.get('louis.scores', {}), player = '';
+let scores = store.get('belze.scores', {}), player = '';
 const who = () => player || cfg.name || 'toi';
-function addStar(n = 1, name = who()) { scores[name] = (scores[name] || 0) + n; store.set('louis.scores', scores); }
+function addStar(n = 1, name = who()) { scores[name] = (scores[name] || 0) + n; store.set('belze.scores', scores); }
 const sleepMs = (ms) => new Promise(r => setTimeout(r, ms));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 function tint(hex, ms) { eyeTint = hex; eyeTintUntil = performance.now() + ms; }
 function gtone(freq, ms = 250, vol = 0.18, type = 'triangle') {
   try { ensurePlay(); const t = playCtx.currentTime, o = playCtx.createOscillator(), g = playCtx.createGain(); o.type = type; o.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000); o.connect(g); g.connect(playCtx.destination); o.start(t); o.stop(t + ms / 1000 + 0.02); } catch {}
 }
-// Louis parle au milieu d'un jeu : on coupe l'écoute, il parle, puis il réécoute
+// Belzé parle au milieu d'un jeu : on coupe l'écoute, il parle, puis il réécoute
 async function gsay(text) {
   if (!text) return;
   if (!eco.on) { say(text, 2600); await sleepMs(Math.min(4000, 400 + text.length * 55)); return; }
@@ -1700,7 +1702,7 @@ async function gsay(text) {
   gsaying = true;
   clearTimeout(ecoSendTimer); ecoSendTimer = null; ecoPending = '';
   if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
-  louisTxt = text; renderSubs(); lastActivity = Date.now();
+  belzeTxt = text; renderSubs(); lastActivity = Date.now();
   try { await speak(text); } catch {}
   gsaying = false; lastActivity = Date.now();
   if (eco.on && !eco.rec && (mode === 'listen' || mode === 'think')) ecoListen();
@@ -1899,8 +1901,8 @@ const RIDDLES = [
   ['Je me lève en même temps que toi, je te suis partout, et je ne dis jamais rien. Qui suis-je ?', ['ombre'], 'ton ombre. Tout mon contraire']
 ];
 function gameDevinette() {
-  let used = store.get('louis.riddleIdx', 0), cur = null, found = 0;
-  const next = () => { cur = RIDDLES[used % RIDDLES.length]; used++; store.set('louis.riddleIdx', used); return cur[0]; };
+  let used = store.get('belze.riddleIdx', 0), cur = null, found = 0;
+  const next = () => { cur = RIDDLES[used % RIDDLES.length]; used++; store.set('belze.riddleIdx', used); return cur[0]; };
   return { name: 'devinette', intro: 'Une devinette. Fais un effort. ' + next(),
     onSpeech(t) {
       if (/\b(donne ma langue|je (ne )?sais pas|j.?sais pas|aucune idee|la reponse|indice|abandonne)\b/.test(t)) { const r = cur[2]; return { say: `C’était ${r}. Franchement. Une autre : ` + next() }; }
@@ -2123,7 +2125,7 @@ const JOKES = [
   'J’ai voulu raconter une blague sur les ascenseurs, mais elle ne marche qu’à certains étages.',
   'C’est l’histoire d’un pingouin qui respire par les fesses. Un jour il s’assoit, et il meurt. Elle est grasse, elle est bête, elle est parfaite.'
 ];
-function localJoke() { let k = store.get('louis.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('louis.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
+function localJoke() { let k = store.get('belze.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('belze.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
 const GAME_LIST = 'les jeux spécial grognon : le pire ou le pire, ce qui m’énerve, le jeu du silence, et le clash. Et les classiques : pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';
@@ -2181,7 +2183,7 @@ Tu parles souvent de tes besoins : l'énergie de ta prison, qu'on s'occupe de to
 Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
 }
 let speakAnyBusy = false;
-// Louis prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
+// Belzé prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
 async function speakAny(text) {
   if (eco.on) return gsay(text);
   if (mode === 'sleep') { if (!awake) wake(); return blurt(text); }
@@ -2189,8 +2191,8 @@ async function speakAny(text) {
 }
 
 // ---- Besoins : énergie (batteries), affection (câlins), ennui (personne ne joue) ----
-let needs = store.get('louis.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
-function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('louis.needs', needs); }
+let needs = store.get('belze.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
+function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('belze.needs', needs); }
 const needGap = (min) => min * 60000 * 0.6; // il est bavard : il réclame souvent
 const someoneHere = () => performance.now() - eye.faceSeen < 20000;
 const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 22; };
@@ -2253,7 +2255,7 @@ function grumbleWeather(min, rain) {
   return pick(['Rien de passionnant.', 'Bref, une journée comme les autres.', '']);
 }
 // ---- Bonjour du matin avec conseil météo ----
-let morningDay = store.get('louis.morning', '');
+let morningDay = store.get('belze.morning', '');
 async function morningAdvice() {
   if (!cfg.city) return '';
   try {
@@ -2273,7 +2275,7 @@ setInterval(async () => {
   const d = new Date(), key = d.toDateString();
   if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep) return;
   const h = d.getHours(); if (h < 6 || h >= 12) return;
-  morningDay = key; store.set('louis.morning', key);
+  morningDay = key; store.set('belze.morning', key);
   const bd = annivToday();
   if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')}. Un an de plus. Moi, je ne vieillis pas, je rouille.`); return; }
   if (cfg.morning === false) return;
@@ -2283,8 +2285,8 @@ setInterval(async () => {
 }, 5000);
 
 // ---- Rappels ----
-let reminders = store.get('louis.reminders', []);
-function saveRem() { store.set('louis.reminders', reminders); }
+let reminders = store.get('belze.reminders', []);
+function saveRem() { store.set('belze.reminders', reminders); }
 function parseWhen(t) {
   let m = t.match(/\bdans (\d+|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|quinze|vingt|trente|quarante|cinquante) ?(secondes?|sec|minutes?|min|heures?|h)\b( et demie?)?/);
   if (m) { const v = parseNum(m[1]) || 1, u = /^s/.test(m[2]) ? 1000 : /^h/.test(m[2]) ? 3600000 : 60000; return { at: Date.now() + v * u + (m[3] ? u / 2 : 0), txt: m[0] }; }
@@ -2311,7 +2313,7 @@ setInterval(() => {
 }, 5000);
 
 // ---- Liste de courses (Home Assistant si une liste existe, sinon dans le téléphone) ----
-let courses = store.get('louis.courses', []);
+let courses = store.get('belze.courses', []);
 async function haTodo() {
   if (!haReady()) return null;
   try { const l = (await haStates()).filter(s => s.entity_id.startsWith('todo.')); return (l.find(s => /course|shopping/.test(norm(s.entity_id + ' ' + (s.attributes.friendly_name || '')))) || l[0] || {}).entity_id || null; } catch { return null; }
@@ -2319,7 +2321,7 @@ async function haTodo() {
 async function coursesAdd(items) {
   const id = await haTodo();
   if (id) { for (const it of items) await ha('/api/services/todo/add_item', { entity_id: id, item: cap(it) }); return 'maison'; }
-  for (const it of items) if (!courses.some(c => norm(c) === norm(it))) courses.push(it); store.set('louis.courses', courses); return 'tel';
+  for (const it of items) if (!courses.some(c => norm(c) === norm(it))) courses.push(it); store.set('belze.courses', courses); return 'tel';
 }
 async function coursesList() {
   const id = await haTodo();
@@ -2329,7 +2331,7 @@ async function coursesList() {
 async function coursesRemove(item) {
   const id = await haTodo();
   if (id) { await ha('/api/services/todo/remove_item', { entity_id: id, item: cap(item) }).catch(() => ha('/api/services/todo/update_item', { entity_id: id, item: cap(item), status: 'completed' })); return; }
-  courses = courses.filter(c => norm(c) !== norm(item)); store.set('louis.courses', courses);
+  courses = courses.filter(c => norm(c) !== norm(item)); store.set('belze.courses', courses);
 }
 const splitItems = (s) => s.replace(/\b(du|de la|de l.|des|un|une|le|la|les|l.)\s+/g, '').split(/\s*(?:,| et | puis )\s*/).map(x => x.trim()).filter(x => x.length > 1);
 
@@ -2338,12 +2340,12 @@ const RADIOS = { 'fip': 'fip', 'france inter': 'franceinter', 'inter': 'francein
 const radio = { el: null, name: '' };
 function radioPlay(key) {
   if (!radio.el) { radio.el = new Audio(); radio.el.preload = 'none'; }
-  radio.name = key; radio.el.src = `https://icecast.radiofrance.fr/${RADIOS[key]}-hifi.aac`; radio.el.volume = store.get('louis.radioVol', 0.6);
+  radio.name = key; radio.el.src = `https://icecast.radiofrance.fr/${RADIOS[key]}-hifi.aac`; radio.el.volume = store.get('belze.radioVol', 0.6);
   return radio.el.play().then(() => true).catch(() => false);
 }
 function radioStop() { if (radio.el) { radio.el.pause(); radio.el.removeAttribute('src'); radio.el.load(); } radio.name = ''; }
 // pendant qu'on lui parle, la radio baisse pour qu'il entende
-setInterval(() => { if (radio.el && radio.name) { const v = store.get('louis.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
+setInterval(() => { if (radio.el && radio.name) { const v = store.get('belze.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
 
 // ---- Commandes vocales du quotidien ----
 let smartNext = false;
@@ -2373,14 +2375,14 @@ async function lifeVoice(t, raw) {
   if (/liste (de|des) courses/.test(t) && /(qu.y a|quoi|lis|dis|donne|c.est quoi|il y a|montre)/.test(t)) {
     try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide. Comme ton frigo, j’imagine.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
   }
-  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste vidée. Bon appétit avec rien.', ok: 1 }; }
+  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('belze.courses', courses); return { say: 'Liste vidée. Bon appétit avec rien.', ok: 1 }; }
   // Radio
   if (/\bradio\b|\bfip\b|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t) && (/^(mets|met|lance|allume|joue|ecoute|on ecoute|coupe|arrete|eteins|stop|monte|baisse|plus fort|moins fort|je veux|tu peux mettre|peux.tu mettre)\b/.test(t) || /^(la radio|fip|france (inter|info|culture|musique)|franceinfo|mouv)$/.test(t))) {
     if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée. Enfin.', ok: 1 }; }
-    if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('louis.radioVol', 0.6) + 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
-    if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('louis.radioVol', 0.6) - 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
-    const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('louis.radio', 'fip');
-    store.set('louis.radio', key); quickEnd = true;
+    if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('belze.radioVol', 0.6) + 0.2); store.set('belze.radioVol', v); return { say: '', ok: 1 }; }
+    if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('belze.radioVol', 0.6) - 0.2); store.set('belze.radioVol', v); return { say: '', ok: 1 }; }
+    const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('belze.radio', 'fip');
+    store.set('belze.radio', key); quickEnd = true;
     const ok = await radioPlay(key); setEmotion('content', 2000); pNote();
     return { say: ok ? '' : 'La radio ne démarre pas. Vérifie ta connexion, moi je n’y suis pour rien.', ok: ok ? 1 : 0 };
   }
@@ -2454,13 +2456,13 @@ const llm = { engine: null, loading: null, pct: 0, err: '' };
 async function llmLoad(manual) {
   if (llm.engine) return llm.engine; if (llm.loading) return llm.loading;
   if (!navigator.gpu) { llm.err = 'WebGPU absent sur cet appareil'; throw new Error(llm.err); }
-  if (!manual && !store.get('louis.llmReady', false)) throw new Error('modèle local pas encore téléchargé');
+  if (!manual && !store.get('belze.llmReady', false)) throw new Error('modèle local pas encore téléchargé');
   const id = (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[0];
   llm.err = ''; llm.pct = 0;
   llm.loading = (async () => {
     const webllm = await import('https://esm.run/@mlc-ai/web-llm');
     const eng = await webllm.CreateMLCEngine(id, { initProgressCallback: (p) => { llm.pct = Math.round((p.progress || 0) * 100); const el = $('llmState'); if (el) el.textContent = llm.pct + ' %'; } });
-    llm.engine = eng; store.set('louis.llmReady', true); return eng;
+    llm.engine = eng; store.set('belze.llmReady', true); return eng;
   })().catch(e => { llm.err = String(e.message || e).slice(0, 160); llm.loading = null; throw e; });
   return llm.loading;
 }
@@ -2473,7 +2475,7 @@ async function llmChat(body) {
   return { j: { candidates: [{ content: { parts: [{ text }] } }] }, who: 'Téléphone (IA locale)', tier: 0, model: (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[0], cost: 0 };
 }
 // chargement discret au démarrage si le modèle a déjà été téléchargé
-setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('louis.llmReady', false)) llmLoad(false).catch(() => {}); }, 15000);
+setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('belze.llmReady', false)) llmLoad(false).catch(() => {}); }, 15000);
 
 // ============ Jeux du corps : cache-cache, disco (danse sur la musique), suivi de ligne ============
 function gameCache() {
@@ -2552,7 +2554,7 @@ function bodyVoice(t) {
 // ---- Étage 0 : ce que le téléphone sait faire seul (gratuit, instantané) ----
 const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50 };
 const VERB = { allume: 'allumer', allumer: 'allumer', active: 'allumer', lance: 'allumer', eteins: 'eteindre', eteint: 'eteindre', eteindre: 'eteindre', coupe: 'eteindre', arrete: 'eteindre', ouvre: 'ouvrir', ouvrir: 'ouvrir', ferme: 'fermer', fermer: 'fermer', monte: 'ouvrir', baisse: 'fermer', descends: 'fermer' };
-const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'louis', 'belze', 'belzebuth', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
+const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'belze', 'belzebuth', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
 function nameWords(t) { return norm(t).split(/[\s,.'’!?-]+/).filter(w => w.length > 2 && !STOPW.includes(w)); }
 async function haFind(words, domains) {
   const all = (await haStates()).filter(s => domains.includes(s.entity_id.split('.')[0]));
@@ -2562,7 +2564,7 @@ async function haFind(words, domains) {
   return scored[0].s;
 }
 async function local(raw) {
-  const t = norm(raw).replace(/^(ok |dis |hey |he )?(bel+e?[ -]?ze?bu(th|t|l)?|bel+e?[ -]?ze|louis)[ ,]*/, '').trim();
+  const t = norm(raw).replace(/^(ok |dis |hey |he )?(bel+e?[ -]?ze?bu(th|t|l)?|bel+e?[ -]?ze|belzebuth|belze)[ ,]*/, '').trim();
   const gv = await gameVoice(t, raw); if (gv) return gv;
   const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
   const bg = bodyGameVoice(t); if (bg) return bg;
@@ -2571,9 +2573,9 @@ async function local(raw) {
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Autorise-la, je ne lis pas dans le noir.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
   if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne au fond de ma prison. Ne me réveille pas pour rien.']) }; }
-  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( belzebuth| belze| louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
-  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( belzebuth| belze| louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
-  if (/^(ca va|comment ca va|tu vas bien|ca va belze|ca va belzebuth|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
+  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( belzebuth| belze)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
+  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( belzebuth| belze)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
+  if (/^(ca va|comment ca va|tu vas bien|ca va belze|ca va belzebuth)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
   if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé. Le reste se repose, eux au moins.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
   if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}. ${pick(['T’as pas de montre ?', 'Le temps passe, et toi tu ne fais rien.', 'Tu me remercieras plus tard.', ''])}`.trim() }; }
@@ -2620,8 +2622,8 @@ const PAUSES = { rapide: 700, normal: 1400, patient: 2400 };
 const UNFINISHED = /\b(et|ou|mais|donc|alors|parce que|pour|avec|de|du|des|le|la|les|un|une|a|au|aux|en|dans|sur|que|qui|qu|si|est-ce que|euh|heu|bah|ben|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cette|quel|quelle|comment|combien)$/;
 let ecoPending = '', ecoSendTimer = null;
 // Envoyer sans attendre le silence (télé, chuchotements) : mot de fin, appui sur l'écran, pouce levé, ou 15 s de parole
-const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi belze|a toi belzebuth|a toi louis|termine|over)[\s.!?]*$/;
-const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi belzé|à toi belzébuth|a toi belze|à toi louis|a toi louis|terminé|termine|over)[\s.!?]*$/i;
+const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi belze|a toi belzebuth|termine|over)[\s.!?]*$/;
+const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi belzé|à toi belzébuth|a toi belze|terminé|termine|over)[\s.!?]*$/i;
 function ecoSendNow() {
   if (!eco.on || mode !== 'listen') return false;
   if (eco.rec && eco.rec.send) return eco.rec.send(); // oreille Whisper
@@ -2651,7 +2653,7 @@ function ecoListen() {
   r.onresult = (ev) => {
     let t = ''; for (let i = 0; i < ev.results.length; i++) { t += ev.results[i][0].transcript; if (ev.results[i].isFinal) finalTxt = t; }
     clearTimeout(ecoSendTimer); ecoSendTimer = null; // il reparle : on attend la fin
-    youTxt = (ecoPending + ' ' + t).trim(); louisTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
+    youTxt = (ecoPending + ' ' + t).trim(); belzeTxt = ''; renderSubs(); eye.mic = 0.7; lastActivity = Date.now(); endAt = 0;
     if (!eco.talkSince) eco.talkSince = Date.now();
     // la caméra voit ton visage et ta bouche ne bouge plus depuis 1,8 s : ce qu'il entend encore, c'est la télé ou quelqu'un d'autre
     const pnow = performance.now(), faceOn = pnow - mouthSeenAt < 700, mouthStill = faceOn && mouthMovedAt && pnow - mouthMovedAt > 1800 && Date.now() - eco.talkSince > 2500;
@@ -2717,14 +2719,14 @@ async function ecoAsk(text) {
   streamHook = null;
   entry.ms = Math.round(performance.now() - t0);
   if (!eco.on) { logEx(entry); return; }
-  if (reply) { louisTxt = reply.replace(/[*_#`]/g, ''); entry.reply = louisTxt.slice(0, 300); renderSubs(); moodFrom(louisTxt); }
+  if (reply) { belzeTxt = reply.replace(/[*_#`]/g, ''); entry.reply = belzeTxt.slice(0, 300); renderSubs(); moodFrom(belzeTxt); }
   if (entry.reply !== '(jeu)') logEx(entry);
   if (early.length) { // une partie est déjà dite (ou en cours) : on ne dit que la suite
     await earlyChain;
-    let cur = 0; for (const e of early) { const k = louisTxt.indexOf(e, cur); if (k >= 0) cur = k + e.length; }
-    const rest = louisTxt.slice(cur).trim();
+    let cur = 0; for (const e of early) { const k = belzeTxt.indexOf(e, cur); if (k >= 0) cur = k + e.length; }
+    const rest = belzeTxt.slice(cur).trim();
     if (rest && eco.on) await speak(rest); else { await waitSpoken(); if (eco.on) mode = 'listen'; }
-  } else if (reply) await speak(louisTxt);
+  } else if (reply) await speak(belzeTxt);
   trimHist(); smartNext = false;
   if (!eco.on) return;
   lastActivity = Date.now();
@@ -2748,7 +2750,7 @@ const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du
 // une phrase déjà dite ne se repaie jamais et marche hors ligne.
 const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
 async function sha1(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
-async function voiceCache(key, b64) { try { const c = await caches.open('louis-voix'), url = '/voix/' + key; if (b64) { await c.put(url, new Response(b64)); return b64; } const r = await c.match(url); return r ? await r.text() : null; } catch { return null; } }
+async function voiceCache(key, b64) { try { const c = await caches.open('belze-voix'), url = '/voix/' + key; if (b64) { await c.put(url, new Response(b64)); return b64; } const r = await c.match(url); return r ? await r.text() : null; } catch { return null; } }
 function playPcmRaw(b64) { // sans effet : la voix telle que Gemini la donne
   ensurePlay();
   const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
@@ -2900,13 +2902,13 @@ async function speak(text) {
 const ecoBtn = $('ecoBtn');
 const paintEco = () => ecoBtn.classList.toggle('on', !!cfg.eco);
 paintEco();
-ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('louis.cfg', cfg); paintEco(); buzz(15);
+ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('belze.cfg', cfg); paintEco(); buzz(15);
   say(cfg.eco ? (SR ? 'Mode éco. Radin.' : 'Mode éco impossible ici') : 'Mode direct. Ça va coûter.', 1800); };
 
 // ---------- js/12-corps.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Corps (Bluetooth, service UART Nordic) ============
-// Programme de l'ESP32 : firmware/louis-corps/louis-corps.ino — protocole texte, une commande par ligne.
+// Programme de l'ESP32 : firmware/belze-corps/belze-corps.ino — protocole texte, une commande par ligne.
 const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXC = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let bleDev = null, bleChar = null, bleBuf = '', bleChain = Promise.resolve(), bleRetry = 0, bleUserOff = false;
 let following = false, followUntil = 0, lastFollowCmd = 0, bodyLog = [];
@@ -2917,7 +2919,7 @@ async function bleConnect() {
   if (bleChar) { bleUserOff = true; try { bleDev.gatt.disconnect(); } catch {} return; }
   if (!navigator.bluetooth) { $('bleState').textContent = 'Bluetooth indisponible ici (utilise Chrome)'; return; }
   try {
-    bleDev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Louis' }], optionalServices: [UART] });
+    bleDev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Belze' }], optionalServices: [UART] });
     bleDev.addEventListener('gattserverdisconnected', onBleLost);
     bleUserOff = false; await bleGatt();
   } catch (e) { $('bleState').textContent = /cancel/i.test(e.message) ? 'non connecté' : 'échec : ' + e.message.slice(0, 60); }
@@ -3112,7 +3114,7 @@ function showPage(p) {
   if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey)) fetchModels();
   refreshSettings();
 }
-function saveCfg(fromFile) { store.set('louis.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
+function saveCfg(fromFile) { store.set('belze.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
 function radioList(el, opts, value, onPick) {
   el.innerHTML = '';
   for (const [v, name, desc] of opts) {
@@ -3133,9 +3135,9 @@ function refreshSettings() {
   $('vVie').textContent = gx('grognon', 'grognonne');
   radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
   radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
-  radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
+  radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('belze.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
   $('llmSizeList').hidden = $('llmGet').parentElement.hidden = (cfg.llm || 'off') === 'off';
-  $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('louis.llmReady', false) ? 'téléchargé ✓' : '';
+  $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('belze.llmReady', false) ? 'téléchargé ✓' : '';
   $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
   $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté'; paintBody();
@@ -3159,7 +3161,7 @@ function refreshSettings() {
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
 }
-let models = store.get('louis.models', { gemini: [], groq: [], t: 0 });
+let models = store.get('belze.models', { gemini: [], groq: [], t: 0 });
 function priceTxt(id) { const p = PRICE[id]; return p ? ` · ${p.in} / ${p.out} $` : ''; }
 function renderModels() {
   const g = $('cfgGeminiModel'), q = $('cfgGroqModel');
@@ -3176,7 +3178,7 @@ async function fetchModels() {
       .filter(n => /^gemini/.test(n) && !/(tts|image|embedding|live|audio|vision|robotics|computer|exp-)/.test(n)).sort(); } } catch {}
   try { if (cfg.groqKey) { const j = await (await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.groqKey } })).json();
     out.groq = (j.data || []).map(m => m.id).filter(n => !/(whisper|tts|guard|playai|orpheus|prompt)/.test(n)).sort(); } } catch {}
-  models = out; store.set('louis.models', models);
+  models = out; store.set('belze.models', models);
   $('modelsState').textContent = `· ${out.gemini.length + out.groq.length} trouvés`; renderModels();
 }
 const memOpen = new Set(['famille']);
@@ -3197,7 +3199,7 @@ function renderMem() {
     html += `<input class="mem-add" data-cat="${c}" placeholder="+ Ajouter${c === 'famille' ? ' (ex. Emma : ma fille, 9 ans)' : ''}" enterkeyhint="done">`;
     d.innerHTML = html; box.appendChild(d);
   }
-  const bak = store.get('louis.memory.bak', null), at = store.get('louis.memTidyAt', 0);
+  const bak = store.get('belze.memory.bak', null), at = store.get('belze.memTidyAt', 0);
   $('memUndo').hidden = !bak; $('memTidyState').textContent = at ? 'dernier : ' + new Date(at).toLocaleDateString('fr-FR') : '';
 }
 $('memCats').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; memory.splice(+b.dataset.del, 1); saveMem(); renderMem(); });
@@ -3209,7 +3211,7 @@ $('memCats').addEventListener('focusout', (e) => {
 $('memCats').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.matches('.mem-add') || e.target.matches('.t'))) { e.preventDefault(); e.target.blur(); } });
 document.querySelectorAll('#pg-moi [data-cfg]').forEach(el => el.addEventListener('input', () => { cfg[el.dataset.cfg] = el.dataset.cfg === 'fiche' ? el.value : el.value.trim(); saveCfg(); if (el.dataset.cfg === 'city') { ambient = null; ambientAt = 0; } }));
 $('memTidy').onclick = async () => { $('memTidyState').textContent = 'rangement…'; $('memTidyState').textContent = await tidyMemory(true); renderMem(); };
-$('memUndo').onclick = () => { const b = store.get('louis.memory.bak', null); if (!b) return; memory = b.memory; store.set('louis.memory.bak', null); saveMem(); renderMem(); };
+$('memUndo').onclick = () => { const b = store.get('belze.memory.bak', null); if (!b) return; memory = b.memory; store.set('belze.memory.bak', null); saveMem(); renderMem(); };
 function openSettings(page) {
   if (!dlg.open) dlg.showModal();
   showPage(page || ((!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) ? 'cerveau' : ''));
@@ -3262,7 +3264,7 @@ let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
 const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
 let playing = '';
-async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
+async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Belzé
   if (playing) return; playing = tag; paintVoices();
   const id = candOf(v.k).id;
   try {
@@ -3328,16 +3330,16 @@ $('copyReport').onclick = async () => {
   const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
-$('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
+$('clearJournal').onclick = () => { journal = []; store.set('belze.journal', journal); renderJournal(); };
 $('allExport').onclick = () => {
-  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('louis.')) data[k] = localStorage.getItem(k); }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ louis: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
+  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('belze.')) data[k] = localStorage.getItem(k); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ belze: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
   a.download = `belze-sauvegarde-${today()}.json`; a.click();
 };
 $('allImport').onchange = async (e) => {
-  try { const d = JSON.parse(await e.target.files[0].text()); if (!d.louis || !d.data) throw 0;
+  try { const d = JSON.parse(await e.target.files[0].text()); if (!(d.belze || d.louis) || !d.data) throw 0;
     if (!confirm('Remplacer tout ce qui est dans ce téléphone par cette sauvegarde ?')) return;
-    for (const k in d.data) if (k.startsWith('louis.')) localStorage.setItem(k, d.data[k]);
+    for (const k in d.data) if (/^(belze|louis)\./.test(k)) localStorage.setItem(k.replace(/^louis\./, 'belze.'), d.data[k]); // les sauvegardes de Louis marchent aussi
     location.reload();
   } catch { alert('Ce fichier n’est pas une sauvegarde complète de Belzé.'); } finally { e.target.value = ''; }
 };
@@ -3420,10 +3422,10 @@ let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installRow').hidden = false; });
 addEventListener('appinstalled', () => { installEvt = null; $('installRow').hidden = true; });
 $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; $('installRow').hidden = true; };
-// Démarrage : plus d'écran « Réveiller le grognon » à chaque ouverture. Louis démarre tout seul ;
+// Démarrage : plus d'écran « Réveiller le grognon » à chaque ouverture. Belzé démarre tout seul ;
 // ce qui exige un geste (son si le navigateur le bloque, plein écran, fichier mémoire) se débloque à la première touche, n'importe où.
 let booted = false;
-function bootLouis(gesture) {
+function bootBelze(gesture) {
   if (booted) return; booted = true;
   $('start').style.display = 'none';
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
@@ -3442,11 +3444,11 @@ async function firstTouch() {
   if (!installed()) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch {} }
   // Chrome sur Android oublie l'autorisation du fichier mémoire à chaque ouverture : on ne la redemande
   // qu'une fois par semaine, et seulement s'il y a de nouveaux souvenirs à recopier (ils restent de toute façon dans le téléphone)
-  { const last = store.get('louis.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); }
+  { const last = store.get('belze.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); }
 }
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (booted) firstTouch(); }, { capture: true });
-$('startBtn').onclick = () => bootLouis(true);
+$('startBtn').onclick = () => bootBelze(true);
 // réglages déjà faits : on démarre directement, sans page d'accueil
-if (!$('wiz').classList.contains('on')) bootLouis(false);
+if (!$('wiz').classList.contains('on')) bootBelze(false);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, annivToday, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake, sleepNow, setAmbient: (a) => { ambient = a; ambientAt = Date.now(); } };

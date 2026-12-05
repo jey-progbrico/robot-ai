@@ -1,4 +1,4 @@
-# Câblage du corps de Louis (V5.1 / V6)
+# Câblage du corps de Belzé (V5.1 / V6)
 
 Le schéma complet, fil à fil, est à la **page 9 du manuel de montage** (`Manuel_Montage_Louis_V5-1.pdf`).
 Ce guide reprend les broches utilisées par le programme, et ajoute la **mesure de la batterie** (facultative).
@@ -46,7 +46,7 @@ L'ESP32 ne supporte que 3,3 V sur ses broches : on divise la tension de la batte
 
 1. Règle le step-down sur **5,0 V au multimètre**, avant de brancher quoi que ce soit dessus.
 2. Vérifie au multimètre : rouge = +, noir = −, à chaque premier branchement.
-3. Installe le programme : depuis un ordinateur, ouvre **louis-robot.vercel.app/flash** (interrupteur du robot sur ARRÊT pendant l'USB).
+3. Installe le programme : depuis un ordinateur, ouvre **belzebuth.vercel.app/flash** (interrupteur du robot sur ARRÊT pendant l'USB).
 4. Pose le robot **sur le sol** (pas sur la table) pour les premiers essais des moteurs.
 5. Dans l'app : Réglages › Corps › Connecter, puis le pavé de flèches :
    - une chenille part à l'envers → « Inverser le moteur » correspondant ;
@@ -57,5 +57,5 @@ L'ESP32 ne supporte que 3,3 V sur ses broches : on divise la tension de la batte
 
 ## Protocole (pour les curieux)
 
-Texte, une commande par ligne, par Bluetooth (service UART Nordic), nom `Louis-Corps`.
-Le détail des commandes est en tête de `louis-corps/louis-corps.ino`.
+Texte, une commande par ligne, par Bluetooth (service UART Nordic), nom `Belze-Corps`.
+Le détail des commandes est en tête de `belze-corps/belze-corps.ino`.

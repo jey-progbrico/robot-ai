@@ -3,16 +3,18 @@
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, 
   theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
+// reprise des données de Louis (l'ancien nom) : copiées une fois vers les clés belze.*
+try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('louis.')) { const n = 'belze.' + k.slice(6); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); } } } catch {}
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
+let cfg = { ...DEFAULTS, ...store.get('belze.cfg', {}) };
 // anciens réglages retirés (05/12) : on les efface pour garder un fichier propre
 for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice', 'voices', 'maleVoice', 'maleFixed']) delete cfg[k];
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
-if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
-let memory = store.get('louis.memory', []);
+if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('belze.cfg', cfg); }
+let memory = store.get('belze.memory', []);
 const MEM_CATS = [['famille', 'Famille et proches'], ['lieux', 'Lieux'], ['gouts', 'Goûts'], ['projets', 'Projets'], ['maison', 'Maison et objets'], ['habitudes', 'Habitudes'], ['divers', 'Divers']];
 const CAT_NAME = Object.fromEntries(MEM_CATS);
 const PROFILE = [['name', 'Prénom'], ['city', 'Ville'], ['pMetier', 'Métier ou occupation'], ['pPassions', 'Passions'], ['pProjets', 'Projets en cours'], ['pTon', 'Comment me parler'], ['fiche', 'Autre']];
@@ -28,13 +30,13 @@ function guessCat(m) {
   return { fait: m.fait, cat, qui, date: m.date || today() };
 }
 const today = () => new Date().toLocaleDateString('sv-SE');
-if (memory.some(m => !m.cat)) { memory = memory.map(m => m.cat ? m : guessCat(m)); store.set('louis.memory', memory); store.set('louis.memAutoTidy', 1); }
-let memStamp = store.get('louis.memStamp', 0);
-function saveMem(fromFile) { store.set('louis.memory', memory); if (!fromFile) { memStamp = Date.now(); store.set('louis.memStamp', memStamp); scheduleMemFile(); } }
+if (memory.some(m => !m.cat)) { memory = memory.map(m => m.cat ? m : guessCat(m)); store.set('belze.memory', memory); store.set('belze.memAutoTidy', 1); }
+let memStamp = store.get('belze.memStamp', 0);
+function saveMem(fromFile) { store.set('belze.memory', memory); if (!fromFile) { memStamp = Date.now(); store.set('belze.memStamp', memStamp); scheduleMemFile(); } }
 
-// ---- Fichier mémoire « louis-memoire.md » sur le téléphone ----
+// ---- Fichier mémoire « belze-memoire.md » sur le téléphone ----
 const FSA = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
-const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open('louis', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ko(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }; });
+const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open('belze', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ko(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }; });
 let memFile = null, memFileState = FSA ? 'none' : 'unsupported', memFileAt = 0, memFileTimer = null;
 const fileTypes = [{ description: 'Mémoire de Belzé', accept: { 'text/markdown': ['.md'] } }];
 function memToMd() {
@@ -72,7 +74,7 @@ async function writeMemFile() {
   try {
     if ((await memFile.queryPermission({ mode: 'readwrite' })) !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
     const w = await memFile.createWritable(); await w.write(memToMd()); await w.close();
-    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('louis.memStamp', memStamp); store.set('louis.memFileOk', memFileAt); paintMemFile();
+    memFileState = 'ok'; memFileAt = Date.now(); memStamp = memFileAt; store.set('belze.memStamp', memStamp); store.set('belze.memFileOk', memFileAt); paintMemFile();
   } catch (e) { memFileState = 'error'; paintMemFile(); logEx({ err: 'fichier mémoire : ' + String(e.message || e).slice(0, 120) }); }
 }
 async function useMemFile(handle, readIt) {
@@ -98,7 +100,7 @@ async function resumeMemFile(gesture) {
     if (p !== 'granted' && gesture) p = await memFile.requestPermission({ mode: 'readwrite' });
     if (p !== 'granted') { memFileState = 'needperm'; paintMemFile(); return; }
     const f = await memFile.getFile();
-    if (f.lastModified > memStamp + 3000 && f.size) { applyMd(await f.text()); memStamp = f.lastModified; store.set('louis.memStamp', memStamp); }
+    if (f.lastModified > memStamp + 3000 && f.size) { applyMd(await f.text()); memStamp = f.lastModified; store.set('belze.memStamp', memStamp); }
     memFileState = 'ok'; memFileAt = f.lastModified; paintMemFile(); refreshSettings();
   } catch (e) { memFileState = 'error'; paintMemFile(); }
 }
@@ -109,8 +111,8 @@ function paintMemFile() {
   const n = memory.length, here = `<div class="sx-row"><span class="sx-lbl">Dans le téléphone</span><span class="sx-val">${n} souvenir${n > 1 ? 's' : ''} ✓</span></div>`;
   const get = `<button class="sx-row sx-link" data-mf="open">Récupérer mes souvenirs depuis une copie</button>`;
   if (memFileState === 'unsupported') { html = here; ft = 'Belzé garde ses souvenirs dans le téléphone. Ce navigateur ne permet pas de tenir une copie à jour dans un fichier : utilise « Sauvegarder tout » en bas de cette page de temps en temps.'; }
-  else if (memFileState === 'ok') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">à jour ✓ ${at}</span></div>` + get; ft = 'Louis se sert des souvenirs gardés dans le téléphone, et en recopie une copie de secours dans le fichier louis-memoire.md. Si un jour ils disparaissent (données de Chrome effacées, nouveau téléphone), touche « Récupérer mes souvenirs depuis une copie » et choisis ce fichier.'; }
-  else if (memFileState === 'needperm') { html = here + `<button class="sx-row sx-link" data-mf="perm">Mettre la copie de secours à jour<span class="sx-val">à faire</span></button>` + get; ft = 'Tes souvenirs sont bien dans le téléphone. Seule la copie de secours (le fichier) attend : Chrome demande l’accès à chaque ouverture, alors Louis ne le redemande tout seul qu’une fois par semaine. Touche le bouton pour la mettre à jour maintenant.'; }
+  else if (memFileState === 'ok') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">à jour ✓ ${at}</span></div>` + get; ft = 'Belzé se sert des souvenirs gardés dans le téléphone, et en recopie une copie de secours dans le fichier belze-memoire.md. Si un jour ils disparaissent (données de Chrome effacées, nouveau téléphone), touche « Récupérer mes souvenirs depuis une copie » et choisis ce fichier.'; }
+  else if (memFileState === 'needperm') { html = here + `<button class="sx-row sx-link" data-mf="perm">Mettre la copie de secours à jour<span class="sx-val">à faire</span></button>` + get; ft = 'Tes souvenirs sont bien dans le téléphone. Seule la copie de secours (le fichier) attend : Chrome demande l’accès à chaque ouverture, alors Belzé ne le redemande tout seul qu’une fois par semaine. Touche le bouton pour la mettre à jour maintenant.'; }
   else if (memFileState === 'error') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours introuvable</span></div><button class="sx-row sx-link" data-mf="create">Créer une nouvelle copie de secours</button>` + get; ft = 'Le fichier a peut-être été déplacé ou supprimé. Tes souvenirs sont toujours dans le téléphone.'; }
   else { html = here + `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours<span class="sx-val">recommandé</span></button>` + get; ft = 'Belzé garde ses souvenirs dans le téléphone. Si tu effaces les données de Chrome ou si tu changes de téléphone, ils disparaissent : une copie de secours (un fichier, par exemple dans Documents) permet de tout récupérer.'; }
   box.innerHTML = html; foot.textContent = ft;
@@ -138,8 +140,8 @@ ${JSON.stringify(memory.map(({ fait, cat, qui, date }) => ({ fait, cat, qui, dat
     const txt = j.candidates[0].content.parts.map(p => p.text || '').join('');
     const list = (JSON.parse(txt.replace(/^```(json)?|```$/g, '')).souvenirs || []).filter(x => x && x.fait && CAT_NAME[x.cat]).map(x => ({ fait: String(x.fait).trim(), cat: x.cat, qui: String(x.qui || '').trim(), date: today() }));
     if (!list.length || list.length > memory.length + 2) throw new Error('réponse inattendue');
-    store.set('louis.memory.bak', { t: Date.now(), memory }); memory = list; saveMem();
-    store.set('louis.memTidyAt', Date.now()); addSpend(tier, cost);
+    store.set('belze.memory.bak', { t: Date.now(), memory }); memory = list; saveMem();
+    store.set('belze.memTidyAt', Date.now()); addSpend(tier, cost);
     logEx({ heard: '(rangement de la mémoire)', tier, who, model, cost, reply: `${list.length} souvenirs après rangement` });
     refreshSettings(); return `rangé : ${list.length} souvenirs`;
   } catch (e) { logEx({ heard: '(rangement de la mémoire)', err: String(e.message || e).slice(0, 160) }); return manual ? 'rangement impossible' : ''; }

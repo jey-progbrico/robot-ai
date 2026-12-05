@@ -1,6 +1,6 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Corps (Bluetooth, service UART Nordic) ============
-// Programme de l'ESP32 : firmware/louis-corps/louis-corps.ino — protocole texte, une commande par ligne.
+// Programme de l'ESP32 : firmware/belze-corps/belze-corps.ino — protocole texte, une commande par ligne.
 const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', TXC = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 let bleDev = null, bleChar = null, bleBuf = '', bleChain = Promise.resolve(), bleRetry = 0, bleUserOff = false;
 let following = false, followUntil = 0, lastFollowCmd = 0, bodyLog = [];
@@ -11,7 +11,7 @@ async function bleConnect() {
   if (bleChar) { bleUserOff = true; try { bleDev.gatt.disconnect(); } catch {} return; }
   if (!navigator.bluetooth) { $('bleState').textContent = 'Bluetooth indisponible ici (utilise Chrome)'; return; }
   try {
-    bleDev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Louis' }], optionalServices: [UART] });
+    bleDev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Belze' }], optionalServices: [UART] });
     bleDev.addEventListener('gattserverdisconnected', onBleLost);
     bleUserOff = false; await bleGatt();
   } catch (e) { $('bleState').textContent = /cancel/i.test(e.message) ? 'non connecté' : 'échec : ' + e.message.slice(0, 60); }

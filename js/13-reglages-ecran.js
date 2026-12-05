@@ -41,7 +41,7 @@ function showPage(p) {
   if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey)) fetchModels();
   refreshSettings();
 }
-function saveCfg(fromFile) { store.set('louis.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
+function saveCfg(fromFile) { store.set('belze.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
 function radioList(el, opts, value, onPick) {
   el.innerHTML = '';
   for (const [v, name, desc] of opts) {
@@ -62,9 +62,9 @@ function refreshSettings() {
   $('vVie').textContent = gx('grognon', 'grognonne');
   radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
   radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
-  radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
+  radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('belze.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
   $('llmSizeList').hidden = $('llmGet').parentElement.hidden = (cfg.llm || 'off') === 'off';
-  $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('louis.llmReady', false) ? 'téléchargé ✓' : '';
+  $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('belze.llmReady', false) ? 'téléchargé ✓' : '';
   $('vComportement').textContent = cfg.eco ? `économique · ${cfg.idleSec} s` : `direct · ${cfg.idleSec} s`;
   $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté'; paintBody();
@@ -88,7 +88,7 @@ function refreshSettings() {
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
 }
-let models = store.get('louis.models', { gemini: [], groq: [], t: 0 });
+let models = store.get('belze.models', { gemini: [], groq: [], t: 0 });
 function priceTxt(id) { const p = PRICE[id]; return p ? ` · ${p.in} / ${p.out} $` : ''; }
 function renderModels() {
   const g = $('cfgGeminiModel'), q = $('cfgGroqModel');
@@ -105,7 +105,7 @@ async function fetchModels() {
       .filter(n => /^gemini/.test(n) && !/(tts|image|embedding|live|audio|vision|robotics|computer|exp-)/.test(n)).sort(); } } catch {}
   try { if (cfg.groqKey) { const j = await (await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.groqKey } })).json();
     out.groq = (j.data || []).map(m => m.id).filter(n => !/(whisper|tts|guard|playai|orpheus|prompt)/.test(n)).sort(); } } catch {}
-  models = out; store.set('louis.models', models);
+  models = out; store.set('belze.models', models);
   $('modelsState').textContent = `· ${out.gemini.length + out.groq.length} trouvés`; renderModels();
 }
 const memOpen = new Set(['famille']);
@@ -126,7 +126,7 @@ function renderMem() {
     html += `<input class="mem-add" data-cat="${c}" placeholder="+ Ajouter${c === 'famille' ? ' (ex. Emma : ma fille, 9 ans)' : ''}" enterkeyhint="done">`;
     d.innerHTML = html; box.appendChild(d);
   }
-  const bak = store.get('louis.memory.bak', null), at = store.get('louis.memTidyAt', 0);
+  const bak = store.get('belze.memory.bak', null), at = store.get('belze.memTidyAt', 0);
   $('memUndo').hidden = !bak; $('memTidyState').textContent = at ? 'dernier : ' + new Date(at).toLocaleDateString('fr-FR') : '';
 }
 $('memCats').addEventListener('click', (e) => { const b = e.target.closest('[data-del]'); if (!b) return; memory.splice(+b.dataset.del, 1); saveMem(); renderMem(); });
@@ -138,7 +138,7 @@ $('memCats').addEventListener('focusout', (e) => {
 $('memCats').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.matches('.mem-add') || e.target.matches('.t'))) { e.preventDefault(); e.target.blur(); } });
 document.querySelectorAll('#pg-moi [data-cfg]').forEach(el => el.addEventListener('input', () => { cfg[el.dataset.cfg] = el.dataset.cfg === 'fiche' ? el.value : el.value.trim(); saveCfg(); if (el.dataset.cfg === 'city') { ambient = null; ambientAt = 0; } }));
 $('memTidy').onclick = async () => { $('memTidyState').textContent = 'rangement…'; $('memTidyState').textContent = await tidyMemory(true); renderMem(); };
-$('memUndo').onclick = () => { const b = store.get('louis.memory.bak', null); if (!b) return; memory = b.memory; store.set('louis.memory.bak', null); saveMem(); renderMem(); };
+$('memUndo').onclick = () => { const b = store.get('belze.memory.bak', null); if (!b) return; memory = b.memory; store.set('belze.memory.bak', null); saveMem(); renderMem(); };
 function openSettings(page) {
   if (!dlg.open) dlg.showModal();
   showPage(page || ((!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) ? 'cerveau' : ''));
@@ -191,7 +191,7 @@ let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
 const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
 let playing = '';
-async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
+async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Belzé
   if (playing) return; playing = tag; paintVoices();
   const id = candOf(v.k).id;
   try {
@@ -257,16 +257,16 @@ $('copyReport').onclick = async () => {
   const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
-$('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
+$('clearJournal').onclick = () => { journal = []; store.set('belze.journal', journal); renderJournal(); };
 $('allExport').onclick = () => {
-  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('louis.')) data[k] = localStorage.getItem(k); }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ louis: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
+  const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('belze.')) data[k] = localStorage.getItem(k); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ belze: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
   a.download = `belze-sauvegarde-${today()}.json`; a.click();
 };
 $('allImport').onchange = async (e) => {
-  try { const d = JSON.parse(await e.target.files[0].text()); if (!d.louis || !d.data) throw 0;
+  try { const d = JSON.parse(await e.target.files[0].text()); if (!(d.belze || d.louis) || !d.data) throw 0;
     if (!confirm('Remplacer tout ce qui est dans ce téléphone par cette sauvegarde ?')) return;
-    for (const k in d.data) if (k.startsWith('louis.')) localStorage.setItem(k, d.data[k]);
+    for (const k in d.data) if (/^(belze|louis)\./.test(k)) localStorage.setItem(k.replace(/^louis\./, 'belze.'), d.data[k]); // les sauvegardes de Louis marchent aussi
     location.reload();
   } catch { alert('Ce fichier n’est pas une sauvegarde complète de Belzé.'); } finally { e.target.value = ''; }
 };

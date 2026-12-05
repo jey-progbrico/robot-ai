@@ -1,5 +1,5 @@
 // =====================================================================
-//  Louis — programme du corps (ESP32 DevKit V1)
+//  Belzé — programme du corps (ESP32 DevKit V1)
 //  Moteurs N20 6 V via L9110S, 2 capteurs de bord TCRT5000, 8 LED WS2812B,
 //  mesure de la batterie (option), servo de tête (option).
 //  Liaison avec le téléphone : Bluetooth basse consommation, service UART Nordic.
@@ -70,7 +70,7 @@ struct Reglages {
 Preferences prefs;
 
 void chargerReglages() {
-  prefs.begin("louis", true);
+  prefs.begin("belze", true);
   R.maxPct = prefs.getInt("max", R.maxPct);
   R.vitesse = prefs.getInt("vit", R.vitesse);
   R.invG = prefs.getBool("invG", R.invG);
@@ -220,7 +220,7 @@ String dumpReglages() {
          " lum=" + String(R.lum) + " servo=" + String(R.servo) + " pont=" + String(R.pont, 3) + " bat=" + String(R.bat) + " v=" VERSION;
 }
 void reglage(String cle, String val) {
-  prefs.begin("louis", false);
+  prefs.begin("belze", false);
   int i = val.toInt(); bool b = i != 0;
   if (cle == "max")          { R.maxPct = constrain(i, 20, 100); prefs.putInt("max", R.maxPct); }
   else if (cle == "vit")     { R.vitesse = constrain(i, 20, 100); prefs.putInt("vit", R.vitesse); }
@@ -279,7 +279,7 @@ void setup() {
   analogSetPinAttenuation(PIN_BAT, ADC_11db);
   leds.begin(); leds.clear(); leds.show();
 
-  String nom = "Louis-Corps";
+  String nom = "Belze-Corps";
   BLEDevice::init(nom.c_str());
   serveur = BLEDevice::createServer();
   serveur->setCallbacks(new Serveur());
@@ -293,7 +293,7 @@ void setup() {
   pub->addServiceUUID(UART_SERVICE);
   pub->setScanResponse(true);
   BLEDevice::startAdvertising();
-  Serial.println("Louis-Corps " VERSION " prêt");
+  Serial.println("Belze-Corps " VERSION " prêt");
 }
 
 // ---------- Boucle ----------
