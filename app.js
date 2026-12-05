@@ -3615,13 +3615,20 @@ function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg
 let apkSt = null;
 const paintUpd = () => { $('vUpd').textContent = !NATIVE ? 'recharger' : !apkSt ? (appVer ? `appli n° ${appVer}` : '') : apkSt.nouvelle ? `n° ${apkSt.last.build} disponible` : `appli n° ${apkSt.cur} · à jour`; };
 let appVer = 0; if (NATIVE) appInfo().then(i => { appVer = i ? +i.build || 0 : 0; paintUpd(); });
+// le code de Belzé a-t-il changé depuis l'ouverture ? (empreinte du fichier app.js donnée par le site, sans le télécharger)
+const codeStamp = async () => { try { const r = await fetch('app.js', { method: 'HEAD', cache: 'no-store' }); return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '') : ''; } catch { return ''; } };
+let codeAtStart = ''; codeStamp().then(v => codeAtStart = v);
 $('updBtn').onclick = async () => {
-  if (!NATIVE) return reloadLatest();
   $('vUpd').textContent = 'vérification';
-  apkSt = await apkStatus(); paintUpd();
+  if (NATIVE) { apkSt = await apkStatus(); paintUpd(); }
   if (apkSt && apkSt.nouvelle) {
     if (confirm(`Nouvelle version de l’appli (n° ${apkSt.last.build}). La télécharger ? Touche ensuite le fichier pour l’installer par-dessus : tes réglages et souvenirs restent.`)) location.href = apkSt.last.url;
-  } else reloadLatest();
+    return;
+  }
+  const now = await codeStamp();
+  if (now && codeAtStart && now !== codeAtStart) { $('vUpd').textContent = 'nouveau code, rechargement'; setTimeout(reloadLatest, 1200); return; }
+  $('vUpd').textContent = 'tout est à jour ✓'; buzz(15);
+  setTimeout(paintUpd, 4000);
 };
 $('apkRow').hidden = NATIVE || !/Android/i.test(navigator.userAgent);
 $('apkRow').onclick = async () => {
