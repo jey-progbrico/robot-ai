@@ -2722,15 +2722,18 @@ async function ecoAsk(text) {
 // ---- Voix : Femme = Siwis grave (fixée). Homme = celle que Jérémy garde parmi 4 (cfg.maleVoice), puis fixée ----
 // gilles = Gilles grave, lu avec sa propre table de sons ; gillesStd = Gilles grave lu avec la table standard (accent bizarre) ;
 // tom = Tom grave ; android = la voix du téléphone (celle qui parlait quand Gilles plantait).
-const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'gillesStd', g: 'homme', id: 'fr_FR-gilles-low', ids: 'standard' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'android', g: 'homme', id: 'android' }];
-// candidates de la voix d'homme : chaque voix française du téléphone TELLE QUELLE (réglages d'origine), puis les voix Piper
-function maleOpts() {
-  const fr = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
-  const phone = fr.length ? fr.map((v, i) => ['android:' + v.voiceURI, `Téléphone ${i + 1} : ${v.name}`, i === 0 ? 'celle qui parlait quand Gilles plantait' : 'autre voix du téléphone']) : [['android:', 'Voix du téléphone', 'celle qui parlait quand Gilles plantait']];
-  return phone.concat([['tomTres', 'Tom très grave', ''], ['tom', 'Tom grave', ''], ['gilles', 'Gilles grave', ''], ['gillesStd', 'Gilles grave, accent bizarre', '']]);
+const VOICE_CANDS = [{ k: 'pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 }, { k: 'mls', g: 'homme', id: 'fr_FR-mls-medium', multi: 125 }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'gillesStd', g: 'homme', id: 'fr_FR-gilles-low', ids: 'standard' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'android', g: 'homme', id: 'android' }];
+// candidates de la voix d'homme encore possibles (celles du labo d'écoute : Pierre et les 125 « Voix au choix »), toutes en grave
+function maleOpts() { return [['pierre', 'Pierre grave', ''], ['pierreTres', 'Pierre très grave', ''], ['mls', 'Voix au choix', '125 voix, flèches pour changer']]; }
+const DEFAULT_VOICES = { homme: { k: 'pierre', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } };
+function keyToVoice(k) {
+  if (k.startsWith('android')) return { k: 'android', uri: k.slice(8), fx: 'aucun' };
+  if (k === 'tomTres') return { k: 'tom', fx: 'tresgrave' };
+  if (k === 'pierreTres') return { k: 'pierre', fx: 'tresgrave' };
+  if (k.startsWith('mls')) return { k: 'mls', n: +(k.split(':')[1] || 0), fx: 'grave' };
+  return { k, fx: 'grave' };
 }
-const DEFAULT_VOICES = { homme: { k: 'android', fx: 'aucun' }, femme: { k: 'siwis', fx: 'grave' } };
-const maleVoice = () => { const k = cfg.maleVoice || 'android:'; return k.startsWith('android') ? { k: 'android', uri: k.slice(8), fx: 'aucun' } : k === 'tomTres' ? { k: 'tom', fx: 'tresgrave' } : { k, fx: 'grave' }; };
+const maleVoice = () => keyToVoice(cfg.maleVoice || 'pierre');
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => cfg.sex === 'femme' ? DEFAULT_VOICES.femme : maleVoice();
@@ -2741,7 +2744,7 @@ let paintVoices = () => {};
 // Modèles Piper : téléchargés directement (sans la bibliothèque vits-web, qui ne vérifiait ni la réponse ni l'écriture)
 // et rangés dans le stockage privé du téléphone (OPFS, dossier « piper »), sous les mêmes noms qu'avant.
 const PIPER_BASE = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
-const PIPER_PATH = { 'fr_FR-tom-medium': 'fr/fr_FR/tom/medium/fr_FR-tom-medium', 'fr_FR-siwis-medium': 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium', 'fr_FR-gilles-low': 'fr/fr_FR/gilles/low/fr_FR-gilles-low' };
+const PIPER_PATH = { 'fr_FR-upmc-medium': 'fr/fr_FR/upmc/medium/fr_FR-upmc-medium', 'fr_FR-mls-medium': 'fr/fr_FR/mls/medium/fr_FR-mls-medium', 'fr_FR-tom-medium': 'fr/fr_FR/tom/medium/fr_FR-tom-medium', 'fr_FR-siwis-medium': 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium', 'fr_FR-gilles-low': 'fr/fr_FR/gilles/low/fr_FR-gilles-low' };
 async function piperDir() { return (await navigator.storage.getDirectory()).getDirectoryHandle('piper', { create: true }); }
 async function modelOnPhone(id) {
   try { const d = await piperDir(), a = await (await d.getFileHandle(id + '.onnx')).getFile(), b = await (await d.getFileHandle(id + '.onnx.json')).getFile(); if (a.size < 1e6 || b.size < 100) return false; JSON.parse(await b.text()); return true; } catch { return false; }
@@ -2826,7 +2829,9 @@ async function piperBuf(text, v = curVoice()) {
   // voix plus grave : on la fait parler d'autant plus vite avant de la baisser, pour que le débit reste naturel
   const rate = (DROIDS[v.fx] || DROIDS.aucun).pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
   const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
-  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [0]);
+  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) { // voix à plusieurs personnes : Pierre (UPMC), Voix au choix (MLS)
+    const map = vcfg.speaker_id_map || {}, n = Math.max(1, vcfg.num_speakers || Object.keys(map).length || 1);
+    const sid = c.spk ? (map[c.spk] ?? c.sid) : c.multi ? (((v.n || 0) % n) + n) % n : 0; feeds.sid = new ort.Tensor('int64', [sid]); }
   const out = (await sess.run(feeds)).output.data; ensurePlay();
   const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
 }
@@ -3223,7 +3228,7 @@ $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
 let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
 const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
-let playing = '';
+let playing = '', mlsN = 0;
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
   if (v.k === 'android') { try { await phoneSay(TEST_LINE(), v.uri || ''); } finally { playing = ''; paintVoices(); } return; }
@@ -3258,10 +3263,12 @@ paintVoices = function () {
   }
   const ml = $('maleList');
   if (ml) { ml.innerHTML = ''; $('maleBox').hidden = !!cfg.maleFixed;
-    for (const [k, name, hint] of maleOpts()) {
-      const v = k.startsWith('android') ? { k: 'android', uri: k.slice(8), fx: 'aucun' } : k === 'tomTres' ? { k: 'tom', fx: 'tresgrave' } : { k, fx: 'grave' }, tag = 'male-' + k, c = candOf(v.k), on = (cfg.maleVoice || 'android:') === k;
-      const row = document.createElement('div'); row.className = 'sx-row' + (on ? ' sel' : '');
-      row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><span class="sx-lbl" style="flex:1;padding:0 10px">${name}<br><span class="hint">${hint ? hint + ' · ' : ''}${v.k === 'android' ? 'toujours prête' : stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
+    for (const [k0, name, hint] of maleOpts()) {
+      const k = k0 === 'mls' ? 'mls:' + mlsN : k0, v = keyToVoice(k), tag = 'male-' + k0, c = candOf(v.k), on = k0 === 'mls' ? (cfg.maleVoice || '') === k : (cfg.maleVoice || 'pierre') === k;
+      const row = document.createElement('div'); row.className = 'sx-row' + (on ? ' sel' : ''); row.style.gap = '6px';
+      row.innerHTML = (k0 === 'mls' ? '<button class="sx-pill vprev">‹</button>' : '') + `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button>` + (k0 === 'mls' ? '<button class="sx-pill vnext">›</button>' : '') +
+        `<span class="sx-lbl" style="flex:1;padding:0 6px">${k0 === 'mls' ? `Voix n° ${mlsN + 1}` : name}<br><span class="hint">${hint ? hint + ' · ' : ''}${stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
+      if (k0 === 'mls') { row.querySelector('.vprev').onclick = () => { mlsN = (mlsN + 124) % 125; paintVoices(); previewVoice(keyToVoice('mls:' + mlsN), tag); }; row.querySelector('.vnext').onclick = () => { mlsN = (mlsN + 1) % 125; paintVoices(); previewVoice(keyToVoice('mls:' + mlsN), tag); }; }
       row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
       row.querySelector('.vkeep').onclick = () => { cfg.maleVoice = k; cfg.sex = 'homme'; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); buzz(15); };
       ml.appendChild(row);
