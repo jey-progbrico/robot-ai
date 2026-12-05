@@ -1,7 +1,7 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
-const SUBPAGES = ['cerveau', 'depenses', 'belze', 'comportement', 'moi', 'maison', 'corps', 'aide', 'vision'];
+const SUBPAGES = ['cerveau', 'depenses', 'belze', 'comportement', 'moi', 'maison', 'corps', 'aide', 'vision', 'conditions'];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
 let curPage = '';
 // ---- Comment interagir : une case par thème ----
@@ -149,7 +149,7 @@ function closeSettings() {
 $('gear').onclick = () => openSettings('');
 dlg.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (go) return showPage(go.dataset.go);
-  if (e.target.closest('[data-back]')) return showPage('');
+  { const bk = e.target.closest('[data-back]'); if (bk) return showPage(bk.dataset.back || ''); }
   if (e.target.closest('[data-close]')) return closeSettings();
   const cl = e.target.closest('[data-clear]'); if (cl) { cfg[cl.dataset.clear] = ''; saveCfg(); refreshSettings(); }
 });

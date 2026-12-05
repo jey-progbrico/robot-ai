@@ -202,7 +202,7 @@ const EMO = {
   dort:      { open: 0.02, happy: 0, brow: -0.1, browY: 0.2,   mouth: 0,    mo: 0,    pupil: 1.0, dim: 1 }
 };
 const NUM = ['open', 'happy', 'brow', 'browY', 'mouth', 'mo', 'pupil'];
-let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false;
+let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false, dimmed = false;
 const eye = { hop: 0, wiggle: 0, jitterUntil: 0, tiltX: 0, tiltY: 0, lookX: 0, lookY: 0, tx: 0, ty: 0, blink: 0, nextBlink: 0, winkUntil: 0, winkSide: 'L',
   sym: '', symUntil: 0, thinkAt: 0, emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
 let mode = 'off'; // off | sleep | connecting | listen | think | speak
@@ -213,7 +213,9 @@ function baseEmotion() {
   if (mode === 'think' || mode === 'connecting') return 'reflechit';
   return 'neutre';
 }
-function resize() { const r = window.devicePixelRatio || 1; canvas.width = innerWidth * r; canvas.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); }
+// au-delà de 2 pixels par point, l'œil n'est pas plus net à l'œil nu, mais le téléphone dessine 2 fois plus (S23 : 3) : on plafonne à 2
+const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+function resize() { const r = DPR(); canvas.width = innerWidth * r; canvas.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); }
 addEventListener('resize', resize); resize();
 
 function heartPath(x, y, s) {
@@ -300,7 +302,7 @@ function cacheGet(key, make) { let v = cycCache.get(key); if (!v) { if (cycCache
 // peau grainée de la paupière : motif répétable (taches douces + petits grains en relief + pores)
 function skinTile(col) {
   return cacheGet('skin' + col, () => {
-    const T = 180, r = window.devicePixelRatio || 1, cv = document.createElement('canvas'); cv.width = cv.height = Math.round(T * r);
+    const T = 180, r = DPR(), cv = document.createElement('canvas'); cv.width = cv.height = Math.round(T * r);
     const g = cv.getContext('2d'); g.scale(r, r); const rnd2 = seeded(7);
     g.fillStyle = col; g.fillRect(0, 0, T, T);
     const wrap = (x, y, f) => { for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) f(x + dx, y + dy); };
@@ -344,7 +346,7 @@ const FIBERS = (() => { const rr = seeded(23), o = []; for (let i = 0; i < 64; i
 const CRYPTS = (() => { const rr = seeded(31), o = []; for (let i = 0; i < 11; i++) o.push({ a: rr() * Math.PI * 2, d: 0.55 + rr() * 0.25, s: 0.03 + rr() * 0.04 }); return o; })();
 // le cadre autour de l'œil : un anneau sculpté en plaques, bombé, grainé, cerné d'encre (dessiné une fois puis réutilisé)
 function rimSprite(R, lid) {
-  const r = window.devicePixelRatio || 1, key = 'rim' + Math.round(R) + lid + r;
+  const r = DPR(), key = 'rim' + Math.round(R) + lid + r;
   return cacheGet(key, () => {
     const Ro = R * 1.22, pad = R * 0.1, S = (Ro + pad) * 2, cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(S * r);
     const g = cv.getContext('2d'); g.scale(r, r); g.translate(S / 2, S / 2);
@@ -546,8 +548,12 @@ function drawClock(now, Wv, Hv, portrait) {
   ctx.restore();
 }
 function draw(now) {
-  // endormi : 20 images par seconde suffisent (moins de chauffe et de batterie)
-  if (!awake && !$('wiz').classList.contains('on') && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
+  // cadence selon ce qu'il fait (l'écran du S23 tourne à 120 Hz : inutile de dessiner aussi vite)
+  // en conversation ou en jeu : 60 images/s ; éveillé sans rien faire : 30 ; endormi : 20 ; personne depuis 10 min : 10, lumière baissée
+  const wizOpen = $('wiz').classList.contains('on'), lonely = !wizOpen && mode === 'sleep' && !game && now - eye.faceSeen > 600000 && now - lastStim > 600000;
+  const fgap = wizOpen || game || (mode !== 'sleep' && mode !== 'off') ? 15 : lonely ? 95 : !awake ? 48 : 32;
+  if (now - lastFrame < fgap) { requestAnimationFrame(draw); return; }
+  if (lonely !== dimmed) { dimmed = lonely; canvas.style.transition = 'opacity 2s'; canvas.style.opacity = lonely ? '0.45' : '1'; } // écran OLED : moins de lumière = moins de batterie
   lastFrame = now;
   const Wv = innerWidth, Hv = innerHeight;
   ctx.clearRect(0, 0, Wv, Hv);
@@ -3459,27 +3465,19 @@ function paintBody() {
   $('bEdge').textContent = !on ? '–' : `gauche : ${body.bordG ? 'vide' : 'table'} · droite : ${body.bordD ? 'vide' : 'table'}`;
   $('bVer').textContent = !on ? '–' : (body.ver || c.v || '…');
   document.querySelectorAll('[data-bcfg]').forEach(el => { if (c[el.dataset.bcfg] !== undefined) el.checked = +c[el.dataset.bcfg] === 1; });
-  const tg = +c.trimG || 0, td = +c.trimD || 0, trim = tg < 0 ? tg : td < 0 ? -td : 0;
-  if (document.activeElement !== $('bTrim')) $('bTrim').value = trim; $('trimOut').textContent = trim ? `· ${trim > 0 ? '+' : ''}${trim}` : '';
-  if (c.vit !== undefined && document.activeElement !== $('bVit')) $('bVit').value = c.vit; $('vitOut').textContent = c.vit ? `· ${c.vit} %` : '';
   if (c.lum !== undefined && document.activeElement !== $('bLum')) $('bLum').value = c.lum;
-  $('bTurn').value = cfg.bodyTurnMs || 450; $('turnOut').textContent = `· ${cfg.bodyTurnMs || 450} ms`;
   $('headRow').hidden = +c.servo !== 1;
   $('bFollow').checked = !!cfg._followOn; $('cfgBodySim').checked = !!cfg.bodySim; $('cfgBodyAuto').checked = !!cfg.bodyAuto; $('cfgBodyLeds').checked = !!cfg.bodyLeds;
   $('bleBtn').firstChild.textContent = bleChar ? 'Déconnecter le corps' : 'Connecter le corps';
 }
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 document.querySelectorAll('[data-bcfg]').forEach(el => el.onchange = () => bleSend(`CFG ${el.dataset.bcfg} ${el.checked ? 1 : 0}`));
-$('bTrim').oninput = debounce(() => { const v = +$('bTrim').value; bleSend(`CFG trimG ${v < 0 ? v : 0}`); bleSend(`CFG trimD ${v > 0 ? -v : 0}`); });
-$('bVit').oninput = debounce(() => bleSend('CFG vit ' + $('bVit').value));
 $('bLum').oninput = debounce(() => bleSend('CFG lum ' + $('bLum').value));
 $('bHead').oninput = debounce(() => bleSend('TETE ' + $('bHead').value), 120);
-$('bTurn').oninput = () => { cfg.bodyTurnMs = +$('bTurn').value; saveCfg(); $('turnOut').textContent = `· ${cfg.bodyTurnMs} ms`; };
 $('cfgBodySim').onchange = () => { cfg.bodySim = $('cfgBodySim').checked; saveCfg(); if (cfg.bodySim) { body.ver = 'virtuel'; bleSend('CFG?'); bodyLights(true); } refreshSettings(); };
 $('cfgBodyAuto').onchange = () => { cfg.bodyAuto = $('cfgBodyAuto').checked; saveCfg(); };
 $('cfgBodyLeds').onchange = () => { cfg.bodyLeds = $('cfgBodyLeds').checked; saveCfg(); if (!cfg.bodyLeds) bleSend('LEDFX eteint'); else bodyLights(true); };
 $('bFollow').onchange = () => { cfg._followOn = $('bFollow').checked; following = cfg._followOn; followUntil = Date.now() + 3600000; if (!following) bleSend('ST'); };
-$('bReset').onclick = () => bleSend('CFG reset 1');
 document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => bodyMove({ quart: 'tourner_droite', tour: 'tour_complet', danse: 'danser' }[b.dataset.act]));
 let padTimer = null;
 const PAD = { av: [1, 1], ar: [-1, -1], tg: [-1, 1], td: [1, -1] };
@@ -3494,7 +3492,7 @@ document.querySelectorAll('[data-pad]').forEach(b => {
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
-const SUBPAGES = ['cerveau', 'depenses', 'belze', 'comportement', 'moi', 'maison', 'corps', 'aide', 'vision'];
+const SUBPAGES = ['cerveau', 'depenses', 'belze', 'comportement', 'moi', 'maison', 'corps', 'aide', 'vision', 'conditions'];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
 let curPage = '';
 // ---- Comment interagir : une case par thème ----
@@ -3642,7 +3640,7 @@ function closeSettings() {
 $('gear').onclick = () => openSettings('');
 dlg.addEventListener('click', (e) => {
   const go = e.target.closest('[data-go]'); if (go) return showPage(go.dataset.go);
-  if (e.target.closest('[data-back]')) return showPage('');
+  { const bk = e.target.closest('[data-back]'); if (bk) return showPage(bk.dataset.back || ''); }
   if (e.target.closest('[data-close]')) return closeSettings();
   const cl = e.target.closest('[data-clear]'); if (cl) { cfg[cl.dataset.clear] = ''; saveCfg(); refreshSettings(); }
 });
@@ -3777,6 +3775,7 @@ $('memImport').onchange = async (e) => {
 // ---------- js/14-demarrage.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Démarrage ============
+const TERMS_V = 1; // version des conditions : l'augmenter les fait relire et accepter une fois
 let wakeLock = null;
 async function keepAwake() { try { wakeLock = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && mode !== 'off') keepAwake(); });
@@ -3828,13 +3827,14 @@ function wzEyeLoop() {
   requestAnimationFrame(step);
 }
 $('wzNext').onclick = () => {
-  if (wzStep === 0) { cfg.adult = true; saveCfg(); if (cfg.wizardDone && (cfg.keyFree || cfg.groqKey || cfg.apiKey)) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
+  if (wzStep === 0) { cfg.adult = true; cfg.terms = TERMS_V; saveCfg(); if (cfg.wizardDone && (cfg.keyFree || cfg.groqKey || cfg.apiKey)) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
   if (wzStep < 3) return wzShow(wzStep + 1);
   cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
   if (!booted) bootBelze(true); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. Tu m’as réveillé. Tu vas le regretter. Un peu.', 2400); }
 };
 $('wzAgain').onclick = () => { closeSettings(); openWizard(); };
-if (!cfg.adult || (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey)) openWizard();
+$('wzTerms').onclick = () => openSettings('conditions');
+if (!cfg.adult || (cfg.terms || 0) < TERMS_V || (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey)) openWizard();
 const installed = () => matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installRow').hidden = false; });

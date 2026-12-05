@@ -131,27 +131,19 @@ function paintBody() {
   $('bEdge').textContent = !on ? '–' : `gauche : ${body.bordG ? 'vide' : 'table'} · droite : ${body.bordD ? 'vide' : 'table'}`;
   $('bVer').textContent = !on ? '–' : (body.ver || c.v || '…');
   document.querySelectorAll('[data-bcfg]').forEach(el => { if (c[el.dataset.bcfg] !== undefined) el.checked = +c[el.dataset.bcfg] === 1; });
-  const tg = +c.trimG || 0, td = +c.trimD || 0, trim = tg < 0 ? tg : td < 0 ? -td : 0;
-  if (document.activeElement !== $('bTrim')) $('bTrim').value = trim; $('trimOut').textContent = trim ? `· ${trim > 0 ? '+' : ''}${trim}` : '';
-  if (c.vit !== undefined && document.activeElement !== $('bVit')) $('bVit').value = c.vit; $('vitOut').textContent = c.vit ? `· ${c.vit} %` : '';
   if (c.lum !== undefined && document.activeElement !== $('bLum')) $('bLum').value = c.lum;
-  $('bTurn').value = cfg.bodyTurnMs || 450; $('turnOut').textContent = `· ${cfg.bodyTurnMs || 450} ms`;
   $('headRow').hidden = +c.servo !== 1;
   $('bFollow').checked = !!cfg._followOn; $('cfgBodySim').checked = !!cfg.bodySim; $('cfgBodyAuto').checked = !!cfg.bodyAuto; $('cfgBodyLeds').checked = !!cfg.bodyLeds;
   $('bleBtn').firstChild.textContent = bleChar ? 'Déconnecter le corps' : 'Connecter le corps';
 }
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 document.querySelectorAll('[data-bcfg]').forEach(el => el.onchange = () => bleSend(`CFG ${el.dataset.bcfg} ${el.checked ? 1 : 0}`));
-$('bTrim').oninput = debounce(() => { const v = +$('bTrim').value; bleSend(`CFG trimG ${v < 0 ? v : 0}`); bleSend(`CFG trimD ${v > 0 ? -v : 0}`); });
-$('bVit').oninput = debounce(() => bleSend('CFG vit ' + $('bVit').value));
 $('bLum').oninput = debounce(() => bleSend('CFG lum ' + $('bLum').value));
 $('bHead').oninput = debounce(() => bleSend('TETE ' + $('bHead').value), 120);
-$('bTurn').oninput = () => { cfg.bodyTurnMs = +$('bTurn').value; saveCfg(); $('turnOut').textContent = `· ${cfg.bodyTurnMs} ms`; };
 $('cfgBodySim').onchange = () => { cfg.bodySim = $('cfgBodySim').checked; saveCfg(); if (cfg.bodySim) { body.ver = 'virtuel'; bleSend('CFG?'); bodyLights(true); } refreshSettings(); };
 $('cfgBodyAuto').onchange = () => { cfg.bodyAuto = $('cfgBodyAuto').checked; saveCfg(); };
 $('cfgBodyLeds').onchange = () => { cfg.bodyLeds = $('cfgBodyLeds').checked; saveCfg(); if (!cfg.bodyLeds) bleSend('LEDFX eteint'); else bodyLights(true); };
 $('bFollow').onchange = () => { cfg._followOn = $('bFollow').checked; following = cfg._followOn; followUntil = Date.now() + 3600000; if (!following) bleSend('ST'); };
-$('bReset').onclick = () => bleSend('CFG reset 1');
 document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => bodyMove({ quart: 'tourner_droite', tour: 'tour_complet', danse: 'danser' }[b.dataset.act]));
 let padTimer = null;
 const PAD = { av: [1, 1], ar: [-1, -1], tg: [-1, 1], td: [1, -1] };

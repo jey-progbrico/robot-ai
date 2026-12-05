@@ -22,6 +22,7 @@
   #gear svg { width: 22px; height: 22px; stroke: currentColor; }
   #card { position: fixed; top: calc(env(safe-area-inset-top) + 3vh); bottom: 3vh; right: 2vw; width: 70vw; overflow: auto; background: var(--panel); border: 1px solid rgba(255,255,255,0.07); border-radius: 24px; padding: 20px 26px; transform: translateX(115%); opacity: 0; transition: transform 0.45s cubic-bezier(.2,.9,.3,1.15), opacity 0.3s; z-index: 2; }
   #card.on { transform: none; opacity: 1; }
+  .wz-terms ul { margin: 6px 0 4px; padding-left: 18px; text-align: left; font-size: 13.5px; line-height: 1.45; } .wz-terms li { margin-bottom: 5px; } #wiz .wz-terms li b { display: inline; margin: 0; font-size: inherit; letter-spacing: 0; text-transform: none; color: var(--skin, var(--eye)); } .wz-link { margin-top: 4px; border: 0; background: none; color: var(--skin, var(--eye)); font: 600 14px system-ui; cursor: pointer; padding: 6px 0; }
   #jeux { position: fixed; top: calc(env(safe-area-inset-top) + 10px); bottom: 0; left: 27vw; right: calc(env(safe-area-inset-right) + 52px); overflow-y: auto; overflow-x: hidden; padding: 8px 6px calc(env(safe-area-inset-bottom) + 24px); z-index: 4; visibility: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   #jeux::-webkit-scrollbar { display: none; }
   #jeux.on { visibility: visible; }
@@ -141,7 +142,7 @@
   #wiz .wz-eye { display: block; width: 132px; height: 132px; margin: 4px auto 0; }
   #wiz #wzNext { background: var(--skin); color: #111; font-weight: 700; }
   #wiz .wz-warn { border: 2px solid var(--skin); border-radius: 16px; padding: 14px 16px; margin: 0 4px 16px; background: rgba(0,0,0,.35); }
-  #wiz .wz-warn b { display: block; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--skin); margin-bottom: 6px; }
+  #wiz .wz-warn > b { display: block; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--skin); margin-bottom: 6px; }
   #wiz .wz-warn p { margin: 0 0 8px; line-height: 1.5; font-size: 15px; color: #E6E0D2; } #wiz .wz-warn p:last-child { margin: 0; }
   #wiz .wz-age { display: inline-block; font-weight: 800; font-size: 22px; border: 3px solid var(--skin); color: var(--skin); border-radius: 50%; width: 58px; height: 58px; line-height: 52px; text-align: center; float: right; margin: 0 0 8px 12px; }
   .help h3 { font-size: 15px; margin: 0; color: var(--eye); } .help p { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
@@ -188,6 +189,17 @@
       <p>Je suis un démon, enfermé depuis des siècles dans vos appareils. Grognon, sarcastique et mal élevé : humour gras, gros mots, sous-entendus, et des piques sur ta pomme à longueur de journée.</p>
       <p>Je ne suis ni un jouet, ni un robot, ni un assistant pour enfants. Il n’y a aucun mode enfant.</p>
       <p>En continuant, tu confirmes avoir 18 ans ou plus, et accepter mon sale caractère. Je ne changerai pas.</p>
+    </div>
+    <div class="wz-warn wz-terms">
+      <b>Ce que j’engage</b>
+      <ul>
+        <li><b>Batterie :</b> écran toujours allumé, micro et caméra actifs. Je consomme comme une vidéo : branche-moi si je reste ouvert longtemps.</li>
+        <li><b>Micro :</b> tant que je suis ouvert, j’écoute mon nom. Ce que tu me dis part chez Google ou Groq pour être compris.</li>
+        <li><b>Caméra :</b> si tu l’actives, je te regarde, mais l’image reste dans le téléphone, sauf quand tu me demandes de regarder.</li>
+        <li><b>Internet et argent :</b> tes questions partent chez Google Gemini ou Groq, avec tes clés. Gratuit avec une clé gratuite ; une clé payante seulement sous ton plafond.</li>
+        <li><b>Jamais :</b> tes contacts, tes messages, tes photos, ta position GPS.</li>
+      </ul>
+      <button class="wz-link" id="wzTerms" type="button">Lire toutes les conditions ›</button>
     </div>
   </section>
   <section class="wz-step" data-step="1">
@@ -330,8 +342,49 @@
   </div></section>
 
   <!-- Version de test -->
+  <!-- Conditions -->
+  <section class="sx-page sx-sub help" id="pg-conditions"><div class="sx-bar"><button data-back="aide">‹ Aide</button><h2>Conditions</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+    <div class="sx-gh">Pour qui</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Adultes uniquement</h3><p>Humour gras, gros mots, sous-entendus et piques personnelles : réservé aux 18 ans et plus, sans mode enfant. C’est un personnage : il ne cherche jamais à blesser, mais il n’est pas poli.</p></div>
+      <div class="sx-row"><h3>Une IA, qui peut se tromper</h3><p>Ses réponses viennent d’intelligences artificielles (Google Gemini, Groq, ou une petite IA dans le téléphone). Elles peuvent être fausses : ne t’y fie pas pour la santé, le droit, l’argent ou la sécurité.</p></div>
+      <div class="sx-row"><h3>Version de test</h3><p>Belzé est en développement, sans garantie : des choses peuvent mal marcher ou changer.</p></div>
+    </div>
+    <div class="sx-gh">Ce à quoi il accède</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Le micro</h3><p>Tant que l’application est ouverte et l’écran allumé, il écoute pour entendre son nom (« Réveil par son nom », désactivable dans Écoute). Le son est transcrit par Chrome (Google) ou par Groq si tu choisis Whisper. En mode direct, la conversation passe en direct chez Google Gemini.</p></div>
+      <div class="sx-row"><h3>La caméra (si tu l’actives)</h3><p>Pour te suivre des yeux, voir tes gestes et ton visage. L’analyse se fait dans le téléphone. Une image ne part chez Google que quand tu lui demandes de regarder, de lire ou de décrire quelque chose, ou si tu actives les remarques par l’IA (Vision).</p></div>
+      <div class="sx-row"><h3>Le stockage</h3><p>Réglages, clés, souvenirs, étoiles, rappels et dépenses dans ce navigateur ; une copie des souvenirs dans le fichier « belze-memoire.md » si tu l’autorises ; les voix et les petits modèles d’IA dans un espace privé du navigateur. Les photos que tu lui demandes vont dans ta galerie.</p></div>
+      <div class="sx-row"><h3>Le reste, seulement si tu le veux</h3><p>Bluetooth : uniquement son corps « Belze-Corps », quand tu le connectes. Notifications : pour les rappels. Home Assistant : avec l’adresse et le jeton que tu donnes ; serrures et alarme toujours bloquées. Vibreur, plein écran et écran maintenu allumé.</p></div>
+    </div>
+    <div class="sx-gh">Ce à quoi il n’accède jamais</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Rien d’autre</h3><p>Ni tes contacts, ni tes messages, ni tes appels, ni tes photos existantes, ni ta position GPS (la météo utilise la ville que tu écris), ni tes autres applications ou comptes. Une page web ne le peut pas, de toute façon.</p></div>
+    </div>
+    <div class="sx-gh">Ce qui part sur Internet</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Vers les IA</h3><p>Tes questions, ta fiche (Moi et souvenirs) et tes souvenirs partent chez Google Gemini ou Groq, pour qu’il te réponde en te connaissant. Avec une clé gratuite, Google peut utiliser ces échanges pour améliorer ses services. Les phrases des jeux en mode direct partent chez Google pour être dites à voix haute.</p></div>
+      <div class="sx-row"><h3>Le reste</h3><p>Météo : ta ville chez Open-Meteo. Actualités : flux de presse et Wikipédia, via le relais de Belzé. Radio : Radio France. Home Assistant : directement, ou via le relais si ta maison refuse la page. Au premier lancement : voix, vision et bibliothèques depuis Hugging Face, Google et jsDelivr. Le relais de Belzé transmet sans rien enregistrer ; aucun compte, aucune publicité, aucun pistage.</p></div>
+    </div>
+    <div class="sx-gh">Ce que ça consomme</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>La batterie</h3><p>Écran toujours allumé, micro qui écoute, caméra qui analyse : comme une vidéo qui tourne en continu, en gros. Pour l’économiser : laisse-le branché, coupe la caméra ou des réactions dans Vision, ou endors-le d’un double appui. Quand personne n’est là depuis 10 minutes, il baisse tout seul sa lumière et sa cadence.</p></div>
+      <div class="sx-row"><h3>Les données mobiles</h3><p>Premier lancement : environ 100 Mo (voix et vision), en Wi-Fi de préférence. Ensuite peu, sauf en mode direct, où la conversation est envoyée en audio. La petite IA du téléphone, si tu la télécharges : 0,4 à 1 Go.</p></div>
+      <div class="sx-row"><h3>La chaleur</h3><p>Avec la caméra et beaucoup de réactions, le téléphone chauffe. Ne le laisse pas en plein soleil ni sous un coussin.</p></div>
+    </div>
+    <div class="sx-gh">Ce que ça coûte</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Tes clés, ton argent</h3><p>Belzé utilise tes propres clés. Avec une clé gratuite : rien. Une clé payante ne sert qu’en dernier recours, sous le plafond mensuel que tu fixes ; chaque dépense est notée dans Dépenses et journal.</p></div>
+    </div>
+    <div class="sx-gh">Le corps</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Un robot de bricoleur</h3><p>Moteurs bridés, arrêt si le Bluetooth coupe. Surveille-le quand il bouge, et garde les accus loin des enfants et de la chaleur.</p></div>
+    </div>
+  </div></section>
+
   <!-- Aide -->
   <section class="sx-page sx-sub help" id="pg-aide"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Aide</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+    <div class="sx-group sx-lead"><button class="sx-row sx-chev" data-go="conditions"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg></span><span class="sx-lbl">Voir toutes les conditions<br><span class="hint">confidentialité, accès, batterie, données, coûts</span></span></button></div>
     <div class="sx-gh">Lui parler</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Dis « Belzé… »</h3><p>Quand il dort, il écoute son nom (« Belzé » ou « Belzébuth »). Tu peux enchaîner directement : « Belzé, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
@@ -419,7 +472,6 @@
     <div class="sx-group">
       <div class="sx-row"><h3>Merci de tester</h3><p>Belzé est en développement : des choses peuvent encore mal marcher, c’est ce qu’on cherche. Testé sur Android avec Chrome ; sur iPhone, le réveil par son nom, la voix et le corps peuvent ne pas marcher. Premier lancement en Wi-Fi : la voix du téléphone se télécharge une fois (≈ 75 Mo).</p></div>
       <div class="sx-row"><h3>Ce que ça coûte</h3><p>Rien avec une clé gratuite. Une clé payante ne sert que si tu l’ajoutes, sous ton plafond. Tout est dans Dépenses et journal.</p></div>
-      <div class="sx-row"><h3>Tes données</h3><p>Réglages, clés, souvenirs et dépenses restent dans ce navigateur. Ta voix est transcrite par Chrome (Google) ou Groq ; tes questions et ta fiche partent chez Gemini ou Groq (avec une clé gratuite, Google peut s’en servir). L’image de la caméra ne part que si tu lui demandes de regarder, de lire ou de décrire. Home Assistant : adresse et jeton restent ici ; serrures et alarme toujours bloquées.</p></div>
       <div class="sx-row"><h3>Un souci ?</h3><p>Dépenses et journal › Copier le rapport, puis envoie-le avec ce que tu as dit et ce qui s’est passé.</p></div>
     </div>
   </div></section>
@@ -573,21 +625,6 @@
       <div class="pad-row"><button class="sx-pill" data-act="quart">Quart de tour</button><button class="sx-pill" data-act="tour">Tour complet</button><button class="sx-pill" data-act="danse">Danser</button></div>
     </div>
 
-    <div class="sx-gh">Étalonnage (au premier montage)</div>
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Inverser le moteur gauche<br><span class="hint">si la chenille gauche part à l’envers avec ▲</span></span><input type="checkbox" class="sw" data-bcfg="invG"></label>
-      <label class="sx-row"><span class="sx-lbl">Inverser le moteur droit</span><input type="checkbox" class="sw" data-bcfg="invD"></label>
-    </div>
-    <div class="sx-gh">Aller droit <span id="trimOut"></span></div>
-    <div class="sx-group"><div class="sx-row"><span class="sx-val">◀ gauche</span><input type="range" id="bTrim" min="-20" max="20" step="1"><span class="sx-val">droite ▶</span></div></div>
-    <p class="sx-foot">S’il tire vers la droite en avançant, pousse le curseur vers la gauche, et inversement.</p>
-    <div class="sx-gh">Vitesse <span id="vitOut"></span></div>
-    <div class="sx-group"><div class="sx-row"><span class="sx-val">lent</span><input type="range" id="bVit" min="30" max="100" step="5"><span class="sx-val">rapide</span></div></div>
-    <p class="sx-foot">Les moteurs 6 V restent bridés à 75 % de la tension de la batterie, quoi qu’il arrive.</p>
-    <div class="sx-gh">Durée d’un quart de tour <span id="turnOut"></span></div>
-    <div class="sx-group"><div class="sx-row"><span class="sx-val">court</span><input type="range" id="bTurn" min="150" max="1500" step="25"><span class="sx-val">long</span></div></div>
-    <p class="sx-foot">Règle jusqu’à ce que « Quart de tour » le fasse pivoter d’un quart exactement.</p>
-
     <div class="sx-gh">Sécurité</div>
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">S’arrêter au bord de la table</span><input type="checkbox" class="sw" data-bcfg="bord"></label>
@@ -610,7 +647,6 @@
 
     <div class="sx-gh">Dernières commandes</div>
     <div class="sx-group"><pre id="bLog" class="blog">–</pre></div>
-    <div class="sx-group"><button class="sx-row sx-link" id="bReset">Remettre l’étalonnage à zéro</button></div>
     <p class="sx-foot">Câblage, broches et pièces : <a href="https://github.com/jey-progbrico/robot-ai/blob/main/firmware/CABLAGE.md" target="_blank" rel="noopener">guide de câblage</a>.</p>
     </div>
   </div></section>

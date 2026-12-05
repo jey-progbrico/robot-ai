@@ -35,7 +35,7 @@ const EMO = {
   dort:      { open: 0.02, happy: 0, brow: -0.1, browY: 0.2,   mouth: 0,    mo: 0,    pupil: 1.0, dim: 1 }
 };
 const NUM = ['open', 'happy', 'brow', 'browY', 'mouth', 'mo', 'pupil'];
-let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false;
+let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false, dimmed = false;
 const eye = { hop: 0, wiggle: 0, jitterUntil: 0, tiltX: 0, tiltY: 0, lookX: 0, lookY: 0, tx: 0, ty: 0, blink: 0, nextBlink: 0, winkUntil: 0, winkSide: 'L',
   sym: '', symUntil: 0, thinkAt: 0, emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
 let mode = 'off'; // off | sleep | connecting | listen | think | speak
@@ -46,7 +46,9 @@ function baseEmotion() {
   if (mode === 'think' || mode === 'connecting') return 'reflechit';
   return 'neutre';
 }
-function resize() { const r = window.devicePixelRatio || 1; canvas.width = innerWidth * r; canvas.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); }
+// au-delà de 2 pixels par point, l'œil n'est pas plus net à l'œil nu, mais le téléphone dessine 2 fois plus (S23 : 3) : on plafonne à 2
+const DPR = () => Math.min(window.devicePixelRatio || 1, 2);
+function resize() { const r = DPR(); canvas.width = innerWidth * r; canvas.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); }
 addEventListener('resize', resize); resize();
 
 function heartPath(x, y, s) {
@@ -133,7 +135,7 @@ function cacheGet(key, make) { let v = cycCache.get(key); if (!v) { if (cycCache
 // peau grainée de la paupière : motif répétable (taches douces + petits grains en relief + pores)
 function skinTile(col) {
   return cacheGet('skin' + col, () => {
-    const T = 180, r = window.devicePixelRatio || 1, cv = document.createElement('canvas'); cv.width = cv.height = Math.round(T * r);
+    const T = 180, r = DPR(), cv = document.createElement('canvas'); cv.width = cv.height = Math.round(T * r);
     const g = cv.getContext('2d'); g.scale(r, r); const rnd2 = seeded(7);
     g.fillStyle = col; g.fillRect(0, 0, T, T);
     const wrap = (x, y, f) => { for (const dx of [-T, 0, T]) for (const dy of [-T, 0, T]) f(x + dx, y + dy); };
@@ -177,7 +179,7 @@ const FIBERS = (() => { const rr = seeded(23), o = []; for (let i = 0; i < 64; i
 const CRYPTS = (() => { const rr = seeded(31), o = []; for (let i = 0; i < 11; i++) o.push({ a: rr() * Math.PI * 2, d: 0.55 + rr() * 0.25, s: 0.03 + rr() * 0.04 }); return o; })();
 // le cadre autour de l'œil : un anneau sculpté en plaques, bombé, grainé, cerné d'encre (dessiné une fois puis réutilisé)
 function rimSprite(R, lid) {
-  const r = window.devicePixelRatio || 1, key = 'rim' + Math.round(R) + lid + r;
+  const r = DPR(), key = 'rim' + Math.round(R) + lid + r;
   return cacheGet(key, () => {
     const Ro = R * 1.22, pad = R * 0.1, S = (Ro + pad) * 2, cv = document.createElement('canvas'); cv.width = cv.height = Math.ceil(S * r);
     const g = cv.getContext('2d'); g.scale(r, r); g.translate(S / 2, S / 2);
@@ -379,8 +381,12 @@ function drawClock(now, Wv, Hv, portrait) {
   ctx.restore();
 }
 function draw(now) {
-  // endormi : 20 images par seconde suffisent (moins de chauffe et de batterie)
-  if (!awake && !$('wiz').classList.contains('on') && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
+  // cadence selon ce qu'il fait (l'écran du S23 tourne à 120 Hz : inutile de dessiner aussi vite)
+  // en conversation ou en jeu : 60 images/s ; éveillé sans rien faire : 30 ; endormi : 20 ; personne depuis 10 min : 10, lumière baissée
+  const wizOpen = $('wiz').classList.contains('on'), lonely = !wizOpen && mode === 'sleep' && !game && now - eye.faceSeen > 600000 && now - lastStim > 600000;
+  const fgap = wizOpen || game || (mode !== 'sleep' && mode !== 'off') ? 15 : lonely ? 95 : !awake ? 48 : 32;
+  if (now - lastFrame < fgap) { requestAnimationFrame(draw); return; }
+  if (lonely !== dimmed) { dimmed = lonely; canvas.style.transition = 'opacity 2s'; canvas.style.opacity = lonely ? '0.45' : '1'; } // écran OLED : moins de lumière = moins de batterie
   lastFrame = now;
   const Wv = innerWidth, Hv = innerHeight;
   ctx.clearRect(0, 0, Wv, Hv);
