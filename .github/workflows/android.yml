@@ -1,0 +1,65 @@
+# Fabrique l'application Android de Belzé (coquille Capacitor) à chaque modification de android-app/,
+# et la publie dans les « Releases » du dépôt : le bouton « Mettre à jour » de l'appli la trouve là.
+# Le code de Belzé lui-même n'est pas dans l'APK : il est chargé depuis belzebuth.vercel.app (mis à jour à chaque push).
+name: Application Android
+on:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Préparer le projet
+        working-directory: android-app
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync android
+      - name: Clé de signature
+        env:
+          KS: ${{ secrets.BELZE_KEYSTORE }}
+          KS_PASS: ${{ secrets.BELZE_KEYSTORE_PASS }}
+        run: |
+          if [ -n "$KS" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/belze.jks"
+            echo "BELZE_KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+            echo "PUBLIER=oui" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secrets BELZE_KEYSTORE et BELZE_KEYSTORE_PASS absents : APK d'essai avec une clé provisoire, non publiée."
+            keytool -genkeypair -alias belze -keyalg RSA -keysize 2048 -validity 30 -keystore "$RUNNER_TEMP/belze.jks" -storetype PKCS12 -storepass provisoire -keypass provisoire -dname "CN=Belze provisoire"
+            echo "BELZE_KS_PASS=provisoire" >> "$GITHUB_ENV"
+            echo "PUBLIER=non" >> "$GITHUB_ENV"
+          fi
+          echo "BELZE_KS_FILE=$RUNNER_TEMP/belze.jks" >> "$GITHUB_ENV"
+      - name: Fabriquer l'APK
+        working-directory: android-app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease -PversionCode=${{ github.run_number }} -PversionName=1.0.${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/Belze.apk"
+          ls -la "$RUNNER_TEMP/Belze.apk"
+      - name: Garder l'APK (essai)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Belze-apk-${{ github.run_number }}
+          path: ${{ runner.temp }}/Belze.apk
+      - name: Publier la version
+        if: env.PUBLIER == 'oui'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "apk-${{ github.run_number }}" "$RUNNER_TEMP/Belze.apk" \
+            --title "Belzé, application Android n° ${{ github.run_number }}" \
+            --notes "Installe Belze.apk sur le téléphone (une seule fois). Ensuite, Réglages › Mettre à jour suffit : le code de Belzé se met à jour tout seul, et l'appli te prévient quand une nouvelle version comme celle-ci est prête." \
+            --latest

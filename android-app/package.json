@@ -1,0 +1,15 @@
+{
+  "name": "belze-android",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Coquille Android de Belzé : charge belzebuth.vercel.app et ajoute les modules natifs (écoute, écran allumé, mise à jour).",
+  "scripts": {
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.1.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/cli": "^9.1.0",
+    "@capacitor/core": "^9.1.0"
+  }
+}

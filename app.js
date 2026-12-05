@@ -1,4 +1,74 @@
 // Fichier assemblé automatiquement depuis js/ : ne pas modifier ici, modifier js/ puis lancer node outils/assembler.mjs
+// ---------- js/00-appli.js ----------
+// Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
+// ============ Dans l'application Android (coquille Capacitor) ============
+// La page est la même que dans Chrome ; dans l'appli, ce que la « WebView » ne sait pas faire passe par des modules natifs.
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const plug = (n) => NATIVE && window.Capacitor.Plugins ? window.Capacitor.Plugins[n] : null;
+
+// ---- L'oreille : la WebView n'a pas la reconnaissance vocale de Chrome, on branche celle d'Android à la place ----
+// Même mode d'emploi que la reconnaissance du navigateur (lang, interimResults, start, stop, abort, onresult, onend, onerror),
+// pour que le réveil et l'écoute éco marchent sans changer leur code.
+if (NATIVE && !(window.SpeechRecognition || window.webkitSpeechRecognition) && plug('Ecoute')) {
+  const E = plug('Ecoute');
+  let actif = null, autorise = null;
+  E.addListener('resultat', (d) => { if (actif && d.id === actif._id) actif._resultat(d.textes || [], !!d.final); });
+  E.addListener('fin', (d) => { if (actif && d.id === actif._id) actif._fin(d.erreur); });
+  class OreilleNative {
+    constructor() { this.lang = 'fr-FR'; this.interimResults = false; this.continuous = false; this.maxAlternatives = 1; this.onresult = this.onend = this.onerror = null; this._id = -1; this._fini = false; this._dernier = null; }
+    async start() {
+      if (actif && actif !== this) actif.abort();
+      actif = this; this._fini = false;
+      if (autorise === null) { try { autorise = !!(await E.autorisation()).accorde; } catch { autorise = false; } }
+      if (!autorise) { autorise = null; this.onerror && this.onerror({ error: 'not-allowed' }); return this._fin('not-allowed', true); }
+      try { const r = await E.demarrer({ langue: this.lang, partiel: true, muet: true, alternatives: Math.max(1, this.maxAlternatives) }); this._id = r.id; }
+      catch (e) { this.onerror && this.onerror({ error: 'audio-capture' }); this._fin('audio-capture', true); return; }
+      clearTimeout(this._garde); this._garde = setTimeout(() => this._fin('no-speech'), 20000); // filet : jamais bloqué
+    }
+    stop() { if (actif === this) E.arreter().catch(() => {}); }
+    abort() { if (actif !== this) return; this._dernier = null; E.annuler().catch(() => {}); this._fin('aborted'); }
+    _resultat(textes, final) {
+      clearTimeout(this._garde); this._garde = setTimeout(() => this._fin('no-speech'), 20000);
+      const res = textes.slice(0, Math.max(1, this.maxAlternatives)).map(t => ({ transcript: t, confidence: 0.9 }));
+      res.isFinal = final; this._dernier = final ? null : res;
+      this.onresult && this.onresult({ resultIndex: 0, results: [res] });
+    }
+    _fin(erreur, deja) {
+      if (this._fini) return; this._fini = true; clearTimeout(this._garde);
+      if (this._dernier && erreur !== 'aborted') { const r = this._dernier; r.isFinal = true; this._dernier = null; this.onresult && this.onresult({ resultIndex: 0, results: [r] }); }
+      if (erreur && !deja && erreur !== 'aborted' && this.onerror) this.onerror({ error: erreur });
+      if (actif === this) actif = null;
+      this.onend && this.onend();
+    }
+  }
+  window.SpeechRecognition = OreilleNative;
+}
+
+// ---- Mises à jour ----
+// Le code de Belzé vient de belzebuth.vercel.app : il est à jour à chaque ouverture. Seule la coquille (modules natifs)
+// demande de télécharger une nouvelle APK, publiée par GitHub dans les « Releases » du dépôt.
+const APK_REPO = 'jey-progbrico/robot-ai';
+async function appInfo() { try { return await plug('App').getInfo(); } catch { return null; } }
+async function latestApk() {
+  const r = await fetch(`https://api.github.com/repos/${APK_REPO}/releases?per_page=15`, { headers: { Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  for (const rel of await r.json()) {
+    const m = /^apk-(\d+)$/.exec(rel.tag_name || ''), a = (rel.assets || []).find(x => /\.apk$/i.test(x.name));
+    if (m && a && !rel.draft) return { build: +m[1], url: a.browser_download_url, date: rel.published_at };
+  }
+  return null;
+}
+// renvoie { appli, derniere } : la version installée et la dernière publiée (null si on n'est pas dans l'appli)
+async function apkStatus() {
+  if (!NATIVE) return null;
+  const info = await appInfo(), cur = info ? +info.build || 0 : 0;
+  let last = null; try { last = await latestApk(); } catch {}
+  return { cur, last, nouvelle: !!(last && last.build > cur) };
+}
+function reloadLatest() {
+  (async () => { try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {} location.reload(); })();
+}
+
 // ---------- js/01-reglages-memoire.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
@@ -3541,7 +3611,25 @@ function radioList(el, opts, value, onPick) {
   }
 }
 function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
+// ---- Mise à jour : le code se recharge depuis le site ; dans l'appli, nouvelle APK si GitHub en a publié une ----
+let apkSt = null;
+const paintUpd = () => { $('vUpd').textContent = !NATIVE ? 'recharger' : !apkSt ? (appVer ? `appli n° ${appVer}` : '') : apkSt.nouvelle ? `n° ${apkSt.last.build} disponible` : `appli n° ${apkSt.cur} · à jour`; };
+let appVer = 0; if (NATIVE) appInfo().then(i => { appVer = i ? +i.build || 0 : 0; paintUpd(); });
+$('updBtn').onclick = async () => {
+  if (!NATIVE) return reloadLatest();
+  $('vUpd').textContent = 'vérification';
+  apkSt = await apkStatus(); paintUpd();
+  if (apkSt && apkSt.nouvelle) {
+    if (confirm(`Nouvelle version de l’appli (n° ${apkSt.last.build}). La télécharger ? Touche ensuite le fichier pour l’installer par-dessus : tes réglages et souvenirs restent.`)) location.href = apkSt.last.url;
+  } else reloadLatest();
+};
+$('apkRow').hidden = NATIVE || !/Android/i.test(navigator.userAgent);
+$('apkRow').onclick = async () => {
+  try { const a = await latestApk(); if (a) { location.href = a.url; return; } } catch {}
+  location.href = `https://github.com/${APK_REPO}/releases`;
+};
 function refreshSettings() {
+  paintUpd();
   if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
@@ -3848,6 +3936,8 @@ function bootBelze(gesture) {
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say(pick(['Ouais. Je suis réveillé.', 'Quoi encore ?', 'Bon. Me voilà.']).replace('réveillé', gx('réveillé', 'réveillée')), 1800);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
   if (!SR) setStatus('Garde le doigt sur mon œil pour me parler');
+  // dans l'appli : une fois par jour, regarder si une nouvelle version de la coquille est publiée
+  if (NATIVE && store.get('belze.apkCheck', '') !== today()) setTimeout(async () => { store.set('belze.apkCheck', today()); const st = await apkStatus(); if (st && st.nouvelle) { apkSt = st; setStatus('Nouvelle version de l’appli : Réglages › Mettre à jour'); } }, 15000);
   if (gesture) firstTouch();
   else setTimeout(() => { if (playCtx && playCtx.state === 'suspended') setStatus('Touche l’écran une fois pour que je puisse parler'); }, 1500);
 }

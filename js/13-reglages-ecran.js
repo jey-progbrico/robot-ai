@@ -51,7 +51,25 @@ function radioList(el, opts, value, onPick) {
   }
 }
 function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
+// ---- Mise à jour : le code se recharge depuis le site ; dans l'appli, nouvelle APK si GitHub en a publié une ----
+let apkSt = null;
+const paintUpd = () => { $('vUpd').textContent = !NATIVE ? 'recharger' : !apkSt ? (appVer ? `appli n° ${appVer}` : '') : apkSt.nouvelle ? `n° ${apkSt.last.build} disponible` : `appli n° ${apkSt.cur} · à jour`; };
+let appVer = 0; if (NATIVE) appInfo().then(i => { appVer = i ? +i.build || 0 : 0; paintUpd(); });
+$('updBtn').onclick = async () => {
+  if (!NATIVE) return reloadLatest();
+  $('vUpd').textContent = 'vérification';
+  apkSt = await apkStatus(); paintUpd();
+  if (apkSt && apkSt.nouvelle) {
+    if (confirm(`Nouvelle version de l’appli (n° ${apkSt.last.build}). La télécharger ? Touche ensuite le fichier pour l’installer par-dessus : tes réglages et souvenirs restent.`)) location.href = apkSt.last.url;
+  } else reloadLatest();
+};
+$('apkRow').hidden = NATIVE || !/Android/i.test(navigator.userAgent);
+$('apkRow').onclick = async () => {
+  try { const a = await latestApk(); if (a) { location.href = a.url; return; } } catch {}
+  location.href = `https://github.com/${APK_REPO}/releases`;
+};
 function refreshSettings() {
+  paintUpd();
   if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);

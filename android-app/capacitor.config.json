@@ -1,0 +1,13 @@
+{
+  "appId": "fr.sobrik.belze",
+  "appName": "Belzé",
+  "webDir": "www",
+  "server": {
+    "url": "https://belzebuth.vercel.app",
+    "errorPath": "hors-ligne.html",
+    "allowNavigation": ["belzebuth.vercel.app"]
+  },
+  "android": {
+    "backgroundColor": "#000000"
+  }
+}
