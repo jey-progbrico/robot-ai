@@ -2718,9 +2718,9 @@ async function ecoAsk(text) {
 
 // ---------- js/11-voix.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : une voix d'homme (Gilles, grave et rauque) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
+// ---- Voix : une voix d'homme (Tom, grave) ou une voix de femme (Siwis, grave), Piper dans le téléphone, gratuites ----
 const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }];
-const DEFAULT_VOICES = { homme: { k: 'gilles', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } }; // les deux en grave, fixes
+const DEFAULT_VOICES = { homme: { k: 'tom', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } }; // fixes : Tom grave (choisi par Jérémy le 05/12), Siwis grave
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
