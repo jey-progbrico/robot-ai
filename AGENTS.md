@@ -13,7 +13,7 @@
 
 ## Fin de chantier
 - Tester (au minimum : la page s'ouvre sans erreur dans la console, réglages et réveil fonctionnent).
-- Commit + push sur `main` selon la règle globale (proposer le push à Jérémy en une ligne quand on travaille en local). **Chaque push sur `main` part directement en production** sur `louis-robot.vercel.app` (Vercel, projet `louis-robot`).
+- Commit + push sur `main` selon la règle globale (proposer le push à Jérémy en une ligne quand on travaille en local). **Chaque push sur `main` part directement en production** sur `belzebuth.vercel.app` (et l’ancienne adresse `louis-robot.vercel.app`) (Vercel, projet `louis-robot`).
 - Messages de commit en français, **sans ligne « Co-Authored-By »** (elle bloque les déploiements Vercel gratuits).
 - Ajouter une ligne courte et factuelle en haut de `LOUIS_LOG.md` ; mettre à jour `LOUIS_SPECS.md` seulement si l'architecture, les fichiers, le stockage ou une règle change.
 

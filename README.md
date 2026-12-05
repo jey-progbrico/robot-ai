@@ -46,5 +46,5 @@ MIT © 2026 SOBRIK
 ## Corps à chenilles (ESP32)
 
 - Programme : `firmware/louis-corps/louis-corps.ino` (compilé automatiquement par GitHub à chaque modification). Version 1.1 : mode suivi de ligne (`LIGNE 1`).
-- Installation depuis un ordinateur avec Chrome ou Edge : **https://louis-robot.vercel.app/flash/**
+- Installation depuis un ordinateur avec Chrome ou Edge : **https://belzebuth.vercel.app/flash/**
 - Câblage et étalonnage : `firmware/CABLAGE.md`
