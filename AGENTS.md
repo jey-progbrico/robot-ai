@@ -23,4 +23,5 @@
 - Serrures et alarme interdites ; aucune commande d'appareil sans demande claire.
 - Pendant une conversation, rien ne s'affiche en texte (seuls les yeux réagissent) ; la transparence passe par le journal et l'écran Dépenses.
 - La page est `index.html` (HTML et CSS) ; le code est rangé par thème dans `js/01-…` à `js/14-…` (15 morceaux, dont `08-jeux2-menu.js`). On modifie `js/`, puis `node outils/assembler.mjs` régénère `app.js` (le fichier réellement chargé). GitHub refuse un `app.js` pas à jour.
+- Application Android : `android-app/` (Capacitor). Elle charge le site : un changement de `js/` ou `index.html` y arrive sans nouvelle APK. Ne toucher à `android-app/` que pour le natif (chaque push dessus fabrique et publie une nouvelle APK). Dans la page, tester `NATIVE` avant d'utiliser une fonction propre à Chrome.
 - Avant chaque push : `python tests/voix.py` (phrases types : téléphone, jeu ou IA). Ajouter une phrase dans `tests/phrases.json` pour chaque nouvelle commande vocale.
