@@ -11,6 +11,7 @@ const PRICE = {
   'gemini-3.5-flash-lite': { in: 0.25, out: 1.50, estime: 1 }, // prix non publié au 03/12/2026 : estimé comme 3.1
   'gemini-2.5-flash': { in: 0.30, out: 2.50 },
   'gemini-2.5-flash-preview-tts': { in: 0.50, out: 10.0 },
+  'gemini-3.1-flash-tts-preview': { in: 0.50, out: 10.0, estime: 1 }, // estimé comme 2.5 Flash TTS
   'gemini-3.1-flash-live-preview': { in: 0.75, inA: 3.0, out: 4.50, outA: 12.0 },
   'gemini-2.5-flash-native-audio-preview-12-2025': { in: 0.50, inA: 3.0, out: 2.0, outA: 12.0 }
 };

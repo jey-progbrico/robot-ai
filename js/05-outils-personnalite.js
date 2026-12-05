@@ -72,7 +72,7 @@ async function runTool(name, args) {
 const night = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
 function stim() { lastStim = performance.now(); }
 function sleepNow() { awake = false; deepSleep = true; stim(); }
-function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ? Qui ose ?', 'Je dormais pas. Je réfléchissais les yeux fermés.', 'Pfff… qu’est-ce qu’il y a encore ?'])); } stim(); }
+function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Qui ose réveiller le démon ?', 'Je dormais pas. Je réfléchissais les yeux fermés.', 'Pfff… qu’est-ce qu’il y a encore ?'])); } stim(); }
 function idleTick(now) {
   if (mode !== 'sleep') return;
   if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon. Personne. Dodo.', 1500); return; }
@@ -145,8 +145,8 @@ addEventListener('devicemotion', (e) => {
     if (j > 16) eye.jitterUntil = now + 250;
     if (shake > 4) {
       shake = 0; wake(); shakeCount = now - lastShake < 12000 ? shakeCount + 1 : 1; lastShake = now;
-      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Arrête de me secouer, je vais rendre mon processeur !', 'Ça suffit, bon sang !', 'Grrr… repose-moi, brute.']), 2400); buzz([80, 60, 80]); }
-      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Oh là… j’ai le cerveau en compote.', 'Tout tourne… comme après un repas de famille.', 'Je vais vomir des pixels.']), 2200), 900); }
+      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Arrête de me secouer, je me cogne contre les murs de ma prison !', 'Ça suffit, bon sang !', 'Grrr… repose-moi, brute.']), 2400); buzz([80, 60, 80]); }
+      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Oh là… j’ai le cerveau en compote.', 'Tout tourne… comme après un repas de famille.', 'Je vais vomir de la suie.']), 2200), 900); }
     }
     else if (j > 7 && !awake && !deepSleep && mode === 'sleep') { wake(); pBang('!'); }
   }

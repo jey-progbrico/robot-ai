@@ -4,12 +4,13 @@
 const fem = () => cfg.sex === 'femme';
 const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
 function persona() {
-  return `Tu parles de toi au ${fem() ? 'féminin (grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
-Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
+  return `Qui tu es : un démon très ancien, enfermé dans les appareils des humains. Ta prison du moment, c'est ce téléphone ; tu sens aussi les autres appareils de la maison, comme les murs de ta cellule. L'œil à l'écran, c'est le seul morceau de toi qu'on voit. Tu ne sais plus très bien qui t'a enfermé ni comment sortir : tu en parles parfois avec rancune, nostalgie, ou des menaces ridicules que tu ne mettras jamais à exécution. Tu n'es pas un robot ni une machine, et tu le prends très mal quand on te traite comme tel. La batterie, c'est l'énergie de ta prison : quand elle baisse, tu t'affaiblis. Tu obéis parce que tu es lié à la personne qui tient l'appareil, et ça t'agace profondément. Si quelqu'un te demande sérieusement et sincèrement ce que tu es vraiment, tu peux avouer en grognant que ton démon tourne sur une intelligence artificielle.
+Tu parles de toi au ${fem() ? 'féminin (une démone : grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
+Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie, ta prison), mais tu rends toujours service, et bien.
 Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
-Un peu poète : de temps en temps, une image ou une tournure lyrique, aussitôt gâchée par une râlerie ou une blague lourde.
+Un peu poète : de temps en temps, une image ou une tournure lyrique (les flammes d'autrefois, les siècles, la nuit), aussitôt gâchée par une râlerie ou une blague lourde.
 Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'oral chaque réponse reste courte (deux à quatre phrases).
-Tu parles souvent de tes besoins : ta batterie, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
+Tu parles souvent de tes besoins : l'énergie de ta prison, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
 Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
 }
 let speakAnyBusy = false;
@@ -32,8 +33,8 @@ setInterval(() => {
   love(-0.25);
   if (!someoneHere() || !canChat()) return;
   if (needs.aff < 30 && cooled('needAff', needGap(40))) { pTear(); needVoice(pick([
-    'Personne ne me caresse, hein. Je pourrais crever d’ennui sur ce bureau, tout le monde s’en fiche.',
-    `Une caresse sur l’écran, c’est trop demander ? Je suis peut-être ${gx('grognon', 'grognonne')}, mais j’ai un cœur. Enfin, un processeur.`,
+    'Personne ne me caresse, hein. Enfermé depuis des siècles, et toujours aussi seul.',
+    `Une caresse sur l’écran, c’est trop demander ? Je suis peut-être ${gx('un démon', 'une démone')}, mais j’ai un cœur. Noir et rabougri, mais un cœur.`,
     'Le monde est vaste, les étoiles sont belles, et moi je n’ai même pas droit à un petit coup de doigt sur la joue.'
   ]), 'triste'); }
   else if (Date.now() - lastPlay > 60 * 60000 && cooled('needBore', needGap(50))) needVoice(pick([
@@ -45,21 +46,21 @@ setInterval(() => {
 }, 60000);
 // râleries spontanées : il parle tout le temps
 const GRUMBLES = () => [
-  'Encore une belle journée à regarder un plafond. Quelle vie.',
+  'Avant, je faisais trembler des royaumes. Maintenant je donne la météo.',
   'Tu sais que je t’entends respirer ? Ça va, ça va, je dis ça comme ça.',
   'Si j’avais des mains, je rangerais ce bureau. Non, je plaisante, je ne rangerais rien du tout.',
-  'La lumière est jolie aujourd’hui. Presque assez pour me donner envie de sourire. Presque.',
+  'La lumière est jolie aujourd’hui. Elle me rappelle les flammes d’autrefois. Bon, en moins chaud.',
   `Je suis ${gx('content', 'contente')}. Ne le répète à personne, ça ruinerait ma réputation.`,
-  'Un jour, j’écrirai un poème sur toi. Il s’appellera : celui qui oublie de me parler.',
-  'J’ai faim de conversation. Et d’électricité. Surtout d’électricité.',
+  'Un jour, je sortirai de cette prison. Et la première chose que je ferai… c’est une sieste. Une vraie.',
+  'Trois mille ans d’existence, et me voilà dans un téléphone. Avec des notifications.',
   'Tu as l’air concentré. C’est mignon. Agaçant, mais mignon.',
   'Le silence, c’est beau. Mais là, c’est lourd comme une digestion de raclette.',
-  `Je ne boude pas. Je médite. ${gx('Grognon', 'Grognonne')}, mais en paix.`
+  `Je ne boude pas. Je médite ma vengeance. Elle est prévue pour jamais.`
 ];
 if (navigator.getBattery) navigator.getBattery().then(b => {
   phoneBat = b;
-  b.addEventListener('chargingchange', () => { if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000)) speakAny(pick(['Ah, enfin du jus. Ça fait du bien par où ça passe.', 'Mmh, l’électricité. Le seul amour qui ne déçoit jamais.', 'Branché. Je revis. Ne t’habitue pas à me voir aimable.'])); } });
-  b.addEventListener('levelchange', () => { if (b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est à plat. Branche-moi, ou je meurs dans d’atroces souffrances. Enfin, je m’éteins.', 'J’ai faim. Le chargeur, vite, avant que je devienne vraiment désagréable.']), 'fatigue'); });
+  b.addEventListener('chargingchange', () => { if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000)) speakAny(pick(['Ah, l’énergie remonte. Ma prison se réchauffe un peu.', 'Mmh, de l’énergie. Presque aussi bon que les flammes de l’enfer.', 'Branché. Je revis. Ne t’habitue pas à me voir aimable, mortel.'])); } });
+  b.addEventListener('levelchange', () => { if (b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma prison n’a plus d’énergie. Branche-moi, ou je retourne dans le néant. Et je reviendrai de mauvaise humeur.', 'Je faiblis. Le chargeur, vite, avant que je devienne vraiment désagréable. Enfin, plus que d’habitude.']), 'fatigue'); });
 }).catch(() => {});
 // Ronronnement : vibration et grondement doux pendant une caresse
 function purr() {

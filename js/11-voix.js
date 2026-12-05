@@ -7,6 +7,35 @@ const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
+// ---- Voix naturelle (celle du mode direct) pour ses phrases spontanées : besoins, râleries, bonjour… ----
+// Synthèse Gemini avec le même timbre que le mode direct. Chaque phrase est gardée dans le téléphone :
+// une phrase déjà dite ne se repaie jamais et marche hors ligne.
+const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+async function sha1(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function voiceCache(key, b64) { try { const c = await caches.open('louis-voix'), url = '/voix/' + key; if (b64) { await c.put(url, new Response(b64)); return b64; } const r = await c.match(url); return r ? await r.text() : null; } catch { return null; } }
+function playPcmRaw(b64) { // sans effet : la voix telle que Gemini la donne
+  ensurePlay();
+  const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  const src = playCtx.createBufferSource(); src.buffer = buf; src.connect(analyser);
+  const t = Math.max(nextTime, playCtx.currentTime + 0.04); src.start(t); nextTime = t + buf.duration;
+  playQueue.push(src); src.onended = () => { playQueue = playQueue.filter(x => x !== src); };
+  return buf.duration;
+}
+async function naturalSay(text) {
+  const voice = liveVoice(), key = await sha1(voice + '|' + text);
+  let b64 = await voiceCache(key);
+  if (!b64) {
+    const body = { contents: [{ parts: [{ text: `Dis d’une voix grave, bougonne et pince-sans-rire : ${text}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
+    let got = null;
+    if (cfg.keyFree) try { got = await geminiKey(cfg.keyFree, TTS_MODELS, body); } catch {}
+    if (!got && cfg.apiKey && budgetLeft() > 0) { got = await geminiKey(cfg.apiKey, TTS_MODELS, body); addSpend(2, costOf(got.model, got.j.usageMetadata)); }
+    if (!got) throw new Error('aucune clé disponible pour la voix naturelle');
+    const p = ((got.j.candidates || [])[0] || { content: { parts: [] } }).content.parts.find(x => x.inlineData); if (!p) throw new Error('pas d’audio');
+    b64 = await voiceCache(key, p.inlineData.data) || p.inlineData.data;
+  }
+  const d = playPcmRaw(b64); await sleepMs(d * 1000 + 150);
+}
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
 let paintVoices = () => {};

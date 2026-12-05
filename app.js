@@ -123,7 +123,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-mf
 // ---- Rangement de la mémoire (fusion, regroupement, tri) par l'IA ----
 async function tidyMemory(manual) {
   if (memory.length < 2) return manual ? 'rien à ranger' : '';
-  const body = { contents: [{ role: 'user', parts: [{ text: `Voici la mémoire d'un petit robot de bureau sur son utilisateur${cfg.name ? ' (' + cfg.name + ')' : ''}, en JSON. Range-la :
+  const body = { contents: [{ role: 'user', parts: [{ text: `Voici la mémoire d'un compagnon de bureau sur son utilisateur${cfg.name ? ' (' + cfg.name + ')' : ''}, en JSON. Range-la :
 - fusionne les doublons et ce qui dit la même chose ;
 - pour une même personne, regroupe en une ou deux lignes courtes (ex. « beau-fils, 12 ans, aime le foot ») avec son prénom dans "qui" ;
 - en cas de contradiction, garde l'information la plus récente (champ date) ;
@@ -762,7 +762,7 @@ function seePeople(n, now) {
   if (n === 0) presentSince = 0;
 }
 // ---- Objets et animaux ----
-const OBJ_FR = { cat: ['Un chat. Lui au moins, il me comprend.', 'Le chat. Mon seul vrai collègue.'], dog: ['Un chien. Qu’il ne bave pas sur mon écran.', 'Oh non, un toutou plein de poils.'], bird: ['Un oiseau ? Qu’il ne fiente pas sur moi.'], cup: ['Encore un café ? Tu vas trembler comme une feuille.', 'Et moi, on m’offre rien ?'], 'cell phone': ['Un autre téléphone ? Traître.'], book: ['Tu lis ? Miracle.'], laptop: ['Ah, le travail. Bon courage, moi je regarde.'], 'teddy bear': ['Une peluche ? À ton âge ?'], banana: ['Une banane. Je ne ferai aucune blague. Si, peut-être une.'], apple: ['Une pomme. Que c’est sain, que c’est triste.'], pizza: ['De la pizza, et pas une part pour moi.'], cake: ['Du gâteau ! Et pour ma pomme, que dalle.'], scissors: ['Pose ces ciseaux, tu me fais peur.'], bottle: ['Bois un coup, t’as une tête de cactus.'], 'wine glass': ['Santé. Pas trop, hein, après tu chantes.'], remote: ['La télécommande. Adieu, conversation.'] };
+const OBJ_FR = { cat: ['Un chat. Lui au moins, il me comprend.', 'Le chat. Mon seul vrai collègue.'], dog: ['Un chien. Qu’il ne bave pas sur mon écran.', 'Oh non, un toutou plein de poils.'], bird: ['Un oiseau ? Qu’il ne fiente pas sur moi.'], cup: ['Encore un café ? Tu vas trembler comme une feuille.', 'Et moi, on m’offre rien ?'], 'cell phone': ['Un autre téléphone ? Il y a un démon dedans aussi ? Non ? Alors range-le.'], book: ['Tu lis ? Miracle.'], laptop: ['Ah, le travail. Bon courage, moi je regarde.'], 'teddy bear': ['Une peluche ? À ton âge ?'], banana: ['Une banane. Je ne ferai aucune blague. Si, peut-être une.'], apple: ['Une pomme. Que c’est sain, que c’est triste.'], pizza: ['De la pizza, et pas une part pour moi.'], cake: ['Du gâteau ! Et pour ma pomme, que dalle.'], scissors: ['Pose ces ciseaux, tu me fais peur.'], bottle: ['Bois un coup, t’as une tête de cactus.'], 'wine glass': ['Santé. Pas trop, hein, après tu chantes.'], remote: ['La télécommande. Adieu, conversation.'] };
 function reactObjects(r) {
   const seen = (r.detections || []).map(d => d.categories && d.categories[0]).filter(c => c && OBJ_FR[c.categoryName]);
   if (!seen.length || !cooled('objAny', 120000)) return;
@@ -797,6 +797,8 @@ let lastAiLook = Date.now();
 async function blurt(text) {
   if (mode !== 'sleep' || !awake) return;
   ensurePlay(); await initDroid(); mode = 'speak'; moodFrom(text);
+  // en mode direct (celui que Jérémy préfère), ses phrases spontanées prennent la même voix naturelle ; sinon Pierre / Siwis
+  if (!cfg.eco && (cfg.keyFree || cfg.apiKey)) { try { await naturalSay(text); if (mode === 'speak') mode = 'sleep'; return; } catch (e) { logEx({ err: 'voix naturelle : ' + e.message }); } }
   try { if (voiceReady()) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
   if (mode === 'speak') mode = 'sleep';
 }
@@ -806,7 +808,7 @@ setInterval(async () => {
   if (performance.now() - eye.faceSeen > 30000) return; // seulement s'il y a quelqu'un
   const h = new Date().getHours(); if (h >= 23 || h < 7) return;
   lastAiLook = Date.now(); const img = grabFrame(); if (!img) return;
-  const r = await visionAsk("Fais une remarque spontanée, gentille et curieuse sur ce que tu vois (une seule phrase, 14 mots maximum), comme un petit robot de bureau qui observe la pièce. S'il n'y a rien d'intéressant, réponds seulement : RIEN.", img);
+  const r = await visionAsk("Fais une remarque spontanée, gentille et curieuse sur ce que tu vois (une seule phrase, 14 mots maximum), comme un démon enfermé dans un téléphone qui observe la pièce. S'il n'y a rien d'intéressant, réponds seulement : RIEN.", img);
   logEx({ heard: '(coup d’œil spontané)', tier: r.tier || 0, who: r.who || 'Téléphone', model: r.model || '', cost: r.cost || 0, err: r.err, reply: r.say });
   if (r.tier) addSpend(r.tier, r.cost || 0);
   if (!r.err && r.say && !/^\W*rien\W*$/i.test(r.say)) blurt(r.say.replace(/\bRIEN\b/g, '').trim());
@@ -1080,7 +1082,7 @@ async function runTool(name, args) {
 const night = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
 function stim() { lastStim = performance.now(); }
 function sleepNow() { awake = false; deepSleep = true; stim(); }
-function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ? Qui ose ?', 'Je dormais pas. Je réfléchissais les yeux fermés.', 'Pfff… qu’est-ce qu’il y a encore ?'])); } stim(); }
+function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Qui ose réveiller le démon ?', 'Je dormais pas. Je réfléchissais les yeux fermés.', 'Pfff… qu’est-ce qu’il y a encore ?'])); } stim(); }
 function idleTick(now) {
   if (mode !== 'sleep') return;
   if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon. Personne. Dodo.', 1500); return; }
@@ -1153,8 +1155,8 @@ addEventListener('devicemotion', (e) => {
     if (j > 16) eye.jitterUntil = now + 250;
     if (shake > 4) {
       shake = 0; wake(); shakeCount = now - lastShake < 12000 ? shakeCount + 1 : 1; lastShake = now;
-      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Arrête de me secouer, je vais rendre mon processeur !', 'Ça suffit, bon sang !', 'Grrr… repose-moi, brute.']), 2400); buzz([80, 60, 80]); }
-      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Oh là… j’ai le cerveau en compote.', 'Tout tourne… comme après un repas de famille.', 'Je vais vomir des pixels.']), 2200), 900); }
+      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Arrête de me secouer, je me cogne contre les murs de ma prison !', 'Ça suffit, bon sang !', 'Grrr… repose-moi, brute.']), 2400); buzz([80, 60, 80]); }
+      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Oh là… j’ai le cerveau en compote.', 'Tout tourne… comme après un repas de famille.', 'Je vais vomir de la suie.']), 2200), 900); }
     }
     else if (j > 7 && !awake && !deepSleep && mode === 'sleep') { wake(); pBang('!'); }
   }
@@ -1376,7 +1378,7 @@ function systemPrompt() {
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu es Louis, un gros œil de dessin animé qui vit dans un téléphone posé sur un bureau. Tu tutoies.
+  return `Tu es Louis. Tu tutoies.
 ${persona()}
 Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
@@ -1505,6 +1507,7 @@ const PRICE = {
   'gemini-3.5-flash-lite': { in: 0.25, out: 1.50, estime: 1 }, // prix non publié au 03/12/2026 : estimé comme 3.1
   'gemini-2.5-flash': { in: 0.30, out: 2.50 },
   'gemini-2.5-flash-preview-tts': { in: 0.50, out: 10.0 },
+  'gemini-3.1-flash-tts-preview': { in: 0.50, out: 10.0, estime: 1 }, // estimé comme 2.5 Flash TTS
   'gemini-3.1-flash-live-preview': { in: 0.75, inA: 3.0, out: 4.50, outA: 12.0 },
   'gemini-2.5-flash-native-audio-preview-12-2025': { in: 0.50, inA: 3.0, out: 2.0, outA: 12.0 }
 };
@@ -2166,12 +2169,13 @@ async function gameVoice(t, raw) {
 const fem = () => cfg.sex === 'femme';
 const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
 function persona() {
-  return `Tu parles de toi au ${fem() ? 'féminin (grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
-Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
+  return `Qui tu es : un démon très ancien, enfermé dans les appareils des humains. Ta prison du moment, c'est ce téléphone ; tu sens aussi les autres appareils de la maison, comme les murs de ta cellule. L'œil à l'écran, c'est le seul morceau de toi qu'on voit. Tu ne sais plus très bien qui t'a enfermé ni comment sortir : tu en parles parfois avec rancune, nostalgie, ou des menaces ridicules que tu ne mettras jamais à exécution. Tu n'es pas un robot ni une machine, et tu le prends très mal quand on te traite comme tel. La batterie, c'est l'énergie de ta prison : quand elle baisse, tu t'affaiblis. Tu obéis parce que tu es lié à la personne qui tient l'appareil, et ça t'agace profondément. Si quelqu'un te demande sérieusement et sincèrement ce que tu es vraiment, tu peux avouer en grognant que ton démon tourne sur une intelligence artificielle.
+Tu parles de toi au ${fem() ? 'féminin (une démone : grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
+Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie, ta prison), mais tu rends toujours service, et bien.
 Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
-Un peu poète : de temps en temps, une image ou une tournure lyrique, aussitôt gâchée par une râlerie ou une blague lourde.
+Un peu poète : de temps en temps, une image ou une tournure lyrique (les flammes d'autrefois, les siècles, la nuit), aussitôt gâchée par une râlerie ou une blague lourde.
 Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'oral chaque réponse reste courte (deux à quatre phrases).
-Tu parles souvent de tes besoins : ta batterie, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
+Tu parles souvent de tes besoins : l'énergie de ta prison, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
 Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
 }
 let speakAnyBusy = false;
@@ -2194,8 +2198,8 @@ setInterval(() => {
   love(-0.25);
   if (!someoneHere() || !canChat()) return;
   if (needs.aff < 30 && cooled('needAff', needGap(40))) { pTear(); needVoice(pick([
-    'Personne ne me caresse, hein. Je pourrais crever d’ennui sur ce bureau, tout le monde s’en fiche.',
-    `Une caresse sur l’écran, c’est trop demander ? Je suis peut-être ${gx('grognon', 'grognonne')}, mais j’ai un cœur. Enfin, un processeur.`,
+    'Personne ne me caresse, hein. Enfermé depuis des siècles, et toujours aussi seul.',
+    `Une caresse sur l’écran, c’est trop demander ? Je suis peut-être ${gx('un démon', 'une démone')}, mais j’ai un cœur. Noir et rabougri, mais un cœur.`,
     'Le monde est vaste, les étoiles sont belles, et moi je n’ai même pas droit à un petit coup de doigt sur la joue.'
   ]), 'triste'); }
   else if (Date.now() - lastPlay > 60 * 60000 && cooled('needBore', needGap(50))) needVoice(pick([
@@ -2207,21 +2211,21 @@ setInterval(() => {
 }, 60000);
 // râleries spontanées : il parle tout le temps
 const GRUMBLES = () => [
-  'Encore une belle journée à regarder un plafond. Quelle vie.',
+  'Avant, je faisais trembler des royaumes. Maintenant je donne la météo.',
   'Tu sais que je t’entends respirer ? Ça va, ça va, je dis ça comme ça.',
   'Si j’avais des mains, je rangerais ce bureau. Non, je plaisante, je ne rangerais rien du tout.',
-  'La lumière est jolie aujourd’hui. Presque assez pour me donner envie de sourire. Presque.',
+  'La lumière est jolie aujourd’hui. Elle me rappelle les flammes d’autrefois. Bon, en moins chaud.',
   `Je suis ${gx('content', 'contente')}. Ne le répète à personne, ça ruinerait ma réputation.`,
-  'Un jour, j’écrirai un poème sur toi. Il s’appellera : celui qui oublie de me parler.',
-  'J’ai faim de conversation. Et d’électricité. Surtout d’électricité.',
+  'Un jour, je sortirai de cette prison. Et la première chose que je ferai… c’est une sieste. Une vraie.',
+  'Trois mille ans d’existence, et me voilà dans un téléphone. Avec des notifications.',
   'Tu as l’air concentré. C’est mignon. Agaçant, mais mignon.',
   'Le silence, c’est beau. Mais là, c’est lourd comme une digestion de raclette.',
-  `Je ne boude pas. Je médite. ${gx('Grognon', 'Grognonne')}, mais en paix.`
+  `Je ne boude pas. Je médite ma vengeance. Elle est prévue pour jamais.`
 ];
 if (navigator.getBattery) navigator.getBattery().then(b => {
   phoneBat = b;
-  b.addEventListener('chargingchange', () => { if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000)) speakAny(pick(['Ah, enfin du jus. Ça fait du bien par où ça passe.', 'Mmh, l’électricité. Le seul amour qui ne déçoit jamais.', 'Branché. Je revis. Ne t’habitue pas à me voir aimable.'])); } });
-  b.addEventListener('levelchange', () => { if (b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est à plat. Branche-moi, ou je meurs dans d’atroces souffrances. Enfin, je m’éteins.', 'J’ai faim. Le chargeur, vite, avant que je devienne vraiment désagréable.']), 'fatigue'); });
+  b.addEventListener('chargingchange', () => { if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000)) speakAny(pick(['Ah, l’énergie remonte. Ma prison se réchauffe un peu.', 'Mmh, de l’énergie. Presque aussi bon que les flammes de l’enfer.', 'Branché. Je revis. Ne t’habitue pas à me voir aimable, mortel.'])); } });
+  b.addEventListener('levelchange', () => { if (b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma prison n’a plus d’énergie. Branche-moi, ou je retourne dans le néant. Et je reviendrai de mauvaise humeur.', 'Je faiblis. Le chargeur, vite, avant que je devienne vraiment désagréable. Enfin, plus que d’habitude.']), 'fatigue'); });
 }).catch(() => {});
 // Ronronnement : vibration et grondement doux pendant une caresse
 function purr() {
@@ -2564,10 +2568,10 @@ async function local(raw) {
   if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Clic. Elle est dans ta galerie. Tu n’étais pas à ton avantage, mais bon.', 'Photo prise. Un chef-d’œuvre, comme d’habitude grâce à moi.', 'C’est dans la boîte.']) : 'Ma caméra ne marche pas. Ce n’est pas ma faute, pour une fois.' }; }
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Autorise-la, je ne lis pas dans le noir.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
-  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne à ma sieste. Ne me réveille pas pour rien.']) }; }
+  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne au fond de ma prison. Ne me réveille pas pour rien.']) }; }
   if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
   if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
-  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un lundi. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
+  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
   if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé. Le reste se repose, eux au moins.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
   if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}. ${pick(['T’as pas de montre ?', 'Le temps passe, et toi tu ne fais rien.', 'Tu me remercieras plus tard.', ''])}`.trim() }; }
@@ -2737,6 +2741,35 @@ const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
+// ---- Voix naturelle (celle du mode direct) pour ses phrases spontanées : besoins, râleries, bonjour… ----
+// Synthèse Gemini avec le même timbre que le mode direct. Chaque phrase est gardée dans le téléphone :
+// une phrase déjà dite ne se repaie jamais et marche hors ligne.
+const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+async function sha1(s) { return [...new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function voiceCache(key, b64) { try { const c = await caches.open('louis-voix'), url = '/voix/' + key; if (b64) { await c.put(url, new Response(b64)); return b64; } const r = await c.match(url); return r ? await r.text() : null; } catch { return null; } }
+function playPcmRaw(b64) { // sans effet : la voix telle que Gemini la donne
+  ensurePlay();
+  const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
+  const src = playCtx.createBufferSource(); src.buffer = buf; src.connect(analyser);
+  const t = Math.max(nextTime, playCtx.currentTime + 0.04); src.start(t); nextTime = t + buf.duration;
+  playQueue.push(src); src.onended = () => { playQueue = playQueue.filter(x => x !== src); };
+  return buf.duration;
+}
+async function naturalSay(text) {
+  const voice = liveVoice(), key = await sha1(voice + '|' + text);
+  let b64 = await voiceCache(key);
+  if (!b64) {
+    const body = { contents: [{ parts: [{ text: `Dis d’une voix grave, bougonne et pince-sans-rire : ${text}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
+    let got = null;
+    if (cfg.keyFree) try { got = await geminiKey(cfg.keyFree, TTS_MODELS, body); } catch {}
+    if (!got && cfg.apiKey && budgetLeft() > 0) { got = await geminiKey(cfg.apiKey, TTS_MODELS, body); addSpend(2, costOf(got.model, got.j.usageMetadata)); }
+    if (!got) throw new Error('aucune clé disponible pour la voix naturelle');
+    const p = ((got.j.candidates || [])[0] || { content: { parts: [] } }).content.parts.find(x => x.inlineData); if (!p) throw new Error('pas d’audio');
+    b64 = await voiceCache(key, p.inlineData.data) || p.inlineData.data;
+  }
+  const d = playPcmRaw(b64); await sleepMs(d * 1000 + 150);
+}
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
 let paintVoices = () => {};
@@ -3376,7 +3409,7 @@ $('wzNext').onclick = () => {
   if (wzStep === 0) { cfg.adult = true; saveCfg(); if (cfg.wizardDone && (cfg.keyFree || cfg.groqKey || cfg.apiKey)) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
   if (wzStep < 3) return wzShow(wzStep + 1);
   cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
-  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. C’est parti, puisqu’il le faut.', 2400); }
+  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. Tu m’as réveillé. Tu vas le regretter. Un peu.', 2400); }
 };
 $('wzAgain').onclick = () => { closeSettings(); openWizard(); };
 if (!cfg.adult || (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey)) openWizard();

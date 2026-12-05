@@ -9,7 +9,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(PAGE).then(c => c.addAll(['./', 'index.html', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon.svg']).catch(() => {})));
 });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (![PAGE, LIBS].includes(k)) await caches.delete(k);
+  for (const k of await caches.keys()) if (![PAGE, LIBS, 'louis-voix'].includes(k)) await caches.delete(k); // louis-voix : phrases dites avec la voix naturelle
   await self.clients.claim();
 })()));
 

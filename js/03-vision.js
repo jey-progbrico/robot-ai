@@ -144,7 +144,7 @@ function seePeople(n, now) {
   if (n === 0) presentSince = 0;
 }
 // ---- Objets et animaux ----
-const OBJ_FR = { cat: ['Un chat. Lui au moins, il me comprend.', 'Le chat. Mon seul vrai collègue.'], dog: ['Un chien. Qu’il ne bave pas sur mon écran.', 'Oh non, un toutou plein de poils.'], bird: ['Un oiseau ? Qu’il ne fiente pas sur moi.'], cup: ['Encore un café ? Tu vas trembler comme une feuille.', 'Et moi, on m’offre rien ?'], 'cell phone': ['Un autre téléphone ? Traître.'], book: ['Tu lis ? Miracle.'], laptop: ['Ah, le travail. Bon courage, moi je regarde.'], 'teddy bear': ['Une peluche ? À ton âge ?'], banana: ['Une banane. Je ne ferai aucune blague. Si, peut-être une.'], apple: ['Une pomme. Que c’est sain, que c’est triste.'], pizza: ['De la pizza, et pas une part pour moi.'], cake: ['Du gâteau ! Et pour ma pomme, que dalle.'], scissors: ['Pose ces ciseaux, tu me fais peur.'], bottle: ['Bois un coup, t’as une tête de cactus.'], 'wine glass': ['Santé. Pas trop, hein, après tu chantes.'], remote: ['La télécommande. Adieu, conversation.'] };
+const OBJ_FR = { cat: ['Un chat. Lui au moins, il me comprend.', 'Le chat. Mon seul vrai collègue.'], dog: ['Un chien. Qu’il ne bave pas sur mon écran.', 'Oh non, un toutou plein de poils.'], bird: ['Un oiseau ? Qu’il ne fiente pas sur moi.'], cup: ['Encore un café ? Tu vas trembler comme une feuille.', 'Et moi, on m’offre rien ?'], 'cell phone': ['Un autre téléphone ? Il y a un démon dedans aussi ? Non ? Alors range-le.'], book: ['Tu lis ? Miracle.'], laptop: ['Ah, le travail. Bon courage, moi je regarde.'], 'teddy bear': ['Une peluche ? À ton âge ?'], banana: ['Une banane. Je ne ferai aucune blague. Si, peut-être une.'], apple: ['Une pomme. Que c’est sain, que c’est triste.'], pizza: ['De la pizza, et pas une part pour moi.'], cake: ['Du gâteau ! Et pour ma pomme, que dalle.'], scissors: ['Pose ces ciseaux, tu me fais peur.'], bottle: ['Bois un coup, t’as une tête de cactus.'], 'wine glass': ['Santé. Pas trop, hein, après tu chantes.'], remote: ['La télécommande. Adieu, conversation.'] };
 function reactObjects(r) {
   const seen = (r.detections || []).map(d => d.categories && d.categories[0]).filter(c => c && OBJ_FR[c.categoryName]);
   if (!seen.length || !cooled('objAny', 120000)) return;
@@ -179,6 +179,8 @@ let lastAiLook = Date.now();
 async function blurt(text) {
   if (mode !== 'sleep' || !awake) return;
   ensurePlay(); await initDroid(); mode = 'speak'; moodFrom(text);
+  // en mode direct (celui que Jérémy préfère), ses phrases spontanées prennent la même voix naturelle ; sinon Pierre / Siwis
+  if (!cfg.eco && (cfg.keyFree || cfg.apiKey)) { try { await naturalSay(text); if (mode === 'speak') mode = 'sleep'; return; } catch (e) { logEx({ err: 'voix naturelle : ' + e.message }); } }
   try { if (voiceReady()) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
   if (mode === 'speak') mode = 'sleep';
 }
@@ -188,7 +190,7 @@ setInterval(async () => {
   if (performance.now() - eye.faceSeen > 30000) return; // seulement s'il y a quelqu'un
   const h = new Date().getHours(); if (h >= 23 || h < 7) return;
   lastAiLook = Date.now(); const img = grabFrame(); if (!img) return;
-  const r = await visionAsk("Fais une remarque spontanée, gentille et curieuse sur ce que tu vois (une seule phrase, 14 mots maximum), comme un petit robot de bureau qui observe la pièce. S'il n'y a rien d'intéressant, réponds seulement : RIEN.", img);
+  const r = await visionAsk("Fais une remarque spontanée, gentille et curieuse sur ce que tu vois (une seule phrase, 14 mots maximum), comme un démon enfermé dans un téléphone qui observe la pièce. S'il n'y a rien d'intéressant, réponds seulement : RIEN.", img);
   logEx({ heard: '(coup d’œil spontané)', tier: r.tier || 0, who: r.who || 'Téléphone', model: r.model || '', cost: r.cost || 0, err: r.err, reply: r.say });
   if (r.tier) addSpend(r.tier, r.cost || 0);
   if (!r.err && r.say && !/^\W*rien\W*$/i.test(r.say)) blurt(r.say.replace(/\bRIEN\b/g, '').trim());

@@ -121,7 +121,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-mf
 // ---- Rangement de la mémoire (fusion, regroupement, tri) par l'IA ----
 async function tidyMemory(manual) {
   if (memory.length < 2) return manual ? 'rien à ranger' : '';
-  const body = { contents: [{ role: 'user', parts: [{ text: `Voici la mémoire d'un petit robot de bureau sur son utilisateur${cfg.name ? ' (' + cfg.name + ')' : ''}, en JSON. Range-la :
+  const body = { contents: [{ role: 'user', parts: [{ text: `Voici la mémoire d'un compagnon de bureau sur son utilisateur${cfg.name ? ' (' + cfg.name + ')' : ''}, en JSON. Range-la :
 - fusionne les doublons et ce qui dit la même chose ;
 - pour une même personne, regroupe en une ou deux lignes courtes (ex. « beau-fils, 12 ans, aime le foot ») avec son prénom dans "qui" ;
 - en cas de contradiction, garde l'information la plus récente (champ date) ;
