@@ -63,7 +63,7 @@ async function runTool(name, args) {
     case 'maison_etat': return haReady() ? await haState(args.entity_id) : 'Home Assistant non configuré';
     case 'maison_commander': if (!haReady()) return 'Home Assistant non configuré'; quickEnd = true; return await haCommand(args.entity_id, args.action, args.valeur);
     case 'chercher_web': return await webSearch(args.question);
-    case 'menu_jeux': openGames(); return 'Menu affiché. Les jeux : ' + GAMES.map(g => `${g.nom} (${g.desc})`).join(' ; ');
+    case 'menu_jeux': { openGames(); const three = shuffle(GAMES.filter(g => !g.tag || camStream)).slice(0, 3); return `Menu affiché à l’écran (${GAMES.length} jeux en icônes). Ne lis pas la liste. Dis, en deux ou trois phrases courtes et grognonnes, seulement ces trois jeux : ${three.map(g => g.pitch).join(' ')} Puis dis de toucher une icône ou de dire le nom du jeu.`; }
     case 'lancer_jeu': if (!GAMES.some(g => g.id === args.jeu)) return 'jeu inconnu : appelle menu_jeux'; pendingGame = { id: args.jeu, t: args.theme ? 'quiz sur ' + args.theme : '' }; return 'jeu lancé : ne dis rien, le jeu parle tout seul';
     case 'dormir': wantSleep = true; return 'ok, dis au revoir en une phrase';
   }

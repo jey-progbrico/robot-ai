@@ -1077,7 +1077,7 @@ async function runTool(name, args) {
     case 'maison_etat': return haReady() ? await haState(args.entity_id) : 'Home Assistant non configuré';
     case 'maison_commander': if (!haReady()) return 'Home Assistant non configuré'; quickEnd = true; return await haCommand(args.entity_id, args.action, args.valeur);
     case 'chercher_web': return await webSearch(args.question);
-    case 'menu_jeux': openGames(); return 'Menu affiché. Les jeux : ' + GAMES.map(g => `${g.nom} (${g.desc})`).join(' ; ');
+    case 'menu_jeux': { openGames(); const three = shuffle(GAMES.filter(g => !g.tag || camStream)).slice(0, 3); return `Menu affiché à l’écran (${GAMES.length} jeux en icônes). Ne lis pas la liste. Dis, en deux ou trois phrases courtes et grognonnes, seulement ces trois jeux : ${three.map(g => g.pitch).join(' ')} Puis dis de toucher une icône ou de dire le nom du jeu.`; }
     case 'lancer_jeu': if (!GAMES.some(g => g.id === args.jeu)) return 'jeu inconnu : appelle menu_jeux'; pendingGame = { id: args.jeu, t: args.theme ? 'quiz sur ' + args.theme : '' }; return 'jeu lancé : ne dis rien, le jeu parle tout seul';
     case 'dormir': wantSleep = true; return 'ok, dis au revoir en une phrase';
   }
@@ -2468,22 +2468,54 @@ function launchGame(id, t = '') {
 // ---- Le menu à l'écran : l'œil passe en petit, les jeux en tuiles ----
 let jeuxTimer = null;
 const jeuxOpen = () => jeuxEl.classList.contains('on');
+// icônes des jeux (traits blancs sur 24 × 24), façon écran d'accueil de téléphone
+const D = '<circle cx="12" cy="12" r="1.1" fill="#fff"/>';
+const GAME_ICONS = {
+  pire: '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+  enerve: '<circle cx="12" cy="12" r="9"/><path d="M7 8l3 2M17 8l-3 2M8.5 16.5c2-1.5 5-1.5 7 0"/>',
+  silence: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l4 6M21 9l-4 6"/>',
+  clash: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  menteur: '<path d="M3 8c3-2 15-2 18 0 0 6-3 10-9 10S3 14 3 8z"/><path d="M7 11.5c1-1 2.5-1 3.5 0M13.5 11.5c1-1 2.5-1 3.5 0"/>',
+  plainte: '<path d="M3 10v4h3l8 5V5L6 10z"/><path d="M18 8a5 5 0 0 1 0 8"/>',
+  vraifaux: '<path d="M2.5 12.5l3 3 5-6.5"/><path d="M15 9l6 6M21 9l-6 6"/>',
+  capitales: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3.5 3 3.5 15 0 18M12 3c-3.5 3-3.5 15 0 18"/>',
+  quiz: '<path d="M4 5h16v11H9l-5 4z"/><path d="M10 8.7a2 2 0 1 1 2.6 1.9c-.5.2-.6.6-.6 1.1"/><circle cx="12" cy="13.6" r=".9" fill="#fff" stroke="none"/>',
+  proverbes: '<path d="M12 6c-2-1.5-5-2-8-1.5V19c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V4.5C17 4 14 4.5 12 6zM12 6v14.5"/>',
+  calcul: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M7 8.5h4M9 6.5v4M13 8.5h4M7.5 14.5l3 3M10.5 14.5l-3 3M13 15h4M13 17.5h4"/>',
+  motlong: '<rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+  vingtetun: '<rect x="3" y="3" width="18" height="18" rx="4"/><text x="12" y="16.2" text-anchor="middle" font-size="10" font-weight="800" font-family="system-ui" fill="#fff" stroke="none">21</text>',
+  plusmoins: '<path d="M8 4v16M4 8l4-4 4 4M16 20V4M12 16l4 4 4-4"/>',
+  nioui: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 13.5l7-6"/>',
+  devinette: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+  simon: '<circle cx="8" cy="8" r="3.2"/><circle cx="16" cy="8" r="3.2" fill="#fff"/><circle cx="8" cy="16" r="3.2" fill="#fff"/><circle cx="16" cy="16" r="3.2"/>',
+  jamais: '<path d="M5 3h6l-1 7a2 2 0 0 1-4 0zM8 12v8M5.5 20h5M13 3h6l-1 7a2 2 0 0 1-4 0zM16 12v8M13.5 20h5"/>',
+  actionverite: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="8.5" cy="8.5" r="1.2" fill="#fff" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="#fff" stroke="none"/>' + D.replace('fill', 'stroke="none" fill'),
+  patate: '<circle cx="11" cy="14" r="7"/><path d="M15.5 8.5l2-2M17.5 6.5c1-2 3-2 4-1"/>',
+  pfc: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/>',
+  soleil: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  regard: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  grimace: '<circle cx="12" cy="12" r="9"/><path d="M8 9.5h1.5M14.5 9.5H16M8 14h8M11 14v2.5a1.5 1.5 0 0 0 3 0V14"/>',
+  statue: '<circle cx="12" cy="5" r="2"/><path d="M12 7v7M8 10l4-1 4 1M10 20l2-6 2 6M6 21h12"/>',
+  cache: '<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 10 6 10 6a17 17 0 0 1-3.2 3.8M6.6 6.6A17 17 0 0 0 2 12s4 6 10 6c1.6 0 3-.4 4.3-1"/>',
+  disco: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  respire: '<path d="M3 8h12a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>'
+};
 function paintGames() {
-  const champ = Object.entries(scores).sort((a, b) => b[1] - a[1])[0];
-  jeuxEl.innerHTML = `<div class="jx-top"><h2>Jeux</h2><button class="jx-close" aria-label="Fermer">Fermer</button></div><p class="jx-hint">Touche un jeu, ou dis son nom.${champ ? ` En tête : ${champ[0].replace(/</g, '')}, ${champ[1]} étoile${champ[1] > 1 ? 's' : ''}.` : ''}</p>` +
-    GAME_CATS.map(([c, lbl]) => `<h3>${lbl}</h3><div class="jx-grid">${GAMES.filter(g => g.cat === c).map(g => `<button class="jx-tile${g.tag && !camStream ? ' off' : ''}" data-g="${g.id}"><b>${g.nom}</b><span>${g.desc}</span>${g.tag ? `<i>${g.tag}</i>` : ''}</button>`).join('')}</div>`).join('');
+  const order = GAME_CATS.map(([c]) => c);
+  const list = [...GAMES].sort((a, b) => order.indexOf(a.cat) - order.indexOf(b.cat));
+  jeuxEl.innerHTML = `<div class="jx-grid">${list.map((g, i) => `<button class="jx-app${g.tag && !camStream ? ' off' : ''}" data-g="${g.id}" title="${g.desc.replace(/"/g, '')}" style="transition-delay:${Math.min(i * 18, 450)}ms"><div class="jx-ico c-${g.cat}"><svg viewBox="0 0 24 24" aria-hidden="true">${GAME_ICONS[g.id] || ''}</svg></div><span>${g.nom}</span></button>`).join('')}</div>`;
 }
-function openGames() { paintGames(); weather = null; hideCard(); jeuxEl.scrollTop = 0; jeuxEl.classList.add('on'); clearTimeout(jeuxTimer); jeuxTimer = setTimeout(closeGames, 120000); }
+function openGames() { jeuxEl.classList.remove('on'); paintGames(); weather = null; hideCard(); jeuxEl.scrollTop = 0; void jeuxEl.offsetWidth; jeuxEl.classList.add('on'); clearTimeout(jeuxTimer); jeuxTimer = setTimeout(closeGames, 120000); }
 function closeGames() { clearTimeout(jeuxTimer); jeuxEl.classList.remove('on'); }
 jeuxEl.addEventListener('click', (e) => {
   const b = e.target.closest('[data-g]'); if (b) { buzz(15); launchGame(b.dataset.g); return; }
-  if (e.target.closest('.jx-close')) closeGames();
+  if (!e.target.closest('.jx-app')) closeGames(); // toucher un endroit vide ferme, comme sur un téléphone
 });
 $('jeuxBtn').addEventListener('click', (e) => { e.stopPropagation(); buzz(15); if (jeuxOpen()) closeGames(); else { wake(); openGames(); } });
 // ce qu'il dit en ouvrant le menu : trois jeux au hasard, vite expliqués
 function gamesPitch() {
   const ok = GAMES.filter(g => !g.tag || camStream), first = pick(ok.filter(g => g.cat === 'grognon')), more = shuffle(ok.filter(g => g !== first)).slice(0, 2);
-  return `Voilà mes jeux. ${[first, ...more].map(g => g.pitch).join(' ')} Il y en a ${GAMES.length} en tout, regarde l’écran. Touche celui que tu veux, ou dis son nom.`;
+  return `Voilà mes jeux. ${[first, ...more].map(g => g.pitch).join(' ')} Il y en a ${GAMES.length} en tout, regarde l’écran. Touche une icône, ou dis son nom.`;
 }
 const MENU_RE = /t.?as quoi comme jeux?|quoi comme jeux?|quoi tes jeux|tes jeux c.est quoi|quels? (sont tes )?jeux|t.?as des jeux|tu connais (quels|des) jeux|menu des jeux|(montre|affiche).{0,6}(les |tes )?jeux|liste des jeux|a quoi (on )?(peut |pourrait )?jouer|^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|^(les |tes )?jeux[ ?!.]*$/;
 // à la voix : menu, rejouer, ou un jeu par son nom (appelé par gameVoice quand aucun jeu n'est en cours)
@@ -2496,7 +2528,7 @@ async function gamesVoice(t) {
 }
 // le mode direct (Gemini Live) passe par ces deux outils : le jeu tourne ensuite sur le téléphone
 TOOLS.push(
-  { name: 'menu_jeux', description: 'Affiche le menu des jeux à l’écran. À appeler quand on te demande à quoi jouer, quels jeux tu as, « t’as quoi comme jeux », ou qu’on veut jouer sans dire à quoi. Puis présente vite trois jeux, une phrase chacun avec ton humour, et dis de toucher une tuile ou de dire le nom.' },
+  { name: 'menu_jeux', description: 'Affiche le menu des jeux à l’écran (des icônes). À appeler quand on te demande à quoi jouer, quels jeux tu as, « t’as quoi comme jeux », ou qu’on veut jouer sans dire à quoi. Le résultat te dit quoi présenter : ne lis jamais toute la liste.' },
   { name: 'lancer_jeu', description: 'Lance un de tes jeux (il tourne sur le téléphone et parle tout seul). À appeler dès qu’on te demande un jeu précis, même avec un nom approximatif. Ne dis rien après. Jeux : ' + GAMES.map(g => `${g.id} = ${g.nom}`).join(', ') + '.',
     parameters: { type: 'OBJECT', properties: { jeu: { type: 'STRING', enum: GAMES.map(g => g.id) }, theme: { type: 'STRING', description: 'Seulement pour le quiz : le thème demandé' } }, required: ['jeu'] } }
 );
