@@ -193,6 +193,7 @@ const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que t
 let playing = '';
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
+  if (v.k === 'android') { try { await phoneSay(TEST_LINE()); } finally { playing = ''; paintVoices(); } return; }
   const id = candOf(v.k).id;
   try {
     if (vstate[id]) { delete vstate[id].err; delete vstate[id].err2; }
@@ -215,12 +216,23 @@ paintVoices = function () {
   const sl = $('sexList'); if (!sl) return;
   sl.innerHTML = '';
   for (const sex of ['homme', 'femme']) {
-    const v = DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex;
+    const v = sex === 'femme' ? DEFAULT_VOICES.femme : maleVoice(), c = candOf(v.k), tag = 'sex-' + sex;
     const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
-    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
+    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${v.k === 'android' ? 'voix du téléphone' : stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
     row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); };
     sl.appendChild(row);
+  }
+  const ml = $('maleList');
+  if (ml) { ml.innerHTML = ''; $('maleBox').hidden = !!cfg.maleFixed;
+    for (const [k, name, hint] of MALE_OPTS) {
+      const v = { k, fx: k === 'android' ? 'aucun' : 'grave' }, tag = 'male-' + k, c = candOf(k), on = (cfg.maleVoice || 'android') === k;
+      const row = document.createElement('div'); row.className = 'sx-row' + (on ? ' sel' : '');
+      row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><span class="sx-lbl" style="flex:1;padding:0 10px">${name}<br><span class="hint">${hint ? hint + ' · ' : ''}${k === 'android' ? 'toujours prête' : stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
+      row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
+      row.querySelector('.vkeep').onclick = () => { cfg.maleVoice = k; cfg.sex = 'homme'; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); buzz(15); };
+      ml.appendChild(row);
+    }
   }
   if ($('wiz').classList.contains('on')) wzSexPaint();
   if ($('vVoix')) $('vVoix').textContent = cfg.sex === 'femme' ? 'femme' : 'homme';

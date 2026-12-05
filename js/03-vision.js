@@ -179,7 +179,7 @@ let lastAiLook = Date.now();
 async function blurt(text) {
   if (mode !== 'sleep' || !awake) return;
   ensurePlay(); await initDroid(); mode = 'speak'; moodFrom(text);
-  try { if (voiceReady()) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
+  try { if (voiceReady()) { playBuf(await piperBuf(text)); await waitSpoken(); } else if (curVoice().k === 'android') await phoneSay(text); else say(text, 3000); } catch { say(text, 3000); }
   if (mode === 'speak') mode = 'sleep';
 }
 setInterval(async () => {
