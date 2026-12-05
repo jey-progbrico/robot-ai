@@ -4,7 +4,6 @@
 const VOICE_CANDS = [{ k: 'pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
 const DEFAULT_VOICES = { homme: { k: 'pierre', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
-// si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // ---- Voix naturelle (celle du mode direct) pour ses phrases spontanées : besoins, râleries, bonjour… ----
@@ -134,7 +133,7 @@ async function phonemes(text, standard) {
     if (!phon || fresh) { const m = await import(PHON_URL); phon = await m.createPiperPhonemize({ print: (l) => { if (phonOut) phonOut.push(l); }, printErr: () => {}, locateFile: (f) => f.endsWith('.wasm') ? PHON_BASE + '.wasm' : f.endsWith('.data') ? PHON_BASE + '.data' : f }); }
     phonOut = []; phon.callMain(['-l', vcfg.espeak.voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
     const out = phonOut; phonOut = null;
-    // sons → numéros avec la table PROPRE à la voix (les voix anciennes comme Gilles n'ont pas tous les sons de la table standard)
+    // sons → numéros avec la table PROPRE à la voix (chaque voix n'a pas forcément tous les sons de la table standard)
     const map = vcfg && vcfg.phoneme_id_map, max = (vcfg && vcfg.num_symbols) || (map ? Math.max(...Object.values(map).flat()) + 1 : 256);
     if (!map || standard) return out.flatMap(l => JSON.parse(l).phoneme_ids).filter(n => n >= 0 && n < max);
     const id = (p) => map[p] || [], pad = id('_'), ids = [];

@@ -279,6 +279,7 @@
       <label class="sx-row"><span class="sx-lbl">Ne pas l’écouter parler<br><span class="hint">si l’enceinte le fait se répondre à lui-même</span></span><input type="checkbox" class="sw" id="cfgHalf"></label>
       <label class="sx-row"><span class="sx-lbl">Modèle du direct</span><select id="cfgModel">
         <option value="gemini-3.1-flash-live-preview">3.1 Flash Live</option>
+        <option value="gemini-3.8-live">3.8 Live (plus récent, à essayer)</option>
         <option value="gemini-2.5-flash-native-audio-preview-12-2025">2.5 Flash Audio</option>
       </select></label>
     </div>
@@ -338,7 +339,7 @@
       <label class="sx-row"><span class="sx-lbl">Remarques spontanées<br><span class="hint">de temps en temps, il regarde la pièce et fait une remarque</span></span><input type="checkbox" class="sw" id="cfgSeeAI"></label>
     </div>
     <div class="sx-group" id="seeAIList"></div>
-    <p class="sx-foot">Seulement quand quelqu’un est là, entre 7 h et 23 h, hors conversation. Chaque remarque envoie une image à Gemini avec ta clé (gratuite si tu en as une) : Google peut s’en servir pour améliorer ses services.</p>
+    <p class="sx-foot">Seulement quand quelqu’un est là, entre 7 h et 23 h, hors conversation. Chaque remarque envoie une image à Gemini avec ta clé (gratuite si tu en as une). Hors d’Europe, Google peut se servir des échanges faits avec une clé gratuite ; en Europe, non (conditions de Google).</p>
   </div></section>
 
   <!-- Version de test -->
@@ -363,7 +364,7 @@
     </div>
     <div class="sx-gh">Ce qui part sur Internet</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Vers les IA</h3><p>Tes questions, ta fiche (Moi et souvenirs) et tes souvenirs partent chez Google Gemini ou Groq, pour qu’il te réponde en te connaissant. Avec une clé gratuite, Google peut utiliser ces échanges pour améliorer ses services. Les phrases des jeux en mode direct partent chez Google pour être dites à voix haute.</p></div>
+      <div class="sx-row"><h3>Vers les IA</h3><p>Tes questions, ta fiche (Moi et souvenirs) et tes souvenirs partent chez Google Gemini ou Groq, pour qu’il te réponde en te connaissant. Avec une clé gratuite, Google peut utiliser ces échanges pour améliorer ses services, sauf en Europe, au Royaume-Uni et en Suisse, où ses conditions les traitent comme payants. Les phrases des jeux en mode direct partent chez Google pour être dites à voix haute.</p></div>
       <div class="sx-row"><h3>Le reste</h3><p>Météo : ta ville chez Open-Meteo. Actualités : flux de presse et Wikipédia, via le relais de Belzé. Radio : Radio France. Home Assistant : directement, ou via le relais si ta maison refuse la page. Au premier lancement : voix, vision et bibliothèques depuis Hugging Face, Google et jsDelivr. Le relais de Belzé transmet sans rien enregistrer ; aucun compte, aucune publicité, aucun pistage.</p></div>
     </div>
     <div class="sx-gh">Ce que ça consomme</div>

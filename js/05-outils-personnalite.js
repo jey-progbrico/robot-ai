@@ -184,7 +184,7 @@ async function geoOf(name) {
   }
   return geo;
 }
-// météo discrète affichée en pixels quand il dort (ville des réglages, toutes les 30 min)
+// météo discrète affichée à côté de l'œil quand il dort (ville des réglages, toutes les 30 min)
 let ambient = null, ambientAt = 0;
 async function ambientWeather() {
   if (!cfg.city || Date.now() - ambientAt < 30 * 60000) return; ambientAt = Date.now();

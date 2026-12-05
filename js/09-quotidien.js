@@ -23,7 +23,6 @@ Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'ora
 Tu parles souvent de tes besoins : l'énergie de ta prison, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
 Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
 }
-let speakAnyBusy = false;
 // Belzé prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
 async function speakAny(text) {
   if (eco.on) return gsay(text);

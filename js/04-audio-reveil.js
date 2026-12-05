@@ -74,7 +74,7 @@ function ensurePlay() {
   if (!playCtx) { playCtx = new AudioContext({ sampleRate: 24000 }); analyser = playCtx.createAnalyser(); analyser.fftSize = 256; analyser.connect(playCtx.destination); }
   if (playCtx.state === 'suspended') playCtx.resume();
 }
-// ---- Effet droïde (Web Audio) : toute sa voix passe par ici ----
+// ---- Effet de voix (Web Audio) : toute la voix du téléphone passe par ici (effet « grave » ou aucun) ----
 const DROIDS = {
   // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
   aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
@@ -104,7 +104,7 @@ function initDroid() {
     n.combDry.connect(n.crush); n.combOut.connect(n.crush); n.crush.connect(n.drive); n.drive.connect(n.peak); n.peak.connect(n.lp); n.lp.connect(n.chest); n.chest.connect(n.wet); n.wet.connect(n.comp);
     n.comp.connect(n.master); n.master.connect(analyser);
     droid = n; applyDroid();
-  }).catch(e => { logEx({ err: 'effet droïde : ' + e.message }); });
+  }).catch(e => { logEx({ err: 'effet de voix : ' + e.message }); });
   return droidP;
 }
 const droidFx = () => DROIDS[fxNow || curVoice().fx] || DROIDS.aucun;

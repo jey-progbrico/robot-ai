@@ -17,24 +17,25 @@ function mix(c, to, k) { // mélange une couleur (#rrggbb ou rgb(...)) vers le b
 }
 
 // ============ Le visage ============
-// open : ouverture des yeux · happy : yeux en « ^ » · brow : sourcils (+ fâché, − triste) · mouth : sourire (+) / moue (−) · mo : bouche ouverte
+// Humeurs : ce que la pupille et les effets de l'œil en retiennent (les paupières suivent la table CYC plus bas)
+// pupil : taille de la pupille · color : teinte de l'iris · heart / spiral : pupille en cœur / en spirale · lookUp : regard en l'air
 const EMO = {
-  neutre:    { open: 1.00, happy: 0, brow: 0,    browY: 0,     mouth: 0.15, mo: 0,    pupil: 1.0 },
-  content:   { open: 1.00, happy: 1, brow: 0,    browY: -0.08, mouth: 0.75, mo: 0.12, pupil: 1.0 },
-  rire:      { open: 1.00, happy: 1, brow: 0,    browY: -0.15, mouth: 0.85, mo: 0.55, pupil: 1.0, blush: 1 },
-  triste:    { open: 0.80, happy: 0, brow: -0.6, browY: 0.04,  mouth: -0.55, mo: 0,   pupil: 1.1, color: '#6FA8FF' },
-  surpris:   { open: 1.25, happy: 0, brow: 0,    browY: -0.32, mouth: 0,    mo: 0.5,  pupil: 0.6 },
-  colere:    { open: 0.72, happy: 0, brow: 0.7,  browY: 0.12,  mouth: -0.45, mo: 0.1, pupil: 0.8, color: '#FF5A4A' },
-  fatigue:   { open: 0.30, happy: 0, brow: -0.15, browY: 0.16, mouth: 0,    mo: 0.1,  pupil: 1.0 },
-  amoureux:  { open: 1.00, happy: 0, brow: 0,    browY: -0.1,  mouth: 0.8,  mo: 0.1,  pupil: 1.0, color: '#FF4F8B', heart: 1, blush: 1 },
-  malicieux: { open: 0.62, happy: 0, brow: 0.35, browY: 0.02,  mouth: 0.5,  mo: 0,    pupil: 0.9, asym: 1, smirk: 1, color: '#C08CFF' },
-  reflechit: { open: 0.85, happy: 0, brow: 0.1,  browY: -0.05, mouth: 0.05, mo: 0,    pupil: 0.9, asym: 1, lookUp: 1 },
-  etourdi:   { open: 1.00, happy: 0, brow: -0.2, browY: -0.1,  mouth: -0.1, mo: 0.1,  pupil: 1.0, spiral: 1, wavy: 1, color: '#9FF5C8' },
-  confus:    { open: 0.90, happy: 0, brow: -0.3, browY: -0.1,  mouth: -0.15, mo: 0,   pupil: 0.8, asym: 1, wavy: 1 },
-  sceptique: { open: 0.70, happy: 0, brow: 0.25, browY: 0,     mouth: 0,    mo: 0,    pupil: 0.9, asym: 1, smirk: 1 },
-  dort:      { open: 0.02, happy: 0, brow: -0.1, browY: 0.2,   mouth: 0,    mo: 0,    pupil: 1.0, dim: 1 }
+  neutre:    { pupil: 1.0 },
+  content:   { pupil: 1.0 },
+  rire:      { pupil: 1.0 },
+  triste:    { pupil: 1.1, color: '#6FA8FF' },
+  surpris:   { pupil: 0.6 },
+  colere:    { pupil: 0.8, color: '#FF5A4A' },
+  fatigue:   { pupil: 1.0 },
+  amoureux:  { pupil: 1.0, color: '#FF4F8B', heart: 1 },
+  malicieux: { pupil: 0.9, color: '#C08CFF' },
+  reflechit: { pupil: 0.9, lookUp: 1 },
+  etourdi:   { pupil: 1.0, spiral: 1, color: '#9FF5C8' },
+  confus:    { pupil: 0.8 },
+  sceptique: { pupil: 0.9 },
+  dort:      { pupil: 1.0 }
 };
-const NUM = ['open', 'happy', 'brow', 'browY', 'mouth', 'mo', 'pupil'];
+const NUM = ['pupil'];
 let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false, dimmed = false;
 const eye = { hop: 0, wiggle: 0, jitterUntil: 0, tiltX: 0, tiltY: 0, lookX: 0, lookY: 0, tx: 0, ty: 0, blink: 0, nextBlink: 0, winkUntil: 0, winkSide: 'L',
   sym: '', symUntil: 0, thinkAt: 0, emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
@@ -393,7 +394,7 @@ function draw(now) {
   if (now > eye.emoUntil) eye.emo = baseEmotion();
   const target = EMO[eye.emo];
   for (const k of NUM) eye.cur[k] = lerp(eye.cur[k], target[k], 0.16);
-  for (const k of ['color', 'heart', 'spiral', 'wavy', 'asym', 'smirk', 'lookUp', 'dim', 'blush']) eye.cur[k] = target[k];
+  for (const k of ['color', 'heart', 'spiral', 'lookUp']) eye.cur[k] = target[k];
   idleTick(now);
   const wizOn = $('wiz').classList.contains('on'), sleeping = !wizOn && (mode === 'off' || (mode === 'sleep' && !awake));
   // regard

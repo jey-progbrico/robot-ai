@@ -184,24 +184,25 @@ function mix(c, to, k) { // mélange une couleur (#rrggbb ou rgb(...)) vers le b
 }
 
 // ============ Le visage ============
-// open : ouverture des yeux · happy : yeux en « ^ » · brow : sourcils (+ fâché, − triste) · mouth : sourire (+) / moue (−) · mo : bouche ouverte
+// Humeurs : ce que la pupille et les effets de l'œil en retiennent (les paupières suivent la table CYC plus bas)
+// pupil : taille de la pupille · color : teinte de l'iris · heart / spiral : pupille en cœur / en spirale · lookUp : regard en l'air
 const EMO = {
-  neutre:    { open: 1.00, happy: 0, brow: 0,    browY: 0,     mouth: 0.15, mo: 0,    pupil: 1.0 },
-  content:   { open: 1.00, happy: 1, brow: 0,    browY: -0.08, mouth: 0.75, mo: 0.12, pupil: 1.0 },
-  rire:      { open: 1.00, happy: 1, brow: 0,    browY: -0.15, mouth: 0.85, mo: 0.55, pupil: 1.0, blush: 1 },
-  triste:    { open: 0.80, happy: 0, brow: -0.6, browY: 0.04,  mouth: -0.55, mo: 0,   pupil: 1.1, color: '#6FA8FF' },
-  surpris:   { open: 1.25, happy: 0, brow: 0,    browY: -0.32, mouth: 0,    mo: 0.5,  pupil: 0.6 },
-  colere:    { open: 0.72, happy: 0, brow: 0.7,  browY: 0.12,  mouth: -0.45, mo: 0.1, pupil: 0.8, color: '#FF5A4A' },
-  fatigue:   { open: 0.30, happy: 0, brow: -0.15, browY: 0.16, mouth: 0,    mo: 0.1,  pupil: 1.0 },
-  amoureux:  { open: 1.00, happy: 0, brow: 0,    browY: -0.1,  mouth: 0.8,  mo: 0.1,  pupil: 1.0, color: '#FF4F8B', heart: 1, blush: 1 },
-  malicieux: { open: 0.62, happy: 0, brow: 0.35, browY: 0.02,  mouth: 0.5,  mo: 0,    pupil: 0.9, asym: 1, smirk: 1, color: '#C08CFF' },
-  reflechit: { open: 0.85, happy: 0, brow: 0.1,  browY: -0.05, mouth: 0.05, mo: 0,    pupil: 0.9, asym: 1, lookUp: 1 },
-  etourdi:   { open: 1.00, happy: 0, brow: -0.2, browY: -0.1,  mouth: -0.1, mo: 0.1,  pupil: 1.0, spiral: 1, wavy: 1, color: '#9FF5C8' },
-  confus:    { open: 0.90, happy: 0, brow: -0.3, browY: -0.1,  mouth: -0.15, mo: 0,   pupil: 0.8, asym: 1, wavy: 1 },
-  sceptique: { open: 0.70, happy: 0, brow: 0.25, browY: 0,     mouth: 0,    mo: 0,    pupil: 0.9, asym: 1, smirk: 1 },
-  dort:      { open: 0.02, happy: 0, brow: -0.1, browY: 0.2,   mouth: 0,    mo: 0,    pupil: 1.0, dim: 1 }
+  neutre:    { pupil: 1.0 },
+  content:   { pupil: 1.0 },
+  rire:      { pupil: 1.0 },
+  triste:    { pupil: 1.1, color: '#6FA8FF' },
+  surpris:   { pupil: 0.6 },
+  colere:    { pupil: 0.8, color: '#FF5A4A' },
+  fatigue:   { pupil: 1.0 },
+  amoureux:  { pupil: 1.0, color: '#FF4F8B', heart: 1 },
+  malicieux: { pupil: 0.9, color: '#C08CFF' },
+  reflechit: { pupil: 0.9, lookUp: 1 },
+  etourdi:   { pupil: 1.0, spiral: 1, color: '#9FF5C8' },
+  confus:    { pupil: 0.8 },
+  sceptique: { pupil: 0.9 },
+  dort:      { pupil: 1.0 }
 };
-const NUM = ['open', 'happy', 'brow', 'browY', 'mouth', 'mo', 'pupil'];
+const NUM = ['pupil'];
 let awake = true, lastStim = 0, nextIdle = 0, deepSleep = false, dimmed = false;
 const eye = { hop: 0, wiggle: 0, jitterUntil: 0, tiltX: 0, tiltY: 0, lookX: 0, lookY: 0, tx: 0, ty: 0, blink: 0, nextBlink: 0, winkUntil: 0, winkSide: 'L',
   sym: '', symUntil: 0, thinkAt: 0, emo: 'dort', emoUntil: 0, cur: { ...EMO.dort }, level: 0, mic: 0, faceSeen: 0, wanderAt: 0, face: { x: 0, y: 0, W: 100, H: 120, gap: 80 } };
@@ -560,7 +561,7 @@ function draw(now) {
   if (now > eye.emoUntil) eye.emo = baseEmotion();
   const target = EMO[eye.emo];
   for (const k of NUM) eye.cur[k] = lerp(eye.cur[k], target[k], 0.16);
-  for (const k of ['color', 'heart', 'spiral', 'wavy', 'asym', 'smirk', 'lookUp', 'dim', 'blush']) eye.cur[k] = target[k];
+  for (const k of ['color', 'heart', 'spiral', 'lookUp']) eye.cur[k] = target[k];
   idleTick(now);
   const wizOn = $('wiz').classList.contains('on'), sleeping = !wizOn && (mode === 'off' || (mode === 'sleep' && !awake));
   // regard
@@ -937,7 +938,7 @@ function ensurePlay() {
   if (!playCtx) { playCtx = new AudioContext({ sampleRate: 24000 }); analyser = playCtx.createAnalyser(); analyser.fftSize = 256; analyser.connect(playCtx.destination); }
   if (playCtx.state === 'suspended') playCtx.resume();
 }
-// ---- Effet droïde (Web Audio) : toute sa voix passe par ici ----
+// ---- Effet de voix (Web Audio) : toute la voix du téléphone passe par ici (effet « grave » ou aucun) ----
 const DROIDS = {
   // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
   aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
@@ -967,7 +968,7 @@ function initDroid() {
     n.combDry.connect(n.crush); n.combOut.connect(n.crush); n.crush.connect(n.drive); n.drive.connect(n.peak); n.peak.connect(n.lp); n.lp.connect(n.chest); n.chest.connect(n.wet); n.wet.connect(n.comp);
     n.comp.connect(n.master); n.master.connect(analyser);
     droid = n; applyDroid();
-  }).catch(e => { logEx({ err: 'effet droïde : ' + e.message }); });
+  }).catch(e => { logEx({ err: 'effet de voix : ' + e.message }); });
   return droidP;
 }
 const droidFx = () => DROIDS[fxNow || curVoice().fx] || DROIDS.aucun;
@@ -1204,7 +1205,7 @@ async function geoOf(name) {
   }
   return geo;
 }
-// météo discrète affichée en pixels quand il dort (ville des réglages, toutes les 30 min)
+// météo discrète affichée à côté de l'œil quand il dort (ville des réglages, toutes les 30 min)
 let ambient = null, ambientAt = 0;
 async function ambientWeather() {
   if (!cfg.city || Date.now() - ambientAt < 30 * 60000) return; ambientAt = Date.now();
@@ -2573,7 +2574,6 @@ Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'ora
 Tu parles souvent de tes besoins : l'énergie de ta prison, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
 Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
 }
-let speakAnyBusy = false;
 // Belzé prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
 async function speakAny(text) {
   if (eco.on) return gsay(text);
@@ -3132,7 +3132,6 @@ async function ecoAsk(text) {
 const VOICE_CANDS = [{ k: 'pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
 const DEFAULT_VOICES = { homme: { k: 'pierre', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
-// si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // ---- Voix naturelle (celle du mode direct) pour ses phrases spontanées : besoins, râleries, bonjour… ----
@@ -3262,7 +3261,7 @@ async function phonemes(text, standard) {
     if (!phon || fresh) { const m = await import(PHON_URL); phon = await m.createPiperPhonemize({ print: (l) => { if (phonOut) phonOut.push(l); }, printErr: () => {}, locateFile: (f) => f.endsWith('.wasm') ? PHON_BASE + '.wasm' : f.endsWith('.data') ? PHON_BASE + '.data' : f }); }
     phonOut = []; phon.callMain(['-l', vcfg.espeak.voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
     const out = phonOut; phonOut = null;
-    // sons → numéros avec la table PROPRE à la voix (les voix anciennes comme Gilles n'ont pas tous les sons de la table standard)
+    // sons → numéros avec la table PROPRE à la voix (chaque voix n'a pas forcément tous les sons de la table standard)
     const map = vcfg && vcfg.phoneme_id_map, max = (vcfg && vcfg.num_symbols) || (map ? Math.max(...Object.values(map).flat()) + 1 : 256);
     if (!map || standard) return out.flatMap(l => JSON.parse(l).phoneme_ids).filter(n => n >= 0 && n < max);
     const id = (p) => map[p] || [], pad = id('_'), ids = [];
@@ -3676,7 +3675,6 @@ $('haTest').onclick = async () => {
   catch { $('haState').textContent = 'Injoignable'; }
 };
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
-let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
 const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
 let playing = '';

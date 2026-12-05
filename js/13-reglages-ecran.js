@@ -185,7 +185,6 @@ $('haTest').onclick = async () => {
   catch { $('haState').textContent = 'Injoignable'; }
 };
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
-let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
 const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
 let playing = '';
