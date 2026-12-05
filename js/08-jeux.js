@@ -27,7 +27,7 @@ function endGame(msg) { const g = game; game = null; lastPlay = Date.now(); if (
 setInterval(() => {
   if (game) { lastActivity = Date.now(); if (game.tick) game.tick(performance.now()); return; }
   // jeu lancé depuis le mode direct : une fois fini (et la revanche pas demandée), on y retourne
-  if (eco.on && eco.fromLive && !eco.launching && !gsaying && mode === 'listen' && !isSpeaking() && !ecoPending && !eco.talkSince && Date.now() - lastPlay > 8000 && !jeuxEl.classList.contains('on')) { eco.fromLive = false; endSession(() => startSession()); }
+  if (eco.on && eco.fromLive && !eco.launching && !gsaying && mode === 'listen' && !isSpeaking() && !ecoPending && !eco.talkSince && Date.now() - lastPlay > 8000 && !jeuxEl.classList.contains('on')) { eco.fromLive = false; endSession(() => startSession(`(Note de la prison, à ne pas lire ni citer : ${DEMONS.fourchu.nom()} vient de finir un jeu avec l’utilisateur et te rend la parole. Reprends la main en une seule phrase courte et grognonne, à ta façon, puis écoute.)`)); }
 }, 100);
 const silent = () => ({ say: '', silent: true });
 const WORD_NUM = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100 };

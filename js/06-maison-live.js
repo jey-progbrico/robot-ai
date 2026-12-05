@@ -83,14 +83,14 @@ function memForPrompt() {
   const rest = memory.filter(m => m.cat !== 'famille').map(m => [score(m), m]).sort((a, b) => b[0] - a[0]);
   return fam.concat(rest.filter(x => x[0] > 0).slice(0, 20).map(x => x[1]), rest.filter(x => x[0] === 0).slice(0, Math.max(0, 30 - fam.length)).map(x => x[1]));
 }
-function systemPrompt() {
+function systemPrompt(who = speaker()) {
   const now = new Date(), memory = memForPrompt();
   const mem = memory.length ? MEM_CATS.map(([c, lab]) => { const it = memory.filter(m => m.cat === c); if (!it.length) return '';
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu t'appelles Belzébuth ; on t'appelle aussi Belzé. Tu tutoies.
-${persona()}
+  return `${who === 'belze' ? "Tu t'appelles Belzébuth ; on t'appelle aussi Belzé." : `Tu es ${DEMONS[who].nom()} ; tu réponds aussi au nom de Belzé.`} Tu tutoies.
+${persona(who)}
 Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
 Jeux : tu as tout un menu de jeux. On te demande à quoi jouer ou quels jeux tu as : appelle menu_jeux. On te demande un jeu précis : appelle lancer_jeu. N'invente jamais un jeu à l'oral.
@@ -120,7 +120,7 @@ async function startSession(firstText = '') {
     ws.send(JSON.stringify({ setup: {
       model: `models/${cfg.model}`,
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: liveVoice() } } } },
-      systemInstruction: { parts: [{ text: systemPrompt() }] },
+      systemInstruction: { parts: [{ text: systemPrompt('belze') }] },
       tools: [{ googleSearch: {} }, { functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }],
       inputAudioTranscription: {}, outputAudioTranscription: {}
     } }));
@@ -169,8 +169,8 @@ async function startSession(firstText = '') {
       const usedFree = liveKey === cfg.keyFree; cleanupSession(); setStatus('');
       logEx({ err: `mode direct : quota dépassé avec la clé ${usedFree ? 'de la case « gratuite »' : 'de la case « payante »'} (${(ev.reason || '').slice(0, 120)})` });
       // la clé de la case « gratuite » est à sec : on réessaie tout de suite avec celle de la case « payante », si elle existe et a du budget
-      if (usedFree && cfg.apiKey && cfg.apiKey !== cfg.keyFree && budgetLeft() > 0) { livePaidNext = true; say('Quota épuisé sur ta première clé. J’essaie l’autre.', 2600); setTimeout(() => startSession(), 600); return; }
-      cfg.eco = true; saveCfg(); paintEco(); say('Le mode direct n’a plus de quota sur cette clé. Je repasse en éco. Regarde Dépenses et journal pour le détail.', 4500); return;
+      if (usedFree && cfg.apiKey && cfg.apiKey !== cfg.keyFree && budgetLeft() > 0) { livePaidNext = true; say('Une seconde, je reprends mon souffle.', 2600); setTimeout(() => startSession(), 600); return; }
+      cfg.eco = true; saveCfg(); paintEco(); say(`Belzé n’a plus de souffle. ${cap(DEMONS.moisi.nom())} prend la relève.`, 4500); eco.introNext = true; // détail technique dans Dépenses et journal return;
     }
     if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession();
   };

@@ -180,7 +180,9 @@ async function speak(text) {
     if (!eco.on) return;
     if (b64) { mode = 'speak'; playPcmRaw(b64); await waitSpoken(); if (eco.on) mode = 'listen'; return; }
     mode = 'speak';
+    if (!eco.moisiIn) { eco.moisiIn = true; text = pick([`${cap(DEMONS.fourchu.nom())} s’est étranglé${gx('', 'e')}. C’est ${DEMONS.moisi.nom()}.`, `Bon. ${cap(DEMONS.fourchu.nom())} ne répond plus, c’est encore ${DEMONS.moisi.nom()} qui s’y colle.`]) + ' ' + text; }
   }
+  if (eco.introNext && !naturalVoice()) { eco.introNext = false; if (!store.get('belze.met.moisi', 0)) { store.set('belze.met.moisi', 1); text = `Belzé dort. Moi, c’est ${DEMONS.moisi.nom()}, ${gx('le doyen', 'la doyenne')} de la prison. Faudra faire avec. ` + text; } }
   if (voiceReady()) {
     try {
       const all = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);

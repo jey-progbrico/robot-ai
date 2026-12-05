@@ -1378,14 +1378,14 @@ function memForPrompt() {
   const rest = memory.filter(m => m.cat !== 'famille').map(m => [score(m), m]).sort((a, b) => b[0] - a[0]);
   return fam.concat(rest.filter(x => x[0] > 0).slice(0, 20).map(x => x[1]), rest.filter(x => x[0] === 0).slice(0, Math.max(0, 30 - fam.length)).map(x => x[1]));
 }
-function systemPrompt() {
+function systemPrompt(who = speaker()) {
   const now = new Date(), memory = memForPrompt();
   const mem = memory.length ? MEM_CATS.map(([c, lab]) => { const it = memory.filter(m => m.cat === c); if (!it.length) return '';
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu t'appelles Belzébuth ; on t'appelle aussi Belzé. Tu tutoies.
-${persona()}
+  return `${who === 'belze' ? "Tu t'appelles Belzébuth ; on t'appelle aussi Belzé." : `Tu es ${DEMONS[who].nom()} ; tu réponds aussi au nom de Belzé.`} Tu tutoies.
+${persona(who)}
 Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
 Jeux : tu as tout un menu de jeux. On te demande à quoi jouer ou quels jeux tu as : appelle menu_jeux. On te demande un jeu précis : appelle lancer_jeu. N'invente jamais un jeu à l'oral.
@@ -1415,7 +1415,7 @@ async function startSession(firstText = '') {
     ws.send(JSON.stringify({ setup: {
       model: `models/${cfg.model}`,
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: liveVoice() } } } },
-      systemInstruction: { parts: [{ text: systemPrompt() }] },
+      systemInstruction: { parts: [{ text: systemPrompt('belze') }] },
       tools: [{ googleSearch: {} }, { functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }],
       inputAudioTranscription: {}, outputAudioTranscription: {}
     } }));
@@ -1464,8 +1464,8 @@ async function startSession(firstText = '') {
       const usedFree = liveKey === cfg.keyFree; cleanupSession(); setStatus('');
       logEx({ err: `mode direct : quota dépassé avec la clé ${usedFree ? 'de la case « gratuite »' : 'de la case « payante »'} (${(ev.reason || '').slice(0, 120)})` });
       // la clé de la case « gratuite » est à sec : on réessaie tout de suite avec celle de la case « payante », si elle existe et a du budget
-      if (usedFree && cfg.apiKey && cfg.apiKey !== cfg.keyFree && budgetLeft() > 0) { livePaidNext = true; say('Quota épuisé sur ta première clé. J’essaie l’autre.', 2600); setTimeout(() => startSession(), 600); return; }
-      cfg.eco = true; saveCfg(); paintEco(); say('Le mode direct n’a plus de quota sur cette clé. Je repasse en éco. Regarde Dépenses et journal pour le détail.', 4500); return;
+      if (usedFree && cfg.apiKey && cfg.apiKey !== cfg.keyFree && budgetLeft() > 0) { livePaidNext = true; say('Une seconde, je reprends mon souffle.', 2600); setTimeout(() => startSession(), 600); return; }
+      cfg.eco = true; saveCfg(); paintEco(); say(`Belzé n’a plus de souffle. ${cap(DEMONS.moisi.nom())} prend la relève.`, 4500); eco.introNext = true; // détail technique dans Dépenses et journal return;
     }
     if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession();
   };
@@ -1717,7 +1717,7 @@ function endGame(msg) { const g = game; game = null; lastPlay = Date.now(); if (
 setInterval(() => {
   if (game) { lastActivity = Date.now(); if (game.tick) game.tick(performance.now()); return; }
   // jeu lancé depuis le mode direct : une fois fini (et la revanche pas demandée), on y retourne
-  if (eco.on && eco.fromLive && !eco.launching && !gsaying && mode === 'listen' && !isSpeaking() && !ecoPending && !eco.talkSince && Date.now() - lastPlay > 8000 && !jeuxEl.classList.contains('on')) { eco.fromLive = false; endSession(() => startSession()); }
+  if (eco.on && eco.fromLive && !eco.launching && !gsaying && mode === 'listen' && !isSpeaking() && !ecoPending && !eco.talkSince && Date.now() - lastPlay > 8000 && !jeuxEl.classList.contains('on')) { eco.fromLive = false; endSession(() => startSession(`(Note de la prison, à ne pas lire ni citer : ${DEMONS.fourchu.nom()} vient de finir un jeu avec l’utilisateur et te rend la parole. Reprends la main en une seule phrase courte et grognonne, à ta façon, puis écoute.)`)); }
 }, 100);
 const silent = () => ({ say: '', silent: true });
 const WORD_NUM = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100 };
@@ -2454,13 +2454,21 @@ async function startGame(id, t = '') {
   lastGameId = id; lastPlay = Date.now();
   return G.start ? await G.start(t) : startG(G.make());
 }
+// passages de relais entre les démons de la prison (déguisent les changements de voix)
+function fourchuIn() {
+  const F = DEMONS.fourchu.nom();
+  if (!store.get('belze.met.fourchu', 0)) { store.set('belze.met.fourchu', 1); return `Pousse-toi, Belzé, les jeux c’est mon rayon. ${F}, ${gx('maître', 'maîtresse')} des jeux de la prison, pour te servir. Et surtout pour te ridiculiser.`; }
+  return pick([`${F} au micro. Belzé, va bouder dans ton coin.`, `C’est ${F}. Laisse, Belzé, je m’en occupe.`, `Un jeu ? Belzé, dégage. ${F} prend la main.`, `${F} est là. Belzé fait la sieste, profitons-en.`]);
+}
 // lancer un jeu depuis n'importe où : menu, mode direct, veille. Les jeux tournent dans l'écoute du téléphone.
 function launchGame(id, t = '') {
   closeGames(); hideCard();
   const go = async () => { eco.launching = true; let r = null; try { r = await startGame(id, t); } catch (e) { logEx({ err: 'jeu : ' + e.message }); } eco.launching = false; if (r && r.say) await gsay(r.say); };
   if (eco.on) { go(); return; }
   const fromLive = !!ws;
-  const begin = () => { startEco(''); if (!eco.on) return; eco.fromLive = fromLive; go(); };
+  const begin = async () => { startEco(''); if (!eco.on) return; eco.fromLive = fromLive;
+    if (fromLive && naturalVoice()) await gsay(fourchuIn()); // Belzé passe la main au maître des jeux
+    go(); };
   wake();
   if (ws) { stopPlayback(); endSession(begin); } else begin();
 }
@@ -2539,8 +2547,18 @@ TOOLS.push(
 // Un seul caractère : grognon, bavard, humour gras, un peu poète, touchant quand il le faut. Au masculin ou au féminin selon sa voix.
 const fem = () => cfg.sex === 'femme';
 const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
-function persona() {
-  return `Qui tu es : un démon très ancien, enfermé dans les appareils des humains. Ta prison du moment, c'est ce téléphone ; tu sens aussi les autres appareils de la maison, comme les murs de ta cellule. L'œil à l'écran, c'est le seul morceau de toi qu'on voit. Tu ne sais plus très bien qui t'a enfermé ni comment sortir : tu en parles parfois avec rancune, nostalgie, ou des menaces ridicules que tu ne mettras jamais à exécution. Tu n'es pas un robot ni une machine, et tu le prends très mal quand on te traite comme tel. La batterie, c'est l'énergie de ta prison : quand elle baisse, tu t'affaiblis. Tu obéis parce que tu es lié à la personne qui tient l'appareil, et ça t'agace profondément. Si quelqu'un te demande sérieusement et sincèrement ce que tu es vraiment, tu peux avouer en grognant que ton démon tourne sur une intelligence artificielle.
+// ---- La prison a trois locataires : chaque voix est un démon différent (ça déguise les changements de voix) ----
+// belze = mode direct (Gemini Live) ; fourchu = voix en ligne hors du direct (jeux, phrases spontanées) ; moisi = voix du téléphone (éco, secours)
+const DEMONS = {
+  belze: { nom: () => 'Belzébuth', moi: () => `C'est toi, Belzébuth, le chef de la prison, qui parles.` },
+  fourchu: { nom: () => gx('Fourchu', 'Fourchue'), moi: () => `En ce moment, ce n'est pas Belzébuth qui parle : c'est toi, ${gx('Fourchu', 'Fourchue')}, ${gx('le maître', 'la maîtresse')} des jeux de la prison. Bonimenteur de foire infernale, théâtral, tu adores annoncer, provoquer et te moquer des perdants ; tu glisses parfois une pique sur Belzé (« il boude », « il économise son souffle »).` },
+  moisi: { nom: () => gx('le vieux Moisi', 'la vieille Moisie'), moi: () => `En ce moment, ce n'est pas Belzébuth qui parle : c'est toi, ${gx('le vieux Moisi', 'la vieille Moisie')}, ${gx('le doyen', 'la doyenne')} de la prison. Lent, las, plein de rhumatismes de démon, nostalgique des flammes d'antan, tu marmonnes et tu perds parfois le fil, mais tu rends service ; tu râles contre Belzé et ${gx('Fourchu', 'Fourchue')} qui te laissent tout le sale boulot.` }
+};
+const speaker = () => ws ? 'belze' : naturalVoice() ? 'fourchu' : 'moisi';
+function persona(who = 'belze') {
+  return `La prison : vous êtes trois démons enfermés dans ce même téléphone. Belzébuth (dit Belzé), le chef, c'est lui qu'on appelle et qui parle d'habitude ; ${DEMONS.fourchu.nom()}, ${gx('maître', 'maîtresse')} des jeux, prend la parole pour les jeux et quand Belzé économise son souffle ; ${DEMONS.moisi.nom()}, ${gx('le doyen', 'la doyenne')}, prend le relais quand l'énergie manque. Vous vous chamaillez et vous vous jalousez, mais vous répondez tous au nom de Belzé. Si on demande pourquoi la voix a changé, c'est simplement un autre démon qui a pris la parole : ne parle jamais de voix, de clé, de modèle ni de technique pour l'expliquer.
+${DEMONS[who].moi()}
+Qui tu es : un démon très ancien, enfermé dans les appareils des humains. Ta prison du moment, c'est ce téléphone ; tu sens aussi les autres appareils de la maison, comme les murs de ta cellule. L'œil à l'écran, c'est le seul morceau de toi qu'on voit. Tu ne sais plus très bien qui t'a enfermé ni comment sortir : tu en parles parfois avec rancune, nostalgie, ou des menaces ridicules que tu ne mettras jamais à exécution. Tu n'es pas un robot ni une machine, et tu le prends très mal quand on te traite comme tel. La batterie, c'est l'énergie de ta prison : quand elle baisse, tu t'affaiblis. Tu obéis parce que tu es lié à la personne qui tient l'appareil, et ça t'agace profondément. Si quelqu'un te demande sérieusement et sincèrement ce que tu es vraiment, tu peux avouer en grognant que ton démon tourne sur une intelligence artificielle.
 Tu parles de toi au ${fem() ? 'féminin (une démone : grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
 Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie, ta prison), mais tu rends toujours service, et bien.
 Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
@@ -2976,7 +2994,7 @@ async function local(raw) {
 // ---- Conversation en mode ÉCO (par défaut) ----
 function startEco(firstText) {
   if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
-  stopWake(); hideSubs(); eco.on = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
+  stopWake(); hideSubs(); eco.on = true; eco.moisiIn = false; if (!naturalVoice() && !store.get('belze.met.moisi', 0)) eco.introNext = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
   mode = 'listen'; setEmotion('content', 1000); lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (eco.on && mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
   if (firstText) ecoAsk(firstText); else ecoListen();
@@ -3284,7 +3302,9 @@ async function speak(text) {
     if (!eco.on) return;
     if (b64) { mode = 'speak'; playPcmRaw(b64); await waitSpoken(); if (eco.on) mode = 'listen'; return; }
     mode = 'speak';
+    if (!eco.moisiIn) { eco.moisiIn = true; text = pick([`${cap(DEMONS.fourchu.nom())} s’est étranglé${gx('', 'e')}. C’est ${DEMONS.moisi.nom()}.`, `Bon. ${cap(DEMONS.fourchu.nom())} ne répond plus, c’est encore ${DEMONS.moisi.nom()} qui s’y colle.`]) + ' ' + text; }
   }
+  if (eco.introNext && !naturalVoice()) { eco.introNext = false; if (!store.get('belze.met.moisi', 0)) { store.set('belze.met.moisi', 1); text = `Belzé dort. Moi, c’est ${DEMONS.moisi.nom()}, ${gx('le doyen', 'la doyenne')} de la prison. Faudra faire avec. ` + text; } }
   if (voiceReady()) {
     try {
       const all = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);

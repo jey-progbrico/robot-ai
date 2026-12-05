@@ -295,13 +295,21 @@ async function startGame(id, t = '') {
   lastGameId = id; lastPlay = Date.now();
   return G.start ? await G.start(t) : startG(G.make());
 }
+// passages de relais entre les démons de la prison (déguisent les changements de voix)
+function fourchuIn() {
+  const F = DEMONS.fourchu.nom();
+  if (!store.get('belze.met.fourchu', 0)) { store.set('belze.met.fourchu', 1); return `Pousse-toi, Belzé, les jeux c’est mon rayon. ${F}, ${gx('maître', 'maîtresse')} des jeux de la prison, pour te servir. Et surtout pour te ridiculiser.`; }
+  return pick([`${F} au micro. Belzé, va bouder dans ton coin.`, `C’est ${F}. Laisse, Belzé, je m’en occupe.`, `Un jeu ? Belzé, dégage. ${F} prend la main.`, `${F} est là. Belzé fait la sieste, profitons-en.`]);
+}
 // lancer un jeu depuis n'importe où : menu, mode direct, veille. Les jeux tournent dans l'écoute du téléphone.
 function launchGame(id, t = '') {
   closeGames(); hideCard();
   const go = async () => { eco.launching = true; let r = null; try { r = await startGame(id, t); } catch (e) { logEx({ err: 'jeu : ' + e.message }); } eco.launching = false; if (r && r.say) await gsay(r.say); };
   if (eco.on) { go(); return; }
   const fromLive = !!ws;
-  const begin = () => { startEco(''); if (!eco.on) return; eco.fromLive = fromLive; go(); };
+  const begin = async () => { startEco(''); if (!eco.on) return; eco.fromLive = fromLive;
+    if (fromLive && naturalVoice()) await gsay(fourchuIn()); // Belzé passe la main au maître des jeux
+    go(); };
   wake();
   if (ws) { stopPlayback(); endSession(begin); } else begin();
 }

@@ -208,7 +208,7 @@ async function local(raw) {
 // ---- Conversation en mode ÉCO (par défaut) ----
 function startEco(firstText) {
   if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
-  stopWake(); hideSubs(); eco.on = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
+  stopWake(); hideSubs(); eco.on = true; eco.moisiIn = false; if (!naturalVoice() && !store.get('belze.met.moisi', 0)) eco.introNext = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
   mode = 'listen'; setEmotion('content', 1000); lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (eco.on && mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
   if (firstText) ecoAsk(firstText); else ecoListen();
