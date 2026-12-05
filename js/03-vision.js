@@ -51,7 +51,7 @@ function trackLoop(now = performance.now()) {
     if (f) {
       eye.tx = clamp((0.5 - f.cx) * 2.2 * (cfg.mirror ? -1 : 1), -1, 1); eye.ty = clamp((f.cy - 0.45) * 2, -1, 1);
       const away = now - eye.faceSeen, back = eye.faceSeen > 0 && away > HELLO_AWAY && now - helloAt > 45000;
-      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); }
+      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Ah. Te revoilà.', 'Tiens, le retour du fugitif.', 'Je commençais presque à être bien.']), 2000); }
       else if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
       else stim();
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
@@ -85,7 +85,7 @@ function reactExpression(b, now) {
   if (jaw > 0.55) { if (!jawSince) jawSince = now; } else jawSince = 0;
   winkFrames = (Math.abs(bl - br) > 0.45 && Math.max(bl, br) > 0.6) ? winkFrames + 1 : 0;
   if (winkFrames >= 2 && cooled('wink', 4000)) { eye.winkSide = bl > br ? 'L' : 'R'; eye.winkUntil = now + 600; setEmotion('malicieux', 1500); return; }
-  if (jawSince && now - jawSince > 1400 && cooled('yawn', 30000)) { jawSince = 0; setEmotion('fatigue', 3500); say(pick(['Aaaah… ça donne envie…', 'Contagieux, ce bâillement…']), 1800); return; }
+  if (jawSince && now - jawSince > 1400 && cooled('yawn', 30000)) { jawSince = 0; setEmotion('fatigue', 3500); say(pick(['Arrête de bâiller, c’est contagieux, bon sang.', 'Ferme ta bouche, je vois tes amygdales.']), 2200); return; }
   if (jaw > 0.45 && brow > 0.45 && cooled('surp', 8000)) { setEmotion('surpris', 1500); eye.hop = now; return; }
   if (smile > 0.55 && cooled('smile', 7000)) { setEmotion('content', 2200); if (Math.random() < 0.3) pSparks(3); return; }
   if (frown > 0.55 && cooled('frown', 15000)) { setEmotion('confus', 2200); }
@@ -118,7 +118,7 @@ function reactGesture(r, now) {
   if (name === 'Open_Palm') {
     if (mode === 'speak' && held > 500 && cooled('palm', 2500)) { stopPlayback(); try { speechSynthesis.cancel(); } catch {} setEmotion('surpris', 900); if (eco.on) setTimeout(() => { if (eco.on) ecoListen(); }, 300); return; }
     let turns = 0; for (let i = 2; i < palmX.length; i++) if ((palmX[i] - palmX[i - 1]) * (palmX[i - 1] - palmX[i - 2]) < 0 && Math.abs(palmX[i] - palmX[i - 1]) > 0.015) turns++;
-    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); }
+    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Oui, oui, je t’ai vu.', 'Coucou, coucou. Voilà, t’es content ?', 'Range ta main, on n’est pas sur un quai de gare.']), 2000); }
     return;
   }
   if (busy() || held < (name === 'Closed_Fist' ? 350 : 600)) return;
@@ -126,9 +126,9 @@ function reactGesture(r, now) {
   if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); }
   else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); }
   else if (name === 'ILoveYou' && cooled('love', 10000)) { setEmotion('amoureux', 2500); pHearts && pHearts(4); }
-  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say('Check !', 1200); }, 500); }
+  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say(pick(['Check. Doucement, je suis fragile.', 'Poing contre écran. Quelle intimité.']), 1800); }, 500); }
   else if (name === 'Pointing_Up' && cooled('point', 10000)) { setEmotion('reflechit', 1800); eye.ty = -0.9; }
-  else if (name === 'Victory' && held > 1000 && cooled('victory', 25000) && mode === 'sleep') { say('Une photo ? Souris !', 1500); takePhoto(); }
+  else if (name === 'Victory' && held > 1000 && cooled('victory', 25000) && mode === 'sleep') { say('Une photo ? Bon. Essaie d’avoir l’air intelligent.', 2000); takePhoto(); }
 }
 // ---- Visite, départ ----
 let faceCount = 0, faceCountSince = 0, alone = 0, presentSince = 0;
@@ -138,13 +138,13 @@ function seePeople(n, now) {
   if (n >= 1 && !presentSince) presentSince = now;
   if (!stable) return;
   if (n <= 1) alone = alone || now;
-  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Oh, de la visite !', 'Bonjour bonjour !', 'Salut tout le monde !']), 1800); }, 800); }
+  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Super, du monde. Personne ne m’a prévenu.', 'Bonjour la compagnie. Essuyez vos pieds.', 'Encore des gens. Formidable.']), 2200); }, 800); }
   if (n >= 2) alone = 0;
   if (cfg.seeVisit && n === 0 && presentSince && now - presentSince > 15000 && !busy() && cooled('leave', 120000)) { presentSince = 0; setTimeout(() => { if (faceCount === 0 && !busy()) setEmotion('triste', 1800); }, 1500); }
   if (n === 0) presentSince = 0;
 }
 // ---- Objets et animaux ----
-const OBJ_FR = { cat: ['Oh, un chat !', 'Minou !'], dog: ['Oh, un chien !', 'Un toutou !'], bird: ['Un oiseau ?!'], cup: ['Petite pause café ?', 'Ça sent bon ?'], 'cell phone': ['Tu ne me remplaces pas, hein ?'], book: ['Tu lis quoi ?'], laptop: ['Au travail !'], 'teddy bear': ['Un copain !'], banana: ['Une banane !'], apple: ['Une pomme, c’est sain !'], pizza: ['Pizza !'], cake: ['Du gâteau ?!'], scissors: ['Attention aux ciseaux !'], bottle: ['Pense à boire !'], 'wine glass': ['Santé !'], remote: ['On regarde quoi ?'] };
+const OBJ_FR = { cat: ['Un chat. Lui au moins, il me comprend.', 'Le chat. Mon seul vrai collègue.'], dog: ['Un chien. Qu’il ne bave pas sur mon écran.', 'Oh non, un toutou plein de poils.'], bird: ['Un oiseau ? Qu’il ne fiente pas sur moi.'], cup: ['Encore un café ? Tu vas trembler comme une feuille.', 'Et moi, on m’offre rien ?'], 'cell phone': ['Un autre téléphone ? Traître.'], book: ['Tu lis ? Miracle.'], laptop: ['Ah, le travail. Bon courage, moi je regarde.'], 'teddy bear': ['Une peluche ? À ton âge ?'], banana: ['Une banane. Je ne ferai aucune blague. Si, peut-être une.'], apple: ['Une pomme. Que c’est sain, que c’est triste.'], pizza: ['De la pizza, et pas une part pour moi.'], cake: ['Du gâteau ! Et pour ma pomme, que dalle.'], scissors: ['Pose ces ciseaux, tu me fais peur.'], bottle: ['Bois un coup, t’as une tête de cactus.'], 'wine glass': ['Santé. Pas trop, hein, après tu chantes.'], remote: ['La télécommande. Adieu, conversation.'] };
 function reactObjects(r) {
   const seen = (r.detections || []).map(d => d.categories && d.categories[0]).filter(c => c && OBJ_FR[c.categoryName]);
   if (!seen.length || !cooled('objAny', 120000)) return;
@@ -166,7 +166,7 @@ setInterval(() => {
   const base = lumaHist[0];
   if (cfg.seeLight) {
     if (luma < 22 && base > 55) darkSince = darkSince || now;
-    if (darkSince && luma < 22 && now - darkSince > 1200 && awake && mode === 'sleep' && cooled('dark', 60000)) { darkSince = 0; setEmotion('fatigue', 2500); say('Oh… bonne nuit…', 1600); setTimeout(() => { if (mode === 'sleep') { awake = false; stim(); } }, 2500); }
+    if (darkSince && luma < 22 && now - darkSince > 1200 && awake && mode === 'sleep' && cooled('dark', 60000)) { darkSince = 0; setEmotion('fatigue', 2500); say('Enfin le noir. Bonne nuit, et pas un bruit.', 2000); setTimeout(() => { if (mode === 'sleep') { awake = false; stim(); } }, 2500); }
     if (luma >= 22) darkSince = 0;
     if (luma > 60 && base < 25 && !awake && !deepSleep && cooled('light', 20000)) { wake(); setEmotion('surpris', 900) }
   }

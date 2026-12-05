@@ -33,7 +33,7 @@ function startTimer(sec, label) {
   const tick = () => {
     const left = Math.max(0, Math.round((end - Date.now()) / 1000));
     timerEl.innerHTML = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}${label ? `<small>${label.replace(/</g, '&lt;')}</small>` : ''}`;
-    if (left <= 0) { clearInterval(timerInt); beep(); wake(); setEmotion('surpris', 4000); pBang('!'); say('C’est l’heure !', 4000); showCard({ titre: 'Minuteur terminé', texte: label || '', duree_secondes: 60 }); setTimeout(() => { timerEl.style.display = 'none'; }, 8000); }
+    if (left <= 0) { clearInterval(timerInt); beep(); wake(); setEmotion('surpris', 4000); pBang('!'); say('C’est l’heure ! Bouge-toi.', 4000); showCard({ titre: 'C’est l’heure, bouge-toi', texte: label || '', duree_secondes: 60 }); setTimeout(() => { timerEl.style.display = 'none'; }, 8000); }
   };
   tick(); timerInt = setInterval(tick, 500);
 }
@@ -72,14 +72,14 @@ async function runTool(name, args) {
 const night = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
 function stim() { lastStim = performance.now(); }
 function sleepNow() { awake = false; deepSleep = true; stim(); }
-function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ?', 'Oh ! Salut !', 'J’dormais pas…'])); } stim(); }
+function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ? Qui ose ?', 'Je dormais pas. Je réfléchissais les yeux fermés.', 'Pfff… qu’est-ce qu’il y a encore ?'])); } stim(); }
 function idleTick(now) {
   if (mode !== 'sleep') return;
-  if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon… dodo.', 1500); return; }
+  if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon. Personne. Dodo.', 1500); return; }
   if (!awake || now < nextIdle) return;
   nextIdle = now + 5000 + Math.random() * 9000;
   const r = Math.random();
-  if (r < (night() ? 0.4 : 0.14)) { setEmotion('fatigue', 1800); if (Math.random() < 0.4) say('Aaahh…', 1300); }
+  if (r < (night() ? 0.4 : 0.14)) { setEmotion('fatigue', 1800); if (Math.random() < 0.4) say(pick(['Pfff…', 'Quel ennui…', 'Bâillement réglementaire.']), 1500); }
   else if (r < 0.36) { eye.tx = Math.random() < 0.5 ? -0.95 : 0.95; eye.ty = -0.2; eye.wanderAt = now + 1200; }
   else if (r < 0.48) { eye.winkSide = pick(['L', 'R']); eye.winkUntil = now + 400; }
   else if (r < 0.60) { setEmotion('content', 1800); for (let i = 0; i < 4; i++) setTimeout(pNote, i * 350); }
@@ -99,7 +99,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!pDown) return; pDown.dist += Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y); pDown.x = e.clientX; pDown.y = e.clientY;
-  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); love(15); purr(); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmmh…', 'Encore !', 'Ronron…'])); }
+  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); love(15); purr(); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmh… ne t’arrête pas. Enfin si. Non, continue.', 'Ça va, je me laisse faire.', 'Ronron… tu n’as rien entendu.'])); }
   else if (pDown.caress && pDown.dist > (caressHearts + 1) * 90) { caressHearts++; pHearts(1); if (caressHearts % 4 === 0) purr(); eye.emoUntil = performance.now() + 2500; }
 });
 canvas.addEventListener('pointerup', (e) => {
@@ -118,7 +118,7 @@ function onTaps(n, pos) {
     if (ws || eco.on) { if (mode === 'speak') { stopPlayback(); try { speechSynthesis.cancel(); } catch {} } return; }
     if (!awake) { wake(); return; }
     eye.tx = clamp((pos.x / innerWidth - 0.5) * 2.2, -1, 1); eye.ty = clamp((pos.y / innerHeight - 0.5) * 2, -1, 1); eye.wanderAt = now + 1500;
-    if (Math.abs(pos.x - f.x) < f.gap && pos.y > f.y + f.H * 0.45 && pos.y < f.y + f.H * 1.5) { setEmotion('surpris', 1000); pSparks(5); say('Boop !', 1200); buzz(25); return; }
+    if (Math.abs(pos.x - f.x) < f.gap && pos.y > f.y + f.H * 0.45 && pos.y < f.y + f.H * 1.5) { setEmotion('surpris', 1000); pSparks(5); say(pick(['Hé ! Pas le nez !', 'Boop. Très mature.']), 1500); buzz(25); return; }
     const r = Math.random();
     if (r < 0.25) { eye.winkSide = pick(['L', 'R']); eye.winkUntil = now + 450; setEmotion('content', 1200); }
     else if (r < 0.5) { setEmotion('surpris', 1100); eye.hop = now; pBang('!'); }
@@ -126,12 +126,12 @@ function onTaps(n, pos) {
     else { setEmotion('malicieux', 1400); eye.wiggle = now; }
     buzz(15);
   } else if (n === 2) {
-    if (ws || eco.on) { endSession(); sleepNow(); setEmotion('fatigue', 900); say('Bonne nuit…', 1500); }
-    else if (awake && mode === 'sleep') { setEmotion('fatigue', 900); say(pick(['Bonne nuit…', 'Dodo !', 'À plus tard…']), 1500); setTimeout(sleepNow, 700); }
+    if (ws || eco.on) { endSession(); sleepNow(); setEmotion('fatigue', 900); say('Enfin. Bonne nuit.', 1500); }
+    else if (awake && mode === 'sleep') { setEmotion('fatigue', 900); say(pick(['Enfin la paix.', 'Je dors. Ne me dérange pas.', 'Rideau.']), 1500); setTimeout(sleepNow, 700); }
     else wake();
     buzz([20, 60, 20]);
   } else {
-    wake(); setEmotion('rire', 2400); eye.wiggle = now; eye.hop = now; pSparks(6); say(pick(['Hihihi !', 'Ha ha, arrête !', 'Ça chatouille !'])); buzz([30, 40, 30, 40, 30]);
+    wake(); setEmotion('rire', 2400); eye.wiggle = now; eye.hop = now; pSparks(6); say(pick(['Arrête, ça chatouille, espèce de sadique !', 'Hi hi… non ! Je suis de mauvaise humeur, moi !', 'Lâche-moi, j’ai une réputation !'])); buzz([30, 40, 30, 40, 30]);
   }
 }
 // Mouvements du téléphone : secoué = étourdi puis fâché, pris en main = réveil, penché = regard qui glisse
@@ -145,8 +145,8 @@ addEventListener('devicemotion', (e) => {
     if (j > 16) eye.jitterUntil = now + 250;
     if (shake > 4) {
       shake = 0; wake(); shakeCount = now - lastShake < 12000 ? shakeCount + 1 : 1; lastShake = now;
-      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Hé ! Arrête !', 'Ça suffit !', 'Grrr…']), 2200); buzz([80, 60, 80]); }
-      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Ouh là…', 'La tête qui tourne…', 'Wouaaah…']), 1800), 900); }
+      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Arrête de me secouer, je vais rendre mon processeur !', 'Ça suffit, bon sang !', 'Grrr… repose-moi, brute.']), 2400); buzz([80, 60, 80]); }
+      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Oh là… j’ai le cerveau en compote.', 'Tout tourne… comme après un repas de famille.', 'Je vais vomir des pixels.']), 2200), 900); }
     }
     else if (j > 7 && !awake && !deepSleep && mode === 'sleep') { wake(); pBang('!'); }
   }

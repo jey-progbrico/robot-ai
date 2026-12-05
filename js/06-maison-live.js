@@ -105,13 +105,13 @@ Tes souvenirs, par thème :
 ${mem}`;
 }
 async function startSession(firstText = '') {
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   if (ws || eco.on) return;
  
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
   liveKey = cfg.keyFree || cfg.apiKey; livePaid = !cfg.keyFree; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
   stopWake(); hideSubs(); mode = 'connecting'; setStatus(''); wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
-  try { await startMic(); } catch (e) { setStatus('Micro indisponible'); mode = 'sleep'; startWake(); return; }
+  try { await startMic(); } catch (e) { setStatus('Micro indisponible, je n’entends rien'); mode = 'sleep'; startWake(); return; }
   ready = false;
   ws = new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(liveKey)}`);
   ws.onopen = () => {
@@ -159,7 +159,7 @@ async function startSession(firstText = '') {
     }
     if (msg.goAway) endSession();
   };
-  ws.onerror = () => setStatus('Connexion à Gemini impossible');
+  ws.onerror = () => setStatus('Gemini ne répond pas, encore');
   ws.onclose = (ev) => { if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession(); };
   lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);

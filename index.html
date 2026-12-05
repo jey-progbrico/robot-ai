@@ -77,7 +77,6 @@
   .sx-check { color: var(--eye); font-size: 18px; visibility: hidden; } .sx-row.sel .sx-check { visibility: visible; }
   .sx-swatches { display: flex; gap: 14px; padding: 14px; flex-wrap: wrap; }
   .sx-swatches button, .swatch-plus { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; } .sx-swatches button.sel, .swatch-plus.sel { border-color: #fff; }
-  #voiceLab .sx-pill { padding: 7px 10px; font-size: 13px; } #voiceLab .sx-row { gap: 6px; }
   .swatch-plus { position: relative; display: grid; place-items: center; box-sizing: border-box; } .swatch-plus span { color: #fff; font-weight: 700; font-size: 20px; text-shadow: 0 0 3px #000; } .swatch-plus input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .sx-welcome { background: #2A2112; border: 1px solid #6B4E1A; color: #FFD9A0; border-radius: 12px; padding: 12px 14px; margin: 0 0 18px; font-size: 14.5px; line-height: 1.45; display: none; }
   .sx-welcome.on { display: block; }
@@ -321,6 +320,7 @@
     </div>
     <div class="sx-gh">Jouer (gratuit, sans IA)</div>
     <div class="sx-group">
+      <div class="sx-row"><h3>Spécial grognon</h3><p>« Le pire ou le pire » : deux horreurs, tu choisis, il juge. « Qu’est-ce qui t’énerve ? » : devine ce qui l’agace avec ses indices. « Jeu du silence » : tais-toi une minute et demie pendant qu’il te provoque. « On se clash » : lance-lui des vannes, il répond avec son moulin à jurons. « Insulte-moi » : un juron sur mesure.</p></div>
       <div class="sx-row"><h3>« On joue ? »</h3><p>Il te donne la liste. Avec la caméra et la main : pierre-feuille-ciseaux (son choix s’affiche dans sa pupille). Avec la caméra : un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache.</p></div>
       <div class="sx-row"><h3>À la voix</h3><p>Simon (couleurs dans ses yeux), patate chaude, plus ou moins, ni oui ni non, devinettes, blagues, quiz (« un quiz sur les dinosaures » : il invente les questions), respiration.</p></div>
       <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Emma qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
@@ -403,12 +403,7 @@
   <section class="sx-page sx-sub" id="pg-voix"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Voix</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Sa voix</div>
     <div class="sx-group" id="sexList"></div>
-    <p class="sx-foot">Il parle de lui au masculin ou au féminin selon la voix choisie.</p>
-    <div class="sx-gh">Écouter et choisir (provisoire) · effet</div>
-    <div class="sx-group" id="fxList"></div>
-    <div class="sx-gh">Les voix</div>
-    <div class="sx-group" id="voiceLab"></div>
-    <p class="sx-foot">Touche ▶ pour écouter. Une voix se télécharge une seule fois (60 à 80 Mo, mieux en Wi-Fi), puis marche sans internet ; l’avancement s’affiche ici. Quand une voix te plaît, touche « Homme » ou « Femme » pour la garder, avec l’effet choisi.</p>
+    <p class="sx-foot">Il parle de lui au masculin ou au féminin selon la voix choisie. Touche ▶ pour l’écouter. La voix se télécharge une seule fois, puis marche sans internet.</p>
   </div></section>
 
   <!-- Apparence -->

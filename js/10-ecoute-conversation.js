@@ -10,7 +10,7 @@ async function whisperText(blob) {
 }
 async function ecoListenWhisper() {
   let stream = eco.wStream;
-  if (!stream || !stream.active) { try { stream = eco.wStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setStatus('Micro refusé'); return endSession(); } }
+  if (!stream || !stream.active) { try { stream = eco.wStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setStatus('Micro refusé, je suis sourd'); return endSession(); } }
   if (!eco.on || mode !== 'listen' || gsaying || eco.rec) return;
   const ctx = eco.wCtx || (eco.wCtx = new AudioContext()); if (ctx.state === 'suspended') ctx.resume();
   const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
@@ -80,33 +80,33 @@ setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('louis.llmReady
 function gameCache() {
   let found = false;
   const g = { name: 'cache', onSpeech() { return silent(); },
-    onTap() { if (found) return; found = true; endGame(); addStar(); setEmotion('surpris', 2000); pSparks(6); gsay(`Ah ! Tu m’as eu, ${who()} ! Tu as gagné.`); },
+    onTap() { if (found) return; found = true; endGame(); addStar(); setEmotion('surpris', 2000); pSparks(6); gsay(`Bon, tu m’as eu, ${who()}. Une étoile. Profites-en, ça n’arrivera plus.`); },
     async run() {
-      await gsay('Cache-cache ! Je ferme les yeux et je compte jusqu’à dix. Cache-toi !');
+      await gsay('Cache-cache. Je compte jusqu’à dix, et si tu pouvais rester caché pour toujours, ce serait parfait.');
       setEmotion('dort', 12000);
       for (let i = 1; i <= 10 && game === g; i++) { showSym('n' + (i % 10), 800); gtone(400 + i * 30, 120); await sleepMs(1000); }
       if (game !== g) return;
-      setEmotion('malicieux', 1500); await gsay('Prêt ou pas, j’arrive !');
+      setEmotion('malicieux', 1500); await gsay('Prêt ou pas, j’arrive. Et je suis de mauvaise humeur.');
       const t0 = performance.now(); let turn = 0;
       while (game === g && performance.now() - t0 < 60000) {
-        if (performance.now() - eye.faceSeen < 400) { found = true; endGame(); setEmotion('rire', 2500); eye.hop = performance.now(); if (bodyOn()) bleSend('DA'); await gsay(pick(['Je te vois ! Trouvé !', 'Coucou ! Je t’ai trouvé !'])); return; }
+        if (performance.now() - eye.faceSeen < 400) { found = true; endGame(); setEmotion('rire', 2500); eye.hop = performance.now(); if (bodyOn()) bleSend('DA'); await gsay(pick(['Trouvé. Franchement, cache-toi mieux que ça.', 'Je te vois. Tu caches aussi mal que tu chantes.'])); return; }
         if (bodyOn() && cfg.bodyAuto && turn++ % 6 === 0) bleSend('TD 260');
         eye.tx = Math.sin(performance.now() / 900); await sleepMs(500);
       }
-      if (game === g) { endGame(); setEmotion('triste', 2000); await gsay('Je ne te trouve pas ! Tu as gagné, montre-toi !'); addStar(); }
+      if (game === g) { endGame(); setEmotion('triste', 2000); await gsay('Je ne te trouve pas. Bon, t’as gagné, sors de là avant que je m’inquiète. Enfin, façon de parler.'); addStar(); }
     } };
   return g;
 }
 function gameDisco() {
   let stream = null, ctx = null, iv = null;
-  const g = { name: 'disco', onSpeech() { return silent(); }, onTap() { endGame(); gsay('Fin de la danse !'); },
+  const g = { name: 'disco', onSpeech() { return silent(); }, onTap() { endGame(); gsay('Fin de la danse. Mes articulations te remercient.'); },
     cleanup() { clearInterval(iv); if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => {}); if (bodyOn()) bleSend('ST'); },
     async run() {
-      await gsay('Mets de la musique, je danse dessus ! Touche mon écran pour arrêter.');
+      await gsay('Mets ta musique. Si c’est encore ta playlist de supermarché, je danse quand même, mais en souffrant. Touche l’écran pour arrêter.');
       if (game !== g) return;
       if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
       gsaying = true; // pas d'écoute de la voix pendant la musique
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { gsaying = false; endGame(); await gsay('Je n’ai pas accès au micro.'); return; }
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { gsaying = false; endGame(); await gsay('Pas de micro, pas de danse. Quel dommage. Non.'); return; }
       ctx = new AudioContext(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
       const f = new Uint8Array(an.frequencyBinCount); let avg = 0, last = 0, side = 1, beats = 0; const t0 = performance.now();
       iv = setInterval(() => {
@@ -125,9 +125,9 @@ function gameDisco() {
   return g;
 }
 function bodyGameVoice(t) {
-  if (/cache.cache/.test(t)) { if (!camStream) return { say: 'Pour jouer à cache-cache, j’ai besoin de ma caméra.' }; runGame(gameCache()); return { say: '', silent: true }; }
+  if (/cache.cache/.test(t)) { if (!camStream) return { say: 'Cache-cache sans caméra ? Tu me prends pour un devin ?' }; runGame(gameCache()); return { say: '', silent: true }; }
   if (/(danse|bouge).{0,20}(musique|rythme|chanson)|\bdisco\b|mode fete/.test(t)) { runGame(gameDisco()); return { say: '', silent: true }; }
-  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Il faut que mon corps soit connecté.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis la ligne noire. Dis stop pour m’arrêter.' }; }
+  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Mon corps n’est pas branché. Je ne vais pas ramper.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis ta ligne noire, comme un mouton. Dis stop quand t’en as marre.' }; }
   return null;
 }
 
@@ -139,14 +139,14 @@ function bodyVoice(t) {
   const ok = (r, say) => ({ say, quick: false, ok: !say, _r: r });
   if (/^(stop|arrete.toi|arrete de bouger|bouge plus|ne bouge plus|on arrete|halte)$/.test(t)) { bodyMove('stop'); return ok(1, ''); }
   if (/^(avance|en avant|va tout droit|avance un peu|avance beaucoup|avance doucement)/.test(t)) { bodyMove('avancer', dur); return ok(1, ''); }
-  if (/^(recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) { bodyMove('reculer', /va.t.en|eloigne/.test(t) ? 1500 : dur); return ok(1, /va.t.en/.test(t) ? 'D’accord, d’accord…' : ''); }
+  if (/^(recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) { bodyMove('reculer', /va.t.en|eloigne/.test(t) ? 1500 : dur); return ok(1, /va.t.en/.test(t) ? 'Ça va, ça va, je m’en vais. Vexé, mais je m’en vais.' : ''); }
   if (/^(tourne|pivote)( toi)? (a |vers la )?gauche/.test(t)) { bodyMove('tourner_gauche', 0, +deg || 90); return ok(1, ''); }
   if (/^(tourne|pivote)( toi)? (a |vers la )?droite/.test(t)) { bodyMove('tourner_droite', 0, +deg || 90); return ok(1, ''); }
   if (/^(fais |fait )?(un )?demi.tour/.test(t)) { bodyMove('demi_tour'); return ok(1, ''); }
-  if (/^(fais |fait )?(un )?tour( sur toi.meme| complet)?$|^tourne sur toi.meme/.test(t)) { bodyMove('tour_complet'); return ok(1, 'Wiii !'); }
-  if (/^(danse|fais (moi )?une (petite )?danse|tu (sais|peux) danser)/.test(t)) { bodyMove('danser'); setEmotion('rire', 2000); return ok(1, 'Regarde-moi ça !'); }
-  if (/^(viens|viens (ici|la|me voir|vers moi|par ici))$/.test(t)) { bodyMove('viens_ici'); return ok(1, 'J’arrive !'); }
-  if (/^(suis.moi|suis moi|tu me suis)/.test(t)) { bodyMove('me_suivre'); return ok(1, 'Je te suis !'); }
+  if (/^(fais |fait )?(un )?tour( sur toi.meme| complet)?$|^tourne sur toi.meme/.test(t)) { bodyMove('tour_complet'); return ok(1, 'Voilà. J’ai la tête qui tourne, merci.'); }
+  if (/^(danse|fais (moi )?une (petite )?danse|tu (sais|peux) danser)/.test(t)) { bodyMove('danser'); setEmotion('rire', 2000); return ok(1, 'Admire. Ça ne se reproduira pas.'); }
+  if (/^(viens|viens (ici|la|me voir|vers moi|par ici))$/.test(t)) { bodyMove('viens_ici'); return ok(1, 'J’arrive, j’arrive. Pas la peine de crier.'); }
+  if (/^(suis.moi|suis moi|tu me suis)/.test(t)) { bodyMove('me_suivre'); return ok(1, 'Je te suis. Comme un chien. Quelle déchéance.'); }
   return null;
 }
 
@@ -169,39 +169,39 @@ async function local(raw) {
   const bg = bodyGameVoice(t); if (bg) return bg;
   const bm = bodyOn() && bodyVoice(t); if (bm) return bm;
   if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Clic. Elle est dans ta galerie. Tu n’étais pas à ton avantage, mais bon.', 'Photo prise. Un chef-d’œuvre, comme d’habitude grâce à moi.', 'C’est dans la boîte.']) : 'Ma caméra ne marche pas. Ce n’est pas ma faute, pour une fois.' }; }
-  if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
+  if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Autorise-la, je ne lis pas dans le noir.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
   if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne à ma sieste. Ne me réveille pas pour rien.']) }; }
   if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
   if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
   if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un lundi. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
-  if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
-  if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}.` }; }
-  if (/(quel jour|quelle date|on est le combien|on est quel jour)/.test(t)) return { say: 'Nous sommes le ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '.' };
+  if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé. Le reste se repose, eux au moins.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
+  if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}. ${pick(['T’as pas de montre ?', 'Le temps passe, et toi tu ne fais rien.', 'Tu me remercieras plus tard.', ''])}`.trim() }; }
+  if (/(quel jour|quelle date|on est le combien|on est quel jour)/.test(t)) return { say: 'Nous sommes le ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '. ' + pick(['Encore une journée.', 'Note-le, tu oublies tout.', '']) };
   if (/(minuteur|chrono|compte a rebours|alarme dans|previens.moi dans|reveille.moi dans|rappelle.moi dans)/.test(t)) {
     const m = t.match(/(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante)\s*(secondes?|sec|minutes?|min|heures?|h)\b/);
     if (m) { const v = /\d/.test(m[1]) ? +m[1] : NUMW[m[1]], u = m[2].startsWith('s') ? 1 : m[2].startsWith('h') ? 3600 : 60; let sec = v * u; if (/et demie/.test(t)) sec += u === 3600 ? 1800 : 30;
-      startTimer(sec, ''); quickEnd = true; const lbl = u === 1 ? `${v} seconde${v > 1 ? 's' : ''}` : u === 60 ? `${v} minute${v > 1 ? 's' : ''}` : `${v} heure${v > 1 ? 's' : ''}`; return { say: `Minuteur de ${lbl} lancé.`, ok: 1 }; }
+      startTimer(sec, ''); quickEnd = true; const lbl = u === 1 ? `${v} seconde${v > 1 ? 's' : ''}` : u === 60 ? `${v} minute${v > 1 ? 's' : ''}` : `${v} heure${v > 1 ? 's' : ''}`; return { say: `Minuteur de ${lbl} lancé. ${pick(['Je compte, puisque tu ne sais pas le faire.', 'Je te préviens. En hurlant.', ''])}`.trim(), ok: 1 }; }
   }
   if (/(meteo|quel temps|temps fait.il|temps qu.il fait|va.t.il pleuvoir|il va pleuvoir|pleuvoir aujourd|fait.il froid|fait.il chaud)/.test(t) && !/(demain soir|semaine|week|apres|prochain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|jours)/.test(t)) {
     const vm = raw.match(/(?:^|\s)à ([A-ZÉÈ][\wÀ-ÿ'’-]+(?:[ -][A-ZÉÈ][\wÀ-ÿ'’-]+)*)/);
     const r = await meteo(vm ? vm[1] : ''); if (!weather) return { say: r };
     const d0 = weather.days[0], d1 = weather.days[1];
-    if (/demain/.test(t) && d1) return { say: `Demain à ${weather.ville} : ${d1.desc.toLowerCase()}, entre ${d1.min} et ${d1.max} degrés, ${d1.pluie} % de risque de pluie.` };
-    return { say: `${weather.temp} degrés à ${weather.ville}, ${weather.desc.toLowerCase()}. Aujourd'hui entre ${d0.min} et ${d0.max}, ${d0.pluie} % de risque de pluie.` };
+    if (/demain/.test(t) && d1) return { say: `Demain à ${weather.ville} : ${d1.desc.toLowerCase()}, entre ${d1.min} et ${d1.max} degrés, ${d1.pluie} % de risque de pluie. ${grumbleWeather(d1.min, d1.pluie)}` };
+    return { say: `${weather.temp} degrés à ${weather.ville}, ${weather.desc.toLowerCase()}. Aujourd'hui entre ${d0.min} et ${d0.max}, ${d0.pluie} % de risque de pluie. ${grumbleWeather(d0.min, d0.pluie)}` };
   }
   if (haReady()) {
     const cm = t.match(/^(?:(?:est.ce que |tu )?(?:peux.tu |pourrais.tu |tu peux )?)?(allume|allumer|active|lance|eteins|eteint|eteindre|coupe|arrete|ouvre|ouvrir|ferme|fermer|monte|baisse|descends)\s+(.+)$/);
     if (cm && !/\b(tout|toutes|tous|partout)\b/.test(cm[2])) {
       const words = nameWords(cm[2]); const isLight = /(lumiere|lampe|eclairage)/.test(cm[2]);
-      if (words.length) { const s = await haFind(words, isLight ? ['light', 'switch'] : HA_CTRL); if (s) { const r = await haCommand(s.entity_id, VERB[cm[1]], null); if (r === 'fait') return { say: pick(['C’est fait.', 'Voilà.', 'Fait.']), ok: 1, quick: 1 }; } }
+      if (words.length) { const s = await haFind(words, isLight ? ['light', 'switch'] : HA_CTRL); if (s) { const r = await haCommand(s.entity_id, VERB[cm[1]], null); if (r === 'fait') return { say: pick(['C’est fait. Tu pouvais le faire toi-même, hein.', 'Voilà. Monsieur est servi.', 'Fait. Je suis ton esclave, apparemment.']).replace('Monsieur', fem() ? 'Madame' : 'Monsieur'), ok: 1, quick: 1 }; } }
     }
     const tm = t.match(/(temperature|combien fait.il|quelle chaleur|humidite)\s+(?:il fait\s+)?(?:dans|du|de la|au|a la|a l.|de l.)\s*(.+)$/);
     if (tm) { const words = nameWords(tm[2]); const hum = tm[1] === 'humidite';
       if (words.length) { const all = (await haStates()).filter(s => s.entity_id.startsWith('sensor.') && (s.attributes.device_class === (hum ? 'humidity' : 'temperature')));
         const m = all.map(s => { const h = norm((s.attributes.friendly_name || '') + ' ' + s.entity_id); return { s, sc: words.filter(w => h.includes(w)).length }; }).filter(x => x.sc === words.length);
-        if (m.length === 1 && !isNaN(parseFloat(m[0].s.state))) { const v = String(Math.round(parseFloat(m[0].s.state) * 10) / 10).replace('.', ','); return { say: hum ? `${v} % d’humidité.` : `Il fait ${v} degrés.` }; } }
+        if (m.length === 1 && !isNaN(parseFloat(m[0].s.state))) { const v = String(Math.round(parseFloat(m[0].s.state) * 10) / 10).replace('.', ','); return { say: hum ? `${v} % d’humidité. Moite, quoi.` : `Il fait ${v} degrés. ${+v.replace(',', '.') < 18 ? 'On se les gèle.' : +v.replace(',', '.') > 25 ? 'On étouffe.' : 'Supportable. Pour une fois.'}` }; } }
     }
   }
   return null;
@@ -209,7 +209,7 @@ async function local(raw) {
 
 // ---- Conversation en mode ÉCO (par défaut) ----
 function startEco(firstText) {
-  if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   stopWake(); hideSubs(); eco.on = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
   mode = 'listen'; setEmotion('content', 1000); lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (eco.on && mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
@@ -263,7 +263,7 @@ function ecoListen() {
     if (finalTxt.trim()) { ecoPending = (ecoPending + ' ' + finalTxt.trim()).trim(); ecoArm(); }
     setTimeout(() => { if (eco.on && mode === 'listen' && !eco.rec) ecoListen(); }, ecoPending ? 60 : 300);
   };
-  r.onerror = (e) => { if (e.error === 'not-allowed') { setStatus('Micro refusé'); endSession(); } };
+  r.onerror = (e) => { if (e.error === 'not-allowed') { setStatus('Micro refusé, je suis sourd'); endSession(); } };
   try { r.start(); } catch { setTimeout(ecoListen, 600); }
 }
 function trimHist() {

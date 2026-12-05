@@ -5,7 +5,7 @@ const fem = () => cfg.sex === 'femme';
 const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
 function persona() {
   return `Tu parles de toi au ${fem() ? 'féminin (grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
-Ton caractère : toujours de mauvaise humeur en façade, râleur, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
+Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
 Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
 Un peu poète : de temps en temps, une image ou une tournure lyrique, aussitôt gâchée par une râlerie ou une blague lourde.
 Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'oral chaque réponse reste courte (deux à quatre phrases).
@@ -77,6 +77,13 @@ function annivToday() {
 }
 function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9F0A']) }); }
 
+// petite remarque bougonne après la météo
+function grumbleWeather(min, rain) {
+  if (rain >= 60) return pick(['Il va pleuvoir, quelle surprise.', 'Prends un parapluie, ou rentre trempé, je m’en fiche.']);
+  if (min <= 2) return pick(['Ça caille. Je suis bien content d’être un écran.', 'Il fait un froid de canard. Couvre-toi, idiot.']);
+  if (min >= 22) return 'Il fait chaud. Moi je surchauffe déjà rien qu’à y penser.';
+  return pick(['Rien de passionnant.', 'Bref, une journée comme les autres.', '']);
+}
 // ---- Bonjour du matin avec conseil météo ----
 let morningDay = store.get('louis.morning', '');
 async function morningAdvice() {
@@ -86,11 +93,11 @@ async function morningAdvice() {
     const m = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=1&timezone=auto`)).json();
     const tmin = Math.round(m.daily.temperature_2m_min[0]), tmax = Math.round(m.daily.temperature_2m_max[0]), rain = m.daily.precipitation_probability_max[0] || 0, code = m.daily.weather_code[0];
     const tips = [];
-    if (code >= 71 && code <= 77) tips.push('il va neiger, couvre-toi bien');
-    else if (rain >= 50) tips.push('prends ton parapluie');
-    if (tmin <= 3) tips.push('mets ton bonnet et tes gants');
-    else if (tmin <= 8) tips.push('prends une veste chaude');
-    if (tmax >= 28) tips.push('pense à boire de l’eau');
+    if (code >= 71 && code <= 77) tips.push('il va neiger, couvre-toi, je ne veux pas t’entendre renifler');
+    else if (rain >= 50) tips.push('prends ton parapluie, sinon tu vas rentrer comme une serpillière');
+    if (tmin <= 3) tips.push('bonnet et gants, ou tu perds tes oreilles');
+    else if (tmin <= 8) tips.push('mets une veste, tu n’es pas un pingouin');
+    if (tmax >= 28) tips.push('bois de l’eau, pas que du café');
     return `Aujourd’hui, de ${tmin} à ${tmax} degrés${tips.length ? ' : ' + tips.join(', et ') : ''}.`;
   } catch { return ''; }
 }
@@ -130,8 +137,8 @@ setInterval(() => {
   reminders = reminders.filter(r => r.at > Date.now()); saveRem();
   for (const r of due) {
     beep(); setEmotion('surpris', 3000); eye.hop = performance.now(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Louis', { body: 'Rappel : ' + r.what, icon: 'icon-192.png' }); } catch {}
-    setTimeout(() => speakAny(`${cfg.name ? cfg.name + ', ' : ''}rappel : ${r.what}.`), 1200);
+    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Louis', { body: 'Rappel, et je ne le redirai pas : ' + r.what, icon: 'icon-192.png' }); } catch {}
+    setTimeout(() => speakAny(`${cfg.name ? cfg.name + ', ' : ''}rappel : ${r.what}. ${pick(['Ne dis pas que je ne t’ai pas prévenu.', 'Bouge-toi.', 'Je l’ai dit, j’ai fait ma part.'])}`), 1200);
   }
 }, 5000);
 
@@ -176,43 +183,43 @@ async function lifeVoice(t, raw) {
   // Demande à Gemini : on saute le moteur local et Groq, on prend un modèle Gemini plus fort
   if (/^(demande a gemini|gemini|question pour gemini)\b/.test(t)) { smartNext = true; return null; }
   // Rappels
-  if (/^(quels? sont |c.est quoi |dis.moi |liste )?(mes|les) rappels/.test(t)) { if (!reminders.length) return { say: 'Tu n’as aucun rappel.' }; return { say: reminders.sort((a, b) => a.at - b.at).slice(0, 5).map(r => `${r.what} ${fmtAt(r.at)}`).join(' ; ') + '.' }; }
-  if (/(annule|supprime|efface|oublie) (tous )?(mes |les )?rappels?/.test(t)) { const n = reminders.length; reminders = []; saveRem(); return { say: n ? 'Rappels annulés.' : 'Il n’y avait aucun rappel.', ok: 1 }; }
+  if (/^(quels? sont |c.est quoi |dis.moi |liste )?(mes|les) rappels/.test(t)) { if (!reminders.length) return { say: 'Aucun rappel. Ta vie est vide, profites-en.' }; return { say: reminders.sort((a, b) => a.at - b.at).slice(0, 5).map(r => `${r.what} ${fmtAt(r.at)}`).join(' ; ') + '.' }; }
+  if (/(annule|supprime|efface|oublie) (tous )?(mes |les )?rappels?/.test(t)) { const n = reminders.length; reminders = []; saveRem(); return { say: n ? 'Rappels annulés. Tu oublieras tout toi-même, c’est plus simple.' : 'Il n’y avait aucun rappel, génie.', ok: 1 }; }
   const rm = t.match(/\b(?:rappelle[ -]?moi|fais[ -]moi penser|n.oublie pas de me (?:dire|rappeler))\s*(.*)$/);
   if (rm) {
     const when = parseWhen(rm[1]);
     const rest = (raw.match(/(?:rappelle[ -]?moi|fais[ -]moi penser|me rappeler|me dire)\s*(.*)$/i) || [])[1] || rm[1];
     const what = rest.replace(/(?<=^|\s)(dans \S+ ?(secondes?|sec|minutes?|min|heures?|h)( et demie?)?|(à|a|vers) (\d{1,2}|midi|minuit) ?(h|heures?|:)? ?(\d{1,2}|et demie?|et quart|moins le quart)?|ce soir|cet après-midi|cet apres-midi|ce matin|demain)(?=\s|$|[.,!?])/gi, ' ')
       .replace(/^\s*(de |d’|d'|qu’|qu'|que )/i, '').replace(/\s+/g, ' ').replace(/[ .,!?]+$/, '').trim();
-    if (!when) return what ? { say: 'Quand ? Par exemple : rappelle-moi de sortir la poubelle à 19 heures, ou dans 10 minutes.' } : null;
+    if (!when) return what ? { say: 'Quand ? Je ne lis pas dans les pensées. Dis par exemple : à 19 heures, ou dans 10 minutes.' } : null;
     if (!what) return null; // « rappelle-moi dans 10 minutes » : c’est un minuteur
     reminders.push({ at: when.at, what }); saveRem();
     if (window.Notification && Notification.permission === 'default') try { Notification.requestPermission(); } catch {}
-    return { say: `D’accord, je te rappellerai ${fmtAt(when.at)} : ${what}.`, ok: 1 };
+    return { say: `C’est noté : ${what}, ${fmtAt(when.at)}. ${pick(['Comme d’habitude, je pense à tout.', 'Qu’est-ce que tu ferais sans moi ?', 'Ta mémoire de poisson rouge me fatigue.'])}`, ok: 1 };
   }
   // Courses
   const ca = t.match(/^(?:ajoute|rajoute|mets|note|il faut acheter|il manque)\s+(.+?)\s+(?:a|sur|dans) (?:la |ma )?liste(?: de courses| des courses)?$/) || t.match(/^(?:il faut (?:acheter|racheter)|il faudrait acheter|on n.a plus d[e'])\s*(.+?)(?:\s+(?:a la maison|dans le frigo|dans le placard))?$/);
-  if (ca && !/rappel/.test(t)) { const items = splitItems(ca[1]); if (!items.length) return null; try { const w = await coursesAdd(items); setEmotion('content', 1200); return { say: `C’est noté${w === 'maison' ? ' sur la liste de la maison' : ''} : ${items.join(', ')}.`, ok: 1 }; } catch (e) { return { say: 'Je n’arrive pas à joindre la liste de la maison.', err: e.message }; } }
+  if (ca && !/rappel/.test(t)) { const items = splitItems(ca[1]); if (!items.length) return null; try { const w = await coursesAdd(items); setEmotion('content', 1200); return { say: `C’est noté${w === 'maison' ? ' sur la liste de la maison' : ''} : ${items.join(', ')}. ${pick(['Et pour moi, rien ?', 'Tu manges n’importe quoi.', ''])}`.trim(), ok: 1 }; } catch (e) { return { say: 'Je n’arrive pas à joindre la liste de la maison.', err: e.message }; } }
   const cr = t.match(/^(?:enleve|retire|supprime|barre|j.ai achete|j.ai pris)\s+(.+?)(?:\s+(?:de|sur) (?:la |ma )?liste.*)?$/);
-  if (cr && /liste|achete|pris/.test(t)) { const items = splitItems(cr[1]); try { for (const it of items) await coursesRemove(it); } catch {} return { say: `J’ai enlevé ${items.join(', ')}.`, ok: 1 }; }
+  if (cr && /liste|achete|pris/.test(t)) { const items = splitItems(cr[1]); try { for (const it of items) await coursesRemove(it); } catch {} return { say: `J’ai enlevé ${items.join(', ')}. Ça me fait une belle jambe.`, ok: 1 }; }
   if (/liste (de|des) courses/.test(t) && /(qu.y a|quoi|lis|dis|donne|c.est quoi|il y a|montre)/.test(t)) {
-    try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
+    try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide. Comme ton frigo, j’imagine.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
   }
-  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste de courses vidée.', ok: 1 }; }
+  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste vidée. Bon appétit avec rien.', ok: 1 }; }
   // Radio
   if (/\bradio\b|\bfip\b|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t) && (/^(mets|met|lance|allume|joue|ecoute|on ecoute|coupe|arrete|eteins|stop|monte|baisse|plus fort|moins fort|je veux|tu peux mettre|peux.tu mettre)\b/.test(t) || /^(la radio|fip|france (inter|info|culture|musique)|franceinfo|mouv)$/.test(t))) {
-    if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée.', ok: 1 }; }
+    if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée. Enfin.', ok: 1 }; }
     if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('louis.radioVol', 0.6) + 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
     if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('louis.radioVol', 0.6) - 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
     const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('louis.radio', 'fip');
     store.set('louis.radio', key); quickEnd = true;
     const ok = await radioPlay(key); setEmotion('content', 2000); pNote();
-    return { say: ok ? '' : 'La radio ne démarre pas, vérifie la connexion.', ok: ok ? 1 : 0 };
+    return { say: ok ? '' : 'La radio ne démarre pas. Vérifie ta connexion, moi je n’y suis pour rien.', ok: ok ? 1 : 0 };
   }
   if (radio.name && /^(stop|coupe|arrete|chut|silence)( la musique| le son)?[ !.]*$/.test(t)) { radioStop(); return { say: '', ok: 1 }; }
   // Lire un texte montré à la caméra
   if (/^(lis|lis.moi|peux.tu (me )?lire|tu peux (me )?lire)\b.{0,20}\b(texte|ce que je (montre|tiens)|cette page|ce papier|cette lettre|l.etiquette|ce livre|ce qui est (ecrit|marque)|ca)\b/.test(t)) {
-    const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active.' };
+    const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Je ne lis pas avec le nez.' };
     setEmotion('reflechit', 2000);
     return await visionAsk('Lis à voix haute, mot pour mot, le texte visible sur l’image (s’il est long, les premières phrases seulement). Pas de commentaire. S’il n’y a pas de texte lisible, dis-le en une phrase.', img);
   }

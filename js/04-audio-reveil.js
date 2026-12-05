@@ -23,7 +23,7 @@ function startWake() {
   };
   const me = rec;
   rec.onend = () => { if (rec !== me) return; rec = null; if (recWanted && mode === 'sleep') setTimeout(startWake, 400); };
-  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé pour le réveil vocal'); } else if (!['no-speech', 'aborted'].includes(e.error) && Date.now() - wakeErrAt > 60000) { wakeErrAt = Date.now(); logEx({ err: 'réveil vocal : ' + e.error }); } };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé : je suis sourd, pour le réveil'); } else if (!['no-speech', 'aborted'].includes(e.error) && Date.now() - wakeErrAt > 60000) { wakeErrAt = Date.now(); logEx({ err: 'réveil vocal : ' + e.error }); } };
   try { rec.start(); } catch { rec = null; }
 }
 function stopWake() { recWanted = false; if (rec) { try { rec.abort(); } catch {} rec = null; } }
@@ -74,13 +74,10 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
-  // effets possibles sur la voix : naturelle, grave et très grave (débit compensé dans Piper), protocolaire (léger timbre de robot)
-  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
-  grave:        { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
-  tresgrave:    { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 },
-  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 }
+  // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
+  aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
+  grave: { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 }
 };
-const FX_OPTS = [['aucun', 'Naturelle'], ['grave', 'Grave'], ['tresgrave', 'Très grave'], ['protocolaire', 'Protocolaire']];
 let fxNow = ''; // effet imposé pendant une écoute dans les réglages
 const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}
 constructor(){super();this.h=0;this.c=0}process(i,o,p){const a=i[0][0],b=o[0][0];if(!a)return true;const bits=p.bits[0],st=Math.max(1,Math.round(p.step[0])),q=Math.pow(2,bits-1);

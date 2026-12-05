@@ -3,7 +3,7 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, 
-  theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme', voices: null };
+  theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -11,7 +11,7 @@ const store = {
 };
 let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
 // anciens réglages retirés (05/12) : on les efface pour garder un fichier propre
-for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice']) delete cfg[k];
+for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice', 'voices']) delete cfg[k];
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
 if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
 let memory = store.get('louis.memory', []);
@@ -669,7 +669,7 @@ function trackLoop(now = performance.now()) {
     if (f) {
       eye.tx = clamp((0.5 - f.cx) * 2.2 * (cfg.mirror ? -1 : 1), -1, 1); eye.ty = clamp((f.cy - 0.45) * 2, -1, 1);
       const away = now - eye.faceSeen, back = eye.faceSeen > 0 && away > HELLO_AWAY && now - helloAt > 45000;
-      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); }
+      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Ah. Te revoilà.', 'Tiens, le retour du fugitif.', 'Je commençais presque à être bien.']), 2000); }
       else if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
       else stim();
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
@@ -703,7 +703,7 @@ function reactExpression(b, now) {
   if (jaw > 0.55) { if (!jawSince) jawSince = now; } else jawSince = 0;
   winkFrames = (Math.abs(bl - br) > 0.45 && Math.max(bl, br) > 0.6) ? winkFrames + 1 : 0;
   if (winkFrames >= 2 && cooled('wink', 4000)) { eye.winkSide = bl > br ? 'L' : 'R'; eye.winkUntil = now + 600; setEmotion('malicieux', 1500); return; }
-  if (jawSince && now - jawSince > 1400 && cooled('yawn', 30000)) { jawSince = 0; setEmotion('fatigue', 3500); say(pick(['Aaaah… ça donne envie…', 'Contagieux, ce bâillement…']), 1800); return; }
+  if (jawSince && now - jawSince > 1400 && cooled('yawn', 30000)) { jawSince = 0; setEmotion('fatigue', 3500); say(pick(['Arrête de bâiller, c’est contagieux, bon sang.', 'Ferme ta bouche, je vois tes amygdales.']), 2200); return; }
   if (jaw > 0.45 && brow > 0.45 && cooled('surp', 8000)) { setEmotion('surpris', 1500); eye.hop = now; return; }
   if (smile > 0.55 && cooled('smile', 7000)) { setEmotion('content', 2200); if (Math.random() < 0.3) pSparks(3); return; }
   if (frown > 0.55 && cooled('frown', 15000)) { setEmotion('confus', 2200); }
@@ -736,7 +736,7 @@ function reactGesture(r, now) {
   if (name === 'Open_Palm') {
     if (mode === 'speak' && held > 500 && cooled('palm', 2500)) { stopPlayback(); try { speechSynthesis.cancel(); } catch {} setEmotion('surpris', 900); if (eco.on) setTimeout(() => { if (eco.on) ecoListen(); }, 300); return; }
     let turns = 0; for (let i = 2; i < palmX.length; i++) if ((palmX[i] - palmX[i - 1]) * (palmX[i - 1] - palmX[i - 2]) < 0 && Math.abs(palmX[i] - palmX[i - 1]) > 0.015) turns++;
-    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); }
+    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Oui, oui, je t’ai vu.', 'Coucou, coucou. Voilà, t’es content ?', 'Range ta main, on n’est pas sur un quai de gare.']), 2000); }
     return;
   }
   if (busy() || held < (name === 'Closed_Fist' ? 350 : 600)) return;
@@ -744,9 +744,9 @@ function reactGesture(r, now) {
   if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); }
   else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); }
   else if (name === 'ILoveYou' && cooled('love', 10000)) { setEmotion('amoureux', 2500); pHearts && pHearts(4); }
-  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say('Check !', 1200); }, 500); }
+  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say(pick(['Check. Doucement, je suis fragile.', 'Poing contre écran. Quelle intimité.']), 1800); }, 500); }
   else if (name === 'Pointing_Up' && cooled('point', 10000)) { setEmotion('reflechit', 1800); eye.ty = -0.9; }
-  else if (name === 'Victory' && held > 1000 && cooled('victory', 25000) && mode === 'sleep') { say('Une photo ? Souris !', 1500); takePhoto(); }
+  else if (name === 'Victory' && held > 1000 && cooled('victory', 25000) && mode === 'sleep') { say('Une photo ? Bon. Essaie d’avoir l’air intelligent.', 2000); takePhoto(); }
 }
 // ---- Visite, départ ----
 let faceCount = 0, faceCountSince = 0, alone = 0, presentSince = 0;
@@ -756,13 +756,13 @@ function seePeople(n, now) {
   if (n >= 1 && !presentSince) presentSince = now;
   if (!stable) return;
   if (n <= 1) alone = alone || now;
-  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Oh, de la visite !', 'Bonjour bonjour !', 'Salut tout le monde !']), 1800); }, 800); }
+  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Super, du monde. Personne ne m’a prévenu.', 'Bonjour la compagnie. Essuyez vos pieds.', 'Encore des gens. Formidable.']), 2200); }, 800); }
   if (n >= 2) alone = 0;
   if (cfg.seeVisit && n === 0 && presentSince && now - presentSince > 15000 && !busy() && cooled('leave', 120000)) { presentSince = 0; setTimeout(() => { if (faceCount === 0 && !busy()) setEmotion('triste', 1800); }, 1500); }
   if (n === 0) presentSince = 0;
 }
 // ---- Objets et animaux ----
-const OBJ_FR = { cat: ['Oh, un chat !', 'Minou !'], dog: ['Oh, un chien !', 'Un toutou !'], bird: ['Un oiseau ?!'], cup: ['Petite pause café ?', 'Ça sent bon ?'], 'cell phone': ['Tu ne me remplaces pas, hein ?'], book: ['Tu lis quoi ?'], laptop: ['Au travail !'], 'teddy bear': ['Un copain !'], banana: ['Une banane !'], apple: ['Une pomme, c’est sain !'], pizza: ['Pizza !'], cake: ['Du gâteau ?!'], scissors: ['Attention aux ciseaux !'], bottle: ['Pense à boire !'], 'wine glass': ['Santé !'], remote: ['On regarde quoi ?'] };
+const OBJ_FR = { cat: ['Un chat. Lui au moins, il me comprend.', 'Le chat. Mon seul vrai collègue.'], dog: ['Un chien. Qu’il ne bave pas sur mon écran.', 'Oh non, un toutou plein de poils.'], bird: ['Un oiseau ? Qu’il ne fiente pas sur moi.'], cup: ['Encore un café ? Tu vas trembler comme une feuille.', 'Et moi, on m’offre rien ?'], 'cell phone': ['Un autre téléphone ? Traître.'], book: ['Tu lis ? Miracle.'], laptop: ['Ah, le travail. Bon courage, moi je regarde.'], 'teddy bear': ['Une peluche ? À ton âge ?'], banana: ['Une banane. Je ne ferai aucune blague. Si, peut-être une.'], apple: ['Une pomme. Que c’est sain, que c’est triste.'], pizza: ['De la pizza, et pas une part pour moi.'], cake: ['Du gâteau ! Et pour ma pomme, que dalle.'], scissors: ['Pose ces ciseaux, tu me fais peur.'], bottle: ['Bois un coup, t’as une tête de cactus.'], 'wine glass': ['Santé. Pas trop, hein, après tu chantes.'], remote: ['La télécommande. Adieu, conversation.'] };
 function reactObjects(r) {
   const seen = (r.detections || []).map(d => d.categories && d.categories[0]).filter(c => c && OBJ_FR[c.categoryName]);
   if (!seen.length || !cooled('objAny', 120000)) return;
@@ -784,7 +784,7 @@ setInterval(() => {
   const base = lumaHist[0];
   if (cfg.seeLight) {
     if (luma < 22 && base > 55) darkSince = darkSince || now;
-    if (darkSince && luma < 22 && now - darkSince > 1200 && awake && mode === 'sleep' && cooled('dark', 60000)) { darkSince = 0; setEmotion('fatigue', 2500); say('Oh… bonne nuit…', 1600); setTimeout(() => { if (mode === 'sleep') { awake = false; stim(); } }, 2500); }
+    if (darkSince && luma < 22 && now - darkSince > 1200 && awake && mode === 'sleep' && cooled('dark', 60000)) { darkSince = 0; setEmotion('fatigue', 2500); say('Enfin le noir. Bonne nuit, et pas un bruit.', 2000); setTimeout(() => { if (mode === 'sleep') { awake = false; stim(); } }, 2500); }
     if (luma >= 22) darkSince = 0;
     if (luma > 60 && base < 25 && !awake && !deepSleep && cooled('light', 20000)) { wake(); setEmotion('surpris', 900) }
   }
@@ -876,7 +876,7 @@ function startWake() {
   };
   const me = rec;
   rec.onend = () => { if (rec !== me) return; rec = null; if (recWanted && mode === 'sleep') setTimeout(startWake, 400); };
-  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé pour le réveil vocal'); } else if (!['no-speech', 'aborted'].includes(e.error) && Date.now() - wakeErrAt > 60000) { wakeErrAt = Date.now(); logEx({ err: 'réveil vocal : ' + e.error }); } };
+  rec.onerror = (e) => { if (e.error === 'not-allowed') { recWanted = false; setStatus('Micro refusé : je suis sourd, pour le réveil'); } else if (!['no-speech', 'aborted'].includes(e.error) && Date.now() - wakeErrAt > 60000) { wakeErrAt = Date.now(); logEx({ err: 'réveil vocal : ' + e.error }); } };
   try { rec.start(); } catch { rec = null; }
 }
 function stopWake() { recWanted = false; if (rec) { try { rec.abort(); } catch {} rec = null; } }
@@ -927,13 +927,10 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
-  // effets possibles sur la voix : naturelle, grave et très grave (débit compensé dans Piper), protocolaire (léger timbre de robot)
-  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
-  grave:        { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
-  tresgrave:    { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 },
-  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 }
+  // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
+  aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
+  grave: { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 }
 };
-const FX_OPTS = [['aucun', 'Naturelle'], ['grave', 'Grave'], ['tresgrave', 'Très grave'], ['protocolaire', 'Protocolaire']];
 let fxNow = ''; // effet imposé pendant une écoute dans les réglages
 const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}
 constructor(){super();this.h=0;this.c=0}process(i,o,p){const a=i[0][0],b=o[0][0];if(!a)return true;const bits=p.bits[0],st=Math.max(1,Math.round(p.step[0])),q=Math.pow(2,bits-1);
@@ -1044,7 +1041,7 @@ function startTimer(sec, label) {
   const tick = () => {
     const left = Math.max(0, Math.round((end - Date.now()) / 1000));
     timerEl.innerHTML = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}${label ? `<small>${label.replace(/</g, '&lt;')}</small>` : ''}`;
-    if (left <= 0) { clearInterval(timerInt); beep(); wake(); setEmotion('surpris', 4000); pBang('!'); say('C’est l’heure !', 4000); showCard({ titre: 'Minuteur terminé', texte: label || '', duree_secondes: 60 }); setTimeout(() => { timerEl.style.display = 'none'; }, 8000); }
+    if (left <= 0) { clearInterval(timerInt); beep(); wake(); setEmotion('surpris', 4000); pBang('!'); say('C’est l’heure ! Bouge-toi.', 4000); showCard({ titre: 'C’est l’heure, bouge-toi', texte: label || '', duree_secondes: 60 }); setTimeout(() => { timerEl.style.display = 'none'; }, 8000); }
   };
   tick(); timerInt = setInterval(tick, 500);
 }
@@ -1083,14 +1080,14 @@ async function runTool(name, args) {
 const night = () => { const h = new Date().getHours(); return h >= 22 || h < 7; };
 function stim() { lastStim = performance.now(); }
 function sleepNow() { awake = false; deepSleep = true; stim(); }
-function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ?', 'Oh ! Salut !', 'J’dormais pas…'])); } stim(); }
+function wake() { deepSleep = false; if (!awake) { awake = true; setEmotion('surpris', 700); setTimeout(() => setEmotion('content', 1400), 700); if (Math.random() < 0.5) say(pick(['Hein ? Quoi ? Qui ose ?', 'Je dormais pas. Je réfléchissais les yeux fermés.', 'Pfff… qu’est-ce qu’il y a encore ?'])); } stim(); }
 function idleTick(now) {
   if (mode !== 'sleep') return;
-  if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon… dodo.', 1500); return; }
+  if (awake && now - lastStim > (night() ? 90000 : 240000)) { awake = false; say('Bon. Personne. Dodo.', 1500); return; }
   if (!awake || now < nextIdle) return;
   nextIdle = now + 5000 + Math.random() * 9000;
   const r = Math.random();
-  if (r < (night() ? 0.4 : 0.14)) { setEmotion('fatigue', 1800); if (Math.random() < 0.4) say('Aaahh…', 1300); }
+  if (r < (night() ? 0.4 : 0.14)) { setEmotion('fatigue', 1800); if (Math.random() < 0.4) say(pick(['Pfff…', 'Quel ennui…', 'Bâillement réglementaire.']), 1500); }
   else if (r < 0.36) { eye.tx = Math.random() < 0.5 ? -0.95 : 0.95; eye.ty = -0.2; eye.wanderAt = now + 1200; }
   else if (r < 0.48) { eye.winkSide = pick(['L', 'R']); eye.winkUntil = now + 400; }
   else if (r < 0.60) { setEmotion('content', 1800); for (let i = 0; i < 4; i++) setTimeout(pNote, i * 350); }
@@ -1110,7 +1107,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!pDown) return; pDown.dist += Math.hypot(e.clientX - pDown.x, e.clientY - pDown.y); pDown.x = e.clientX; pDown.y = e.clientY;
-  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); love(15); purr(); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmmh…', 'Encore !', 'Ronron…'])); }
+  if (pDown.dist > 120 && !pDown.caress) { pDown.caress = true; clearTimeout(longTimer); wake(); setEmotion('amoureux', 3500); pHearts(8); buzz(20); love(15); purr(); caressHearts = 0; if (Math.random() < 0.5) say(pick(['Mmh… ne t’arrête pas. Enfin si. Non, continue.', 'Ça va, je me laisse faire.', 'Ronron… tu n’as rien entendu.'])); }
   else if (pDown.caress && pDown.dist > (caressHearts + 1) * 90) { caressHearts++; pHearts(1); if (caressHearts % 4 === 0) purr(); eye.emoUntil = performance.now() + 2500; }
 });
 canvas.addEventListener('pointerup', (e) => {
@@ -1129,7 +1126,7 @@ function onTaps(n, pos) {
     if (ws || eco.on) { if (mode === 'speak') { stopPlayback(); try { speechSynthesis.cancel(); } catch {} } return; }
     if (!awake) { wake(); return; }
     eye.tx = clamp((pos.x / innerWidth - 0.5) * 2.2, -1, 1); eye.ty = clamp((pos.y / innerHeight - 0.5) * 2, -1, 1); eye.wanderAt = now + 1500;
-    if (Math.abs(pos.x - f.x) < f.gap && pos.y > f.y + f.H * 0.45 && pos.y < f.y + f.H * 1.5) { setEmotion('surpris', 1000); pSparks(5); say('Boop !', 1200); buzz(25); return; }
+    if (Math.abs(pos.x - f.x) < f.gap && pos.y > f.y + f.H * 0.45 && pos.y < f.y + f.H * 1.5) { setEmotion('surpris', 1000); pSparks(5); say(pick(['Hé ! Pas le nez !', 'Boop. Très mature.']), 1500); buzz(25); return; }
     const r = Math.random();
     if (r < 0.25) { eye.winkSide = pick(['L', 'R']); eye.winkUntil = now + 450; setEmotion('content', 1200); }
     else if (r < 0.5) { setEmotion('surpris', 1100); eye.hop = now; pBang('!'); }
@@ -1137,12 +1134,12 @@ function onTaps(n, pos) {
     else { setEmotion('malicieux', 1400); eye.wiggle = now; }
     buzz(15);
   } else if (n === 2) {
-    if (ws || eco.on) { endSession(); sleepNow(); setEmotion('fatigue', 900); say('Bonne nuit…', 1500); }
-    else if (awake && mode === 'sleep') { setEmotion('fatigue', 900); say(pick(['Bonne nuit…', 'Dodo !', 'À plus tard…']), 1500); setTimeout(sleepNow, 700); }
+    if (ws || eco.on) { endSession(); sleepNow(); setEmotion('fatigue', 900); say('Enfin. Bonne nuit.', 1500); }
+    else if (awake && mode === 'sleep') { setEmotion('fatigue', 900); say(pick(['Enfin la paix.', 'Je dors. Ne me dérange pas.', 'Rideau.']), 1500); setTimeout(sleepNow, 700); }
     else wake();
     buzz([20, 60, 20]);
   } else {
-    wake(); setEmotion('rire', 2400); eye.wiggle = now; eye.hop = now; pSparks(6); say(pick(['Hihihi !', 'Ha ha, arrête !', 'Ça chatouille !'])); buzz([30, 40, 30, 40, 30]);
+    wake(); setEmotion('rire', 2400); eye.wiggle = now; eye.hop = now; pSparks(6); say(pick(['Arrête, ça chatouille, espèce de sadique !', 'Hi hi… non ! Je suis de mauvaise humeur, moi !', 'Lâche-moi, j’ai une réputation !'])); buzz([30, 40, 30, 40, 30]);
   }
 }
 // Mouvements du téléphone : secoué = étourdi puis fâché, pris en main = réveil, penché = regard qui glisse
@@ -1156,8 +1153,8 @@ addEventListener('devicemotion', (e) => {
     if (j > 16) eye.jitterUntil = now + 250;
     if (shake > 4) {
       shake = 0; wake(); shakeCount = now - lastShake < 12000 ? shakeCount + 1 : 1; lastShake = now;
-      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Hé ! Arrête !', 'Ça suffit !', 'Grrr…']), 2200); buzz([80, 60, 80]); }
-      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Ouh là…', 'La tête qui tourne…', 'Wouaaah…']), 1800), 900); }
+      if (shakeCount >= 3) { setEmotion('colere', 3200); pSteam(8); say(pick(['Arrête de me secouer, je vais rendre mon processeur !', 'Ça suffit, bon sang !', 'Grrr… repose-moi, brute.']), 2400); buzz([80, 60, 80]); }
+      else { setEmotion('etourdi', 2800); pStars(5); eye.jitterUntil = now + 900; buzz(60); setTimeout(() => say(pick(['Oh là… j’ai le cerveau en compote.', 'Tout tourne… comme après un repas de famille.', 'Je vais vomir des pixels.']), 2200), 900); }
     }
     else if (j > 7 && !awake && !deepSleep && mode === 'sleep') { wake(); pBang('!'); }
   }
@@ -1395,13 +1392,13 @@ Tes souvenirs, par thème :
 ${mem}`;
 }
 async function startSession(firstText = '') {
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   if (ws || eco.on) return;
  
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
   liveKey = cfg.keyFree || cfg.apiKey; livePaid = !cfg.keyFree; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
   stopWake(); hideSubs(); mode = 'connecting'; setStatus(''); wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
-  try { await startMic(); } catch (e) { setStatus('Micro indisponible'); mode = 'sleep'; startWake(); return; }
+  try { await startMic(); } catch (e) { setStatus('Micro indisponible, je n’entends rien'); mode = 'sleep'; startWake(); return; }
   ready = false;
   ws = new WebSocket(`wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(liveKey)}`);
   ws.onopen = () => {
@@ -1449,7 +1446,7 @@ async function startSession(firstText = '') {
     }
     if (msg.goAway) endSession();
   };
-  ws.onerror = () => setStatus('Connexion à Gemini impossible');
+  ws.onerror = () => setStatus('Gemini ne répond pas, encore');
   ws.onclose = (ev) => { if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession(); };
   lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
@@ -1660,9 +1657,9 @@ async function visionAsk(question, img) {
     contents: [{ role: 'user', parts: [{ text: question }, { inlineData: { mimeType: 'image/jpeg', data: img } }] }] };
   const errs = [], GM = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
   const text = (j) => ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map(p => p.text || '').join('').trim();
-  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, body); return { say: text(j) || 'Je ne distingue pas grand-chose.', who: 'Gemini gratuit (vue)', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 100)); } }
-  if (cfg.apiKey && budgetLeft() > 0) { try { const { j, model } = await geminiKey(cfg.apiKey, GM, body); return { say: text(j) || 'Je ne distingue pas grand-chose.', who: 'Gemini payant (vue)', tier: 2, model, cost: costOf(model, j.usageMetadata) }; } catch (e) { errs.push('Gemini payant : ' + e.message.slice(0, 100)); } }
-  return { say: errs.length ? 'Je n’arrive pas à voir pour l’instant, mon cerveau visuel ne répond pas.' : 'Pour voir, il me faut une clé Gemini : Groq ne sait pas regarder.', err: errs.join(' · ') || 'vue : pas de clé Gemini' };
+  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, body); return { say: text(j) || 'Je ne vois pas grand-chose. Allume la lumière, on n’est pas des taupes.', who: 'Gemini gratuit (vue)', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 100)); } }
+  if (cfg.apiKey && budgetLeft() > 0) { try { const { j, model } = await geminiKey(cfg.apiKey, GM, body); return { say: text(j) || 'Je ne vois pas grand-chose. Allume la lumière, on n’est pas des taupes.', who: 'Gemini payant (vue)', tier: 2, model, cost: costOf(model, j.usageMetadata) }; } catch (e) { errs.push('Gemini payant : ' + e.message.slice(0, 100)); } }
+  return { say: errs.length ? 'Je ne vois rien, mon cerveau visuel fait la grève. Comme moi, d’habitude.' : 'Pour voir, il me faut une clé Gemini. Groq est aveugle comme une taupe.', err: errs.join(' · ') || 'vue : pas de clé Gemini' };
 }
 const VISION_RE = /\b(regardes?( moi| ca| ce| cette| cet| qui| ici| bien| mon| ma| mes| devant| a cote|$)|tu vois|vois[- ]tu|qu.est[- ]ce que tu vois|que vois[- ]tu|decris (moi )?(ce|ca|la|le|ma|mon|qui)|qui (est|se trouve|c.est|il y a) (a cote|derriere|devant|la|ici|avec)|c.est quoi (ca|ce|cette)|qu.est[- ]ce que (c.est|je tiens|j.ai)|de quelle couleur|combien (de doigts|j.ai)|montre|tu peux voir)\b/;
 
@@ -1698,8 +1695,8 @@ const silent = () => ({ say: '', silent: true });
 const WORD_NUM = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100 };
 function parseNum(t) { const d = t.match(/-?\d+/); if (d) return +d[0]; const w = t.match(/\b(zero|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent)\b/); return w ? WORD_NUM[w[1]] : null; }
 const hasWord = (t, list) => list.some(k => new RegExp('\\b' + norm(k).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(t));
-function needCam() { return camStream && (landmarker || detector) ? '' : 'Pour ce jeu, j’ai besoin de ma caméra : active-la dans Réglages, Vision.'; }
-function needHands() { if (!camStream) return needCam() || 'Il me faut la caméra.'; if (!gestures) loadExtraVision('hands'); return ''; }
+function needCam() { return camStream && (landmarker || detector) ? '' : 'Pour ce jeu, il me faut ma caméra. Active-la dans Réglages, Vision, je ne joue pas à l’aveugle.'; }
+function needHands() { if (!camStream) return needCam() || 'Il me faut la caméra, génie.'; if (!gestures) loadExtraVision('hands'); return ''; }
 function runGame(g) { game = g; setTimeout(async () => { try { await g.run(); } catch (e) { logEx({ err: 'jeu ' + g.name + ' : ' + e.message }); if (game === g) endGame(); } }, 50); }
 
 // ---- Pierre-feuille-ciseaux (gestes de la main ou à la voix) ----
@@ -1711,21 +1708,21 @@ function gamePfc() {
     async run() {
       for (let round = 1; round <= 3 && game === g; round++) {
         voice = '';
-        await gsay(round === 1 ? 'Montre ta main à ma caméra, ou dis ton choix. Pierre, feuille, ciseaux…' : 'Manche suivante. Pierre, feuille, ciseaux…');
+        await gsay(round === 1 ? 'Pierre-feuille-ciseaux. Montre ta main à la caméra, ou dis ton choix. Et ne triche pas, je te vois. Pierre, feuille, ciseaux…' : pick(['Encore. Pierre, feuille, ciseaux…', 'Manche suivante, puisqu’il le faut. Pierre, feuille, ciseaux…']));
         for (const n of [3, 2, 1]) { showSym('n' + n, 600); gtone(600 + n * 80, 140); await sleepMs(600); }
         await sleepMs(300);
         const you = voice || (performance.now() - lastHand.t < 1300 ? GEST_PFC[lastHand.name] : '');
         const mine = pick(PFC); showSym(mine, 2600); gtone(990, 200);
-        if (!you) { await gsay(`J’ai fait ${mine}, mais je n’ai pas vu ta main !`); continue; }
+        if (!you) { await gsay(`J’ai fait ${mine}. Toi, rien. Tu dors ou quoi ?`); continue; }
         const r = you === mine ? 0 : ((you === 'pierre' && mine === 'ciseaux') || (you === 'feuille' && mine === 'pierre') || (you === 'ciseaux' && mine === 'feuille')) ? 1 : -1;
-        if (r > 0) { ys++; setEmotion('triste', 1500); } else if (r < 0) { ms++; setEmotion('malicieux', 1500); } else setEmotion('surpris', 1200);
-        await gsay(`${cap(you)} contre ${mine} : ${r > 0 ? 'tu gagnes la manche' : r < 0 ? 'je gagne la manche' : 'égalité'}. ${ys} à ${ms}.`);
+        if (r > 0) { ys++; setEmotion('colere', 1500); } else if (r < 0) { ms++; setEmotion('malicieux', 1500); } else setEmotion('sceptique', 1200);
+        await gsay(`${cap(you)} contre ${mine}. ${r > 0 ? pick(['Coup de chance.', 'Pff, chance du débutant.']) : r < 0 ? pick(['Évidemment, je gagne.', 'Trop facile.']) : 'Égalité. On se copie, maintenant ?'} ${ys} à ${ms}.`);
       }
       if (game !== g) return;
       endGame();
-      if (ys > ms) { addStar(); setEmotion('content', 2500); pSparks(5); await gsay(`Bravo ${who()}, tu as gagné ! Une étoile pour toi.`); }
-      else if (ms > ys) { setEmotion('rire', 2500); await gsay('J’ai gagné ! On fait la revanche quand tu veux.'); }
-      else await gsay('Match nul ! On est aussi forts l’un que l’autre.');
+      if (ys > ms) { addStar(); setEmotion('colere', 2500); await gsay(`Bon. T’as gagné, ${who()}. Une étoile. Je conteste, mais une étoile.`); }
+      else if (ms > ys) { setEmotion('rire', 2500); await gsay('J’ai gagné. Comme prévu. Tu peux pleurer, je ne regarde pas.'); }
+      else await gsay('Match nul. Aussi nuls l’un que l’autre, donc.');
     } };
   return g;
 }
@@ -1734,10 +1731,10 @@ function gamePfc() {
 function gameSoleil() {
   let won = false;
   const g = { name: 'soleil',
-    onTap() { if (won) return; won = true; endGame(); addStar(); setEmotion('surpris', 1200); pSparks(6); gsay(`Tu m’as touché ! Bravo ${who()}, tu as gagné !`); },
+    onTap() { if (won) return; won = true; endGame(); addStar(); setEmotion('colere', 1500); pSparks(6); gsay(`Aïe ! Tu m’as touché. Bon, t’as gagné, ${who()}. Mais tu m’as mis des traces de doigts.`); },
     onSpeech() { return silent(); },
     async run() {
-      await gsay('Mets-toi loin de moi. Quand je dis soleil, tu ne bouges plus. Touche mon écran pour gagner !');
+      await gsay('Un, deux, trois, soleil. Va te mettre loin. Quand je dis soleil, tu te figes. Si tu touches mon écran, tu gagnes. Et essuie-toi les doigts avant.');
       let caught = 0;
       for (let round = 0; round < 10 && game === g; round++) {
         setEmotion('dort', 6000); await gsay(pick(['Un, deux, trois…', 'Un… deux… trois…', 'Un deux trois…']));
@@ -1745,10 +1742,10 @@ function gameSoleil() {
         setEmotion('surpris', 700); gtone(880, 120); await gsay('Soleil !');
         let moved = 0; for (let i = 0; i < 10 && game === g; i++) { await sleepMs(250); if (motionNow > 45) moved++; }
         if (game !== g) return;
-        if (moved >= 2) { caught++; setEmotion('malicieux', 2000); await gsay(pick(['Je t’ai vu bouger ! Retourne au départ !', 'Hop hop hop, tu as bougé ! Au départ !'])); }
-        else { setEmotion('content', 800); gtone(660, 100); }
+        if (moved >= 2) { caught++; setEmotion('malicieux', 2000); await gsay(pick(['Je t’ai vu bouger, tricheur. Au départ.', 'Ça bouge, ça bouge. Retour à la case départ, et que ça saute.', 'Tu crois que je suis aveugle ? Au départ !'])); }
+        else { setEmotion('sceptique', 800); gtone(660, 100); }
       }
-      if (game === g) { endGame(); await gsay('Je suis fatigué de compter ! Personne ne m’a touché, on refera une partie.'); }
+      if (game === g) { endGame(); await gsay('J’en ai marre de compter. Personne ne m’a touché, vous êtes vraiment des escargots.'); }
     } };
   return g;
 }
@@ -1757,14 +1754,14 @@ function gameSoleil() {
 function gameRegard() {
   const g = { name: 'regard', noBlink: true, onSpeech() { return silent(); },
     async run() {
-      await gsay('Concours de regard ! Le premier qui cligne des yeux a perdu. Regarde-moi bien. Trois, deux, un… partez !');
+      await gsay('Concours de regard. Le premier qui cligne a perdu. Et je te préviens, j’ai un seul œil, mais il est méchant. Trois, deux, un…');
       const t0 = performance.now(), limit = 9000 + Math.random() * 22000; let frames = 0;
       while (game === g) {
         await sleepMs(100);
         const now = performance.now();
         if (lastBS && now - lastBSAt < 400) { const bl = Math.max(lastBS.eyeBlinkLeft || 0, lastBS.eyeBlinkRight || 0); frames = bl > 0.55 ? frames + 1 : 0; }
-        if (frames >= 2) { endGame(); setEmotion('rire', 2500); await gsay(`Tu as cligné ! J’ai gagné, au bout de ${Math.round((now - t0) / 1000)} secondes.`); return; }
-        if (now - t0 > limit) { g.noBlink = false; eye.blink = now; eye.nextBlink = now + 3000; endGame(); addStar(); setEmotion('fatigue', 2000); await gsay(`Oh non, j’ai cligné ! Tu as gagné, ${who()} !`); return; }
+        if (frames >= 2) { endGame(); setEmotion('rire', 2500); await gsay(`T’as cligné ! ${Math.round((now - t0) / 1000)} secondes. Une huître ferait mieux.`); return; }
+        if (now - t0 > limit) { g.noBlink = false; eye.blink = now; eye.nextBlink = now + 3000; endGame(); addStar(); setEmotion('colere', 2000); await gsay(`Argh, j’ai cligné. Une poussière. C’est truqué. Bon, une étoile pour toi, ${who()}.`); return; }
       }
     } };
   return g;
@@ -1774,7 +1771,7 @@ function gameRegard() {
 function gameGrimace() {
   const g = { name: 'grimace', onSpeech() { return silent(); },
     async run() {
-      await gsay('Concours de grimaces ! Fais ta plus belle grimace dans trois, deux, un… maintenant !');
+      await gsay('Concours de grimaces. Remarque, avec ta tête, t’as déjà de l’avance. Trois, deux, un… grimace !');
       let best = 0; const t0 = performance.now();
       while (game === g && performance.now() - t0 < 4000) {
         await sleepMs(100);
@@ -1784,33 +1781,33 @@ function gameGrimace() {
       }
       if (game !== g) return;
       const note = clamp(Math.round(best * 2.6), 1, 10);
-      if (note >= 7) { addStar(); setEmotion('rire', 2500); } else setEmotion('content', 2000);
-      await gsay(`${note} sur 10 ! ${note >= 9 ? 'Monstrueux, j’ai eu peur !' : note >= 7 ? 'Très réussie, une étoile !' : note >= 4 ? 'Pas mal, mais tu peux faire pire !' : 'C’était une grimace, ça ?'} À mon tour !`);
+      if (note >= 7) { addStar(); setEmotion('rire', 2500); } else setEmotion('sceptique', 2000);
+      await gsay(`${note} sur 10. ${note >= 9 ? 'Horrible. Magnifique. J’en ferai des cauchemars.' : note >= 7 ? 'Bien moche. Une étoile.' : note >= 4 ? 'Mouais. On dirait juste ta tête du lundi.' : 'C’était une grimace, ça, ou ton visage normal ?'} Regarde la mienne.`);
       setEmotion('etourdi', 2600); eye.wiggle = performance.now(); await sleepMs(1500); setEmotion('colere', 1200); await sleepMs(1200);
-      endGame(); await gsay('Alors, qui fait la plus moche ?');
+      endGame(); await gsay('Voilà. Ça, c’est du métier.');
     } };
   return g;
 }
 
-// ---- Simon (couleurs dans les yeux, réponse à la voix) ----
+// ---- Simon (couleurs dans l'œil, réponse à la voix) ----
 const SIMON = { rouge: ['#FF3B30', 330], vert: ['#34C759', 392], bleu: ['#0A84FF', 440], jaune: ['#FFD60A', 523] };
 function gameSimon() {
   let expect = false, answer = null;
   const g = { name: 'simon',
     onSpeech(t) { if (!expect) return silent(); const c = t.match(/\b(rouge|vert|bleu|jaune)\b/g); if (c) { answer = c; expect = false; } return silent(); },
     async run() {
-      await gsay('Simon ! Regarde la suite de couleurs dans mes yeux, puis dis-les dans l’ordre.');
+      await gsay('Simon. Regarde les couleurs dans mon œil et répète-les dans l’ordre. Concentre-toi, pour une fois.');
       const seq = [];
       while (game === g) {
         seq.push(pick(Object.keys(SIMON)));
         await sleepMs(500);
         for (const c of seq) { if (game !== g) return; tint(SIMON[c][0], 550); showSym('plein', 550); gtone(SIMON[c][1], 450); await sleepMs(800); }
-        answer = null; expect = true; await gsay('À toi !');
+        answer = null; expect = true; await gsay(pick(['À toi.', 'Vas-y.', 'Allez, ta mémoire de poisson rouge.']));
         const t0 = Date.now(); while (game === g && !answer && Date.now() - t0 < 8000 + seq.length * 1500) await sleepMs(150);
         if (game !== g) return;
         const ok = answer && seq.every((c, i) => answer[i] === c);
-        if (!ok) { endGame(); const lvl = seq.length - 1; if (lvl >= 4) addStar(); setEmotion(lvl >= 4 ? 'content' : 'malicieux', 2000); await gsay(`${answer ? 'Raté' : 'Trop lent'} ! C’était ${seq.join(', ')}. Tu as retenu ${lvl} couleur${lvl > 1 ? 's' : ''}${lvl >= 4 ? ', bravo, une étoile !' : '.'}`); return; }
-        setEmotion('content', 800); gtone(784, 120); await sleepMs(150); gtone(1046, 160);
+        if (!ok) { endGame(); const lvl = seq.length - 1; if (lvl >= 4) addStar(); setEmotion(lvl >= 4 ? 'sceptique' : 'malicieux', 2000); await gsay(`${answer ? 'Raté' : 'Trop lent, je me suis endormi'}. C’était ${seq.join(', ')}. ${lvl} couleur${lvl > 1 ? 's' : ''} retenue${lvl > 1 ? 's' : ''}${lvl >= 4 ? '. Pas mal pour un humain, une étoile.' : '. Un poisson rouge fait mieux.'}`); return; }
+        setEmotion('sceptique', 800); gtone(784, 120); await sleepMs(150); gtone(1046, 160);
       }
     } };
   return g;
@@ -1820,7 +1817,7 @@ function gameSimon() {
 function gamePatate() {
   const g = { name: 'patate', onSpeech() { return silent(); },
     async run() {
-      await gsay('Patate chaude ! Passez-vous le téléphone. Quand j’explose, celui qui me tient a perdu !');
+      await gsay('Patate chaude. Passez-vous le téléphone. Quand j’explose, celui qui me tient a perdu. Et ne me faites pas tomber, bande de manchots.');
       const total = 10000 + Math.random() * 16000, t0 = Date.now();
       while (game === g && Date.now() - t0 < total) {
         const k = (Date.now() - t0) / total;
@@ -1830,7 +1827,7 @@ function gamePatate() {
       }
       if (game !== g) return;
       endGame(); flashAt = performance.now(); if (navigator.vibrate) navigator.vibrate([300, 80, 500]); gtone(90, 700, 0.35, 'sawtooth');
-      setEmotion('etourdi', 3000); await gsay('Boum ! Celui qui me tient a perdu !');
+      setEmotion('etourdi', 3000); await gsay('Boum ! Celui qui me tient a perdu. Et pose-moi, tu me tiens comme un sandwich.');
     } };
   return g;
 }
@@ -1838,27 +1835,27 @@ function gamePatate() {
 // ---- Plus ou moins ----
 function gamePlusMoins() {
   const secret = 1 + Math.floor(Math.random() * 100); let tries = 0;
-  return { name: 'plusmoins', intro: 'J’ai choisi un nombre entre 1 et 100. Devine !',
+  return { name: 'plusmoins', intro: 'J’ai un nombre entre 1 et 100 dans la tête. Devine. Et ne me fais pas perdre ma journée.',
     onSpeech(t) {
-      const n = parseNum(t); if (n === null) return { say: 'Dis-moi un nombre entre 1 et 100.' };
+      const n = parseNum(t); if (n === null) return { say: 'Un nombre. Entre 1 et 100. C’est pourtant pas compliqué.' };
       tries++;
-      if (n < secret) { setEmotion('malicieux', 900); return { say: pick(['Plus grand !', 'C’est plus !', 'Plus haut !']) }; }
-      if (n > secret) { setEmotion('malicieux', 900); return { say: pick(['Plus petit !', 'C’est moins !', 'Plus bas !']) }; }
-      endGame(); setEmotion('surpris', 1500); pSparks(5); if (tries <= 7) addStar();
-      return { say: `Bravo ! C’était ${secret}, trouvé en ${tries} essai${tries > 1 ? 's' : ''}${tries <= 7 ? ' : une étoile !' : '.'}` };
+      if (n < secret) { setEmotion('malicieux', 900); return { say: pick(['Plus grand.', 'Plus. Voyons, réfléchis.', 'Plus haut. Encore plus haut que ton QI.']) }; }
+      if (n > secret) { setEmotion('malicieux', 900); return { say: pick(['Plus petit.', 'Moins. Beaucoup moins, peut-être.', 'Plus bas. Comme mon moral.']) }; }
+      endGame(); setEmotion('sceptique', 1500); pSparks(5); if (tries <= 7) addStar();
+      return { say: `Bon. C’était ${secret}. ${tries} essai${tries > 1 ? 's' : ''}${tries <= 7 ? '. Pas mal, une étoile.' : '. J’ai cru que j’allais mourir de vieillesse.'}` };
     } };
 }
 
 // ---- Ni oui ni non ----
-const NION = ['Tu aimes le chocolat ?', 'Tu as faim ?', 'Il fait beau dehors ?', 'Tu es un robot ?', 'Tu sais nager ?', 'Tu aimes les épinards ?', 'C’est bientôt ton anniversaire ?', 'Tu as déjà vu un dinosaure ?', 'Tu es fatigué ?', 'Tu m’aimes bien ?', 'Tu as un animal ?', 'Tu préfères la mer ou la montagne ? Tu es sûr ?', 'Tu as fait tes devoirs ?', 'Tu sais compter jusqu’à mille ?', 'Les poules ont des dents ?', 'Tu as déjà mangé une limace ?', 'Tu es plus fort que moi ?', 'Tu dis toujours la vérité ?', 'Tu as perdu, non ?', 'Tu veux arrêter ?'];
+const NION = ['Tu aimes le lundi matin ?', 'Tu as faim ?', 'Tu ronfles ?', 'Tu es plus intelligent que moi ?', 'Tu as déjà chanté sous la douche ?', 'Tu aimes les endives ?', 'Tu as vu l’heure ?', 'Tu as déjà fait semblant de rire à une blague nulle ?', 'Tu es fatigué ?', 'Tu m’aimes bien, avoue ?', 'Tu as rangé ton bureau cette semaine ?', 'Tu te trouves beau, là ?', 'Tu as déjà mangé un truc tombé par terre ?', 'Tu sais faire la cuisine ?', 'Tu dis toujours la vérité ?', 'C’est toi qui as fini le chocolat ?', 'Tu as perdu, non ?', 'Tu veux arrêter ?', 'Tu as déjà parlé à ton grille-pain ?', 'Tu crois que je suis méchant ?'];
 function gameNiOui() {
   const t0 = Date.now(), qs = [...NION].sort(() => Math.random() - 0.5); let i = 0;
-  return { name: 'nioui', intro: 'Ni oui ni non ! Tu as une minute sans dire oui ni non. ' + qs[0],
+  return { name: 'nioui', intro: 'Ni oui ni non. Une minute sans dire oui ni non. Je parie que tu tiens dix secondes. ' + qs[0],
     onSpeech(t) {
       const bad = t.match(/\b(oui|non|ouais|nan|ouai|nope)\b/);
-      if (bad) { endGame(); setEmotion('rire', 2500); return { say: `Perdu ! Tu as dit « ${bad[1]} » ! Tu as tenu ${Math.round((Date.now() - t0) / 1000)} secondes.` }; }
-      if (Date.now() - t0 > 60000) { endGame(); addStar(); setEmotion('surpris', 2000); return { say: `Une minute ! Tu as gagné, ${who()}, tu es très fort !` }; }
-      i = (i + 1) % qs.length; return { say: pick(['Hmm… ', 'D’accord… ', 'Ah bon ? ', '']) + qs[i] };
+      if (bad) { endGame(); setEmotion('rire', 2500); return { say: `Perdu ! Tu as dit « ${bad[1]} ». ${Math.round((Date.now() - t0) / 1000)} secondes. Pathétique, et délicieux.` }; }
+      if (Date.now() - t0 > 60000) { endGame(); addStar(); setEmotion('colere', 2000); return { say: `Une minute. Bon. T’as gagné, ${who()}. Tu parles comme un politicien, bravo.` }; }
+      i = (i + 1) % qs.length; return { say: pick(['Hmm… ', 'Mouais… ', 'Ah bon ? ', 'Tiens donc. ', '']) + qs[i] };
     } };
 }
 
@@ -1867,9 +1864,8 @@ const RIDDLES = [
   ['Qu’est-ce qui a des dents mais ne mange jamais ?', ['peigne'], 'un peigne'],
   ['Plus j’ai de gardiens, moins je suis gardé. Qui suis-je ?', ['secret'], 'un secret'],
   ['Je suis plein de trous mais je retiens l’eau. Qui suis-je ?', ['eponge'], 'une éponge'],
-  ['Qu’est-ce qui monte et ne redescend jamais ?', ['age'], 'l’âge'],
+  ['Qu’est-ce qui monte et ne redescend jamais ?', ['age'], 'l’âge. Comme le tien'],
   ['J’ai des aiguilles mais je ne couds pas. Qui suis-je ?', ['montre', 'horloge', 'pendule', 'sapin', 'herisson'], 'une montre'],
-  ['Qu’est-ce qui est jaune et qui attend ?', ['jonathan'], 'Jonathan'],
   ['Je cours sans jambes et j’ai un lit sans dormir. Qui suis-je ?', ['riviere', 'fleuve'], 'une rivière'],
   ['Qu’est-ce qui se mouille en séchant ?', ['serviette'], 'une serviette'],
   ['Plus on m’enlève, plus je grandis. Qui suis-je ?', ['trou'], 'un trou'],
@@ -1879,20 +1875,21 @@ const RIDDLES = [
   ['On me prend avant de me donner. Qui suis-je ?', ['parole', 'mot', 'promesse'], 'la parole'],
   ['J’ai des clés mais je n’ouvre aucune porte. Qui suis-je ?', ['piano', 'clavier'], 'un piano'],
   ['Qu’est-ce qui court autour de la maison sans bouger ?', ['cloture', 'barriere', 'mur', 'haie'], 'la clôture'],
-  ['Je suis le seul animal qui ne peut pas sauter. Qui suis-je ?', ['elephant'], 'l’éléphant'],
-  ['Qu’est-ce qui a quatre pattes le matin, deux le midi et trois le soir ?', ['homme', 'humain'], 'l’homme, avec sa canne le soir'],
+  ['Qu’est-ce qui a quatre pattes le matin, deux le midi et trois le soir ?', ['homme', 'humain'], 'l’homme, avec sa canne le soir. Toi bientôt'],
   ['Je suis noir quand on m’achète, rouge quand on m’utilise, gris quand on me jette. Qui suis-je ?', ['charbon'], 'le charbon'],
   ['Qu’est-ce qui a un cou mais pas de tête ?', ['bouteille'], 'une bouteille'],
-  ['Qu’est-ce qui tombe sans jamais se faire mal ?', ['pluie', 'nuit', 'neige'], 'la pluie']
+  ['Qu’est-ce qui tombe sans jamais se faire mal ?', ['pluie', 'nuit', 'neige'], 'la pluie'],
+  ['Qu’est-ce qui est plein le matin et vide le soir, tous les jours que tu travailles ?', ['batterie', 'telephone', 'portefeuille', 'motivation'], 'ta motivation'],
+  ['Je me lève en même temps que toi, je te suis partout, et je ne dis jamais rien. Qui suis-je ?', ['ombre'], 'ton ombre. Tout mon contraire']
 ];
 function gameDevinette() {
   let used = store.get('louis.riddleIdx', 0), cur = null, found = 0;
   const next = () => { cur = RIDDLES[used % RIDDLES.length]; used++; store.set('louis.riddleIdx', used); return cur[0]; };
-  return { name: 'devinette', intro: 'Une devinette ! ' + next(),
+  return { name: 'devinette', intro: 'Une devinette. Fais un effort. ' + next(),
     onSpeech(t) {
-      if (/\b(donne ma langue|je (ne )?sais pas|j.?sais pas|aucune idee|la reponse|indice|abandonne)\b/.test(t)) { const r = cur[2]; return { say: `C’était ${r} ! Une autre ? ` + next() }; }
-      if (hasWord(t, cur[1])) { found++; if (found % 3 === 0) addStar(); setEmotion('surpris', 1500); pSparks(3); return { say: `Bravo, c’est ${cur[2]} !${found % 3 === 0 ? ' Trois de trouvées, une étoile !' : ''} Une autre : ` + next() }; }
-      setEmotion('malicieux', 900); return { say: pick(['Non, essaie encore !', 'Pas du tout ! Encore ?', 'Raté ! Tu donnes ta langue au chat ?']) };
+      if (/\b(donne ma langue|je (ne )?sais pas|j.?sais pas|aucune idee|la reponse|indice|abandonne)\b/.test(t)) { const r = cur[2]; return { say: `C’était ${r}. Franchement. Une autre : ` + next() }; }
+      if (hasWord(t, cur[1])) { found++; if (found % 3 === 0) addStar(); setEmotion('sceptique', 1500); pSparks(3); return { say: `${pick(['Oui. Bon. C’est', 'Exact, c’est', 'Mouais, trouvé, c’est'])} ${cur[2]}.${found % 3 === 0 ? ' Trois trouvées, une étoile, tu vas prendre la grosse tête.' : ''} Une autre : ` + next() }; }
+      setEmotion('malicieux', 900); return { say: pick(['Non.', 'Pas du tout. Même pas chaud.', 'Raté. Tu donnes ta langue au chat ? Il en voudra pas.']) };
     } };
 }
 
@@ -1900,37 +1897,32 @@ function gameDevinette() {
 const QUIZ = [
   ['Quel est le plus grand animal du monde ?', ['baleine bleue', 'baleine'], 'la baleine bleue'],
   ['Combien de pattes a une araignée ?', ['8', 'huit'], 'huit'],
-  ['Quelle est la capitale de l’Italie ?', ['rome'], 'Rome'],
-  ['De quelle couleur est une émeraude ?', ['vert', 'verte'], 'verte'],
+  ['Quelle est la capitale de l’Australie ?', ['canberra'], 'Canberra, pas Sydney, ignare'],
   ['Quelle planète est la plus proche du Soleil ?', ['mercure'], 'Mercure'],
-  ['Combien y a-t-il de jours dans une année bissextile ?', ['366'], '366'],
-  ['Quel animal est le roi de la savane ?', ['lion'], 'le lion'],
-  ['Comment s’appelle le bébé de la vache ?', ['veau'], 'le veau'],
+  ['En quelle année a eu lieu la prise de la Bastille ?', ['1789'], '1789'],
   ['Quel est le plus long fleuve de France ?', ['loire'], 'la Loire'],
-  ['Combien font 7 fois 8 ?', ['56', 'cinquante six', 'cinquante-six'], '56'],
   ['Quel gaz les plantes rejettent-elles le jour ?', ['oxygene'], 'l’oxygène'],
   ['Dans quel pays se trouvent les pyramides de Gizeh ?', ['egypte'], 'l’Égypte'],
-  ['Quel est l’animal le plus rapide du monde sur terre ?', ['guepard'], 'le guépard'],
-  ['Combien de continents y a-t-il sur Terre ?', ['7', 'sept', '6', 'six', '5', 'cinq'], 'sept, ou cinq selon comment on compte'],
+  ['Quel est l’animal le plus rapide sur terre ?', ['guepard'], 'le guépard'],
   ['Qui a peint la Joconde ?', ['vinci', 'leonard'], 'Léonard de Vinci'],
-  ['Quel est le contraire de « froid » ?', ['chaud'], 'chaud'],
-  ['Comment s’appelle la maison de l’abeille ?', ['ruche'], 'la ruche'],
-  ['Quelle est la couleur du cheval blanc d’Henri IV ?', ['blanc'], 'blanc, évidemment !'],
-  ['Combien de minutes dans une heure ?', ['60', 'soixante'], '60'],
+  ['Quelle est la couleur du cheval blanc d’Henri IV ?', ['blanc'], 'blanc. Tu as vraiment hésité ?'],
   ['Quel océan borde la côte ouest de la France ?', ['atlantique'], 'l’Atlantique'],
   ['Quel est le plus petit nombre premier ?', ['2', 'deux'], 'deux'],
-  ['Quel dinosaure avait de toutes petites pattes avant ?', ['rex', 'tyrannosaure'], 'le tyrannosaure'],
-  ['Dans quelle ville se trouve la tour Eiffel ?', ['paris'], 'Paris'],
   ['Quel instrument a 88 touches ?', ['piano'], 'le piano'],
-  ['Comment s’appelle le satellite naturel de la Terre ?', ['lune'], 'la Lune'],
-  ['Quel animal fait « hi-han » ?', ['ane'], 'l’âne'],
   ['Combien de côtés a un hexagone ?', ['6', 'six'], 'six'],
   ['Quelle est la langue la plus parlée au Brésil ?', ['portugais'], 'le portugais'],
-  ['Qu’est-ce qu’une chenille devient ?', ['papillon'], 'un papillon'],
-  ['De quoi est fait un igloo ?', ['neige', 'glace'], 'de neige']
+  ['Quel est le symbole chimique de l’or ?', ['au'], 'Au'],
+  ['Combien d’os compte le corps humain adulte ?', ['206', 'deux cent six'], '206'],
+  ['Quel pays a la forme d’une botte ?', ['italie'], 'l’Italie'],
+  ['Quel est le fromage qu’on met dans une tartiflette ?', ['reblochon'], 'le reblochon. Évidemment'],
+  ['Quelle est la planète la plus grosse du système solaire ?', ['jupiter'], 'Jupiter'],
+  ['Qui a écrit Les Misérables ?', ['hugo', 'victor'], 'Victor Hugo'],
+  ['Combien de joueurs dans une équipe de rugby à quinze ?', ['15', 'quinze'], 'quinze. C’est dans le nom'],
+  ['Quel est le plus haut sommet d’Europe de l’Ouest ?', ['mont blanc', 'blanc'], 'le mont Blanc'],
+  ['De quelle couleur est la boîte noire d’un avion ?', ['orange'], 'orange. Oui, je sais, c’est idiot']
 ];
 async function quizFromAI(theme) {
-  const body = { contents: [{ role: 'user', parts: [{ text: `Invente 5 questions de quiz en français sur le thème « ${theme} », pour une famille avec enfants (8-12 ans), réponses courtes et vérifiables. Réponds uniquement en JSON : {"questions":[{"q":"…","mots":["mot-clé accepté", "variante"],"reponse":"réponse à annoncer"}]}` }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.8 } };
+  const body = { contents: [{ role: 'user', parts: [{ text: `Invente 5 questions de quiz en français sur le thème « ${theme} », pour des adultes, culture générale, réponses courtes et vérifiables. Réponds uniquement en JSON : {"questions":[{"q":"…","mots":["mot-clé accepté", "variante"],"reponse":"réponse à annoncer"}]}` }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.8 } };
   try {
     const key = cfg.keyFree || (cfg.apiKey && budgetLeft() > 0 ? cfg.apiKey : ''); if (!key) return null;
     const { j, model } = await geminiKey(key, ECO_MODELS, body);
@@ -1942,14 +1934,14 @@ async function quizFromAI(theme) {
 function gameQuiz(list) {
   const qs = list || [...QUIZ].sort(() => Math.random() - 0.5).slice(0, 5); let i = 0, good = 0;
   const ask = () => `Question ${i + 1} : ${qs[i][0]}`;
-  return { name: 'quiz', intro: (list ? 'C’est parti ! ' : 'Quiz ! Cinq questions. ') + ask(),
+  return { name: 'quiz', intro: (list ? 'Allez, voyons ce que t’as dans le crâne. ' : 'Quiz. Cinq questions. Essaie de ne pas me faire honte. ') + ask(),
     onSpeech(t) {
       const skip = /\b(je (ne )?sais pas|j.?sais pas|passe|aucune idee|la reponse)\b/.test(t);
       const ok = !skip && hasWord(t, qs[i][1]);
-      let msg = ok ? pick(['Bonne réponse !', 'Exact !', 'Bravo !']) : `${skip ? 'La réponse était' : 'Non, c’était'} ${qs[i][2]}.`;
-      if (ok) { good++; setEmotion('content', 900); gtone(880, 120); } else setEmotion('triste', 900);
+      let msg = ok ? pick(['Bonne réponse. Ça arrive.', 'Exact. Je suis presque surpris.', 'Oui. Même une horloge cassée a raison deux fois par jour.']) : `${skip ? 'La réponse, c’était' : 'Non, c’était'} ${qs[i][2]}.`;
+      if (ok) { good++; setEmotion('sceptique', 900); gtone(880, 120); } else setEmotion('malicieux', 900);
       i++;
-      if (i >= qs.length) { endGame(); if (good >= 4) addStar(); return { say: `${msg} Fini ! ${good} sur ${qs.length}${good >= 4 ? ', une étoile pour toi !' : good >= 2 ? ', pas mal !' : ', on révisera !'}` }; }
+      if (i >= qs.length) { endGame(); if (good >= 4) addStar(); return { say: `${msg} Fini. ${good} sur ${qs.length}${good >= 4 ? '. Bon, une étoile. Ne t’y habitue pas.' : good >= 2 ? '. Moyen. Très moyen.' : '. On va dire que tu étais fatigué.'}` }; }
       return { say: msg + ' ' + ask() };
     } };
 }
@@ -1958,13 +1950,13 @@ function gameQuiz(list) {
 function gameRespire() {
   const g = { name: 'respire', onSpeech() { return silent(); },
     async run() {
-      await gsay('On respire ensemble. Suis mes yeux.');
+      await gsay('On respire. Suis mon œil, et arrête de stresser, tu me stresses.');
       for (let c = 0; c < 4 && game === g; c++) {
         setEmotion('surpris', 4200); tint('#5AC8FA', 4200); await gsay('Inspire…'); await sleepMs(2800);
         if (game !== g) return;
         setEmotion('fatigue', 4200); tint('#AF52DE', 4200); await gsay('Expire…'); await sleepMs(2800);
       }
-      if (game === g) { endGame(); setEmotion('content', 2500); await gsay('Voilà. Tu es tout calme maintenant.'); }
+      if (game === g) { endGame(); setEmotion('content', 2500); await gsay('Voilà. Tu es calme. Moi, toujours grognon, mais toi, calme.'); }
     } };
   return g;
 }
@@ -1979,7 +1971,7 @@ function beat(on) {
 function gameStatue() {
   const g = { name: 'statue', onSpeech() { return silent(); }, cleanup() { beat(false); },
     async run() {
-      await gsay('Danse et statue ! Danse quand il y a de la musique, et quand ça s’arrête : statue !');
+      await gsay('Danse et statue. Tu danses quand il y a la musique, et statue quand ça s’arrête. Essaie de ne pas te ridiculiser. Enfin, plus que d’habitude.');
       let caught = 0;
       for (let r = 0; r < 5 && game === g; r++) {
         beat(true); if (bodyOn() && cfg.bodyAuto) bleSend('DA');
@@ -1988,48 +1980,171 @@ function gameStatue() {
         setEmotion('surpris', 900); await gsay('Statue !');
         let moved = 0; for (let i = 0; i < 12 && game === g; i++) { await sleepMs(250); if (motionNow > 45) moved++; }
         if (game !== g) return;
-        if (moved >= 3) { caught++; setEmotion('malicieux', 1500); await gsay('Tu as bougé !'); } else { setEmotion('content', 900); gtone(880, 100); }
+        if (moved >= 3) { caught++; setEmotion('malicieux', 1500); await gsay(pick(['T’as bougé. Une statue en gelée.', 'Ça bouge encore. Tu danses même quand faut pas.'])); } else { setEmotion('sceptique', 900); gtone(880, 100); }
       }
-      if (game === g) { endGame(); if (!caught) addStar(); await gsay(caught ? `Tu as bougé ${caught} fois. On recommence quand tu veux !` : 'Une vraie statue ! Une étoile pour toi.'); }
+      if (game === g) { endGame(); if (!caught) addStar(); await gsay(caught ? `Tu as bougé ${caught} fois. Une statue de flan.` : 'Pas bougé. Une vraie statue. Aussi expressive que toi le matin. Une étoile.'); }
     } };
   return g;
 }
 
-// ---- Blagues (sans IA) ----
-const JOKES = ['Que dit un escargot quand il croise une limace ? Oh, un naturiste !', 'Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon, ils tombent dans le bateau.', 'Quel est le comble pour un électricien ? De ne pas être au courant.', 'Que fait une fraise sur un cheval ? Tagada, tagada !', 'Pourquoi les poissons détestent l’ordinateur ? À cause du net.', 'Qu’est-ce qu’un crocodile qui surveille la pharmacie ? Un Lacoste garde.', 'Monsieur et madame Térieur ont deux fils : Alain et Alex.', 'Quel est le sport le plus silencieux ? Le para-chuuut.', 'Pourquoi les robots ne sont jamais fatigués ? Parce qu’ils ont toujours la batterie… enfin, presque toujours.', 'Que dit une imprimante dans l’eau ? J’ai papier.', 'Qu’est-ce qui est vert et qui monte et qui descend ? Un petit pois dans un ascenseur.', 'Pourquoi le livre de maths est triste ? Parce qu’il a trop de problèmes.', 'Que dit un robot qui a froid ? J’ai les circuits gelés !', 'Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ? Un chat-peint de Noël.', 'Quel est l’animal le plus heureux ? Le hibou, parce que sa femme est chouette.', 'Qu’est-ce qu’un canif ? Un petit fien.', 'Pourquoi les vaches ferment-elles les yeux pendant la traite ? Pour faire du lait concentré.', 'Que dit un zéro à un huit ? Joli ta ceinture !', 'Quel est le fruit préféré des profs d’histoire ? Les dattes.', 'Pourquoi le robot est allé chez le médecin ? Il avait un virus.'];
+// ============ Jeux spécial grognon ============
+// ---- Le pire ou le pire : deux choix affreux, il juge le tien ----
+const PIRE = [
+  ['passer une semaine sans café', 'passer une semaine sans téléphone'], ['avoir toujours une chaussette mouillée', 'avoir toujours un caillou dans la chaussure'],
+  ['entendre une perceuse tous les matins à sept heures', 'entendre ta belle-famille tous les dimanches midi'], ['ne manger que des endives pendant un mois', 'ne boire que de l’eau tiède pendant un mois'],
+  ['avoir le hoquet toute une journée', 'éternuer toutes les dix minutes'], ['rester coincé dans un ascenseur avec un fan de karaoké', 'rester coincé dans un bouchon avec la radio bloquée sur la même chanson'],
+  ['oublier ton mot de passe tous les jours', 'avoir le Wi-Fi qui coupe toutes les heures'], ['avoir les doigts qui sentent l’ail pour toujours', 'avoir une haleine de chacal le matin pour toujours'],
+  ['marcher pieds nus sur un Lego', 'te cogner le petit orteil dans un meuble'], ['faire la vaisselle d’un repas de quinze personnes', 'faire le ménage après un anniversaire d’enfants'],
+  ['dire tout ce que tu penses à voix haute', 'ne plus jamais pouvoir râler'], ['avoir un voisin qui joue de la trompette', 'avoir un voisin qui fait des barbecues de sardines tous les soirs'],
+  ['vivre sans fromage', 'vivre sans chocolat'], ['te réveiller tous les jours à cinq heures', 'ne jamais pouvoir faire de sieste'],
+  ['avoir des miettes dans ton lit toutes les nuits', 'avoir un moustique dans ta chambre toutes les nuits'], ['regarder toutes les pubs en entier', 'lire toutes les conditions générales en entier']
+];
+function gamePire() {
+  const qs = [...PIRE].sort(() => Math.random() - 0.5).slice(0, 5); let i = 0;
+  const ask = () => `Tu préfères ${qs[i][0]}, ou ${qs[i][1]} ?`;
+  return { name: 'pire', intro: 'Le pire ou le pire. Je te propose deux horreurs, tu choisis la moins pire. ' + ask(),
+    onSpeech(t) {
+      const a = norm(qs[i][0]), b = norm(qs[i][1]);
+      const words = (x) => x.split(/\W+/).filter(w => w.length > 4);
+      const sa = words(a).filter(w => t.includes(w)).length, sb = words(b).filter(w => t.includes(w)).length;
+      let c = /\b(premier|premiere|le 1|la 1|option a)\b/.test(t) ? 0 : /\b(deuxieme|second|seconde|le 2|la 2|l.autre|option b)\b/.test(t) ? 1 : sa > sb ? 0 : sb > sa ? 1 : -1;
+      if (c < 0) return { say: 'Choisis, je n’ai pas que ça à faire. ' + ask() };
+      setEmotion(pick(['sceptique', 'malicieux', 'rire']), 1500);
+      const msg = pick([`${cap(qs[i][c])} ? Ça en dit long sur toi.`, `Sérieusement ? ${cap(qs[i][c])} ? Moi, j’aurais pris l’autre, évidemment.`, `${cap(qs[i][c])}. Tu es encore plus tordu que moi.`, `Ah, ${qs[i][c]}. Je le savais, t’as des goûts de chaussette.`]);
+      i++;
+      if (i >= qs.length) { endGame(); addStar(); return { say: `${msg} Fini. Tu as des goûts déplorables, mais tu es cohérent. Une étoile, pour ta souffrance.` }; }
+      return { say: msg + ' Suivant : ' + ask() };
+    } };
+}
+
+// ---- Ce qui m'énerve : il pense à un truc qui l'agace, tu devines avec ses indices ----
+const ENERVE = [
+  ['le réveil', ['reveil', 'alarme', 'sonnerie'], ['Ça sonne quand tout le monde dort.', 'On l’écrase en grognant.', 'Il dit qu’il est l’heure de se lever.']],
+  ['les moustiques', ['moustique'], ['Ça vole la nuit.', 'Ça fait bzzz dans l’oreille.', 'Ça te pique et te laisse des boutons.']],
+  ['le lundi matin', ['lundi'], ['Ça revient chaque semaine.', 'Tout le monde fait la tête ce jour-là.', 'C’est le lendemain du dimanche.']],
+  ['les embouteillages', ['bouchon', 'embouteillage', 'trafic'], ['On y passe des heures sans avancer.', 'Il y a des klaxons partout.', 'Ça se passe en voiture, sur la route.']],
+  ['les files d’attente', ['file', 'queue', 'attente'], ['Il y a toujours quelqu’un qui double.', 'On piétine pendant des heures.', 'Au supermarché, à la poste, partout.']],
+  ['les mises à jour', ['mise a jour', 'mises a jour', 'update'], ['Ça arrive toujours au pire moment.', 'Ça dit : ne pas éteindre l’appareil.', 'Ton ordinateur ou ton téléphone te l’impose.']],
+  ['les pubs', ['pub', 'publicite'], ['Ça coupe le film au meilleur moment.', 'On te vend des trucs dont tu n’as pas besoin.', 'Il y en a avant les vidéos.']],
+  ['le papier toilette fini', ['papier toilette', 'pq', 'rouleau'], ['On le découvre toujours trop tard.', 'C’est dans la petite pièce.', 'Il ne reste que le rouleau en carton.']],
+  ['les ronflements', ['ronfle', 'ronflement'], ['Ça arrive la nuit.', 'Ça fait un bruit de tracteur.', 'Ça empêche le voisin de lit de dormir.']],
+  ['les miettes', ['miette'], ['C’est tout petit et ça se met partout.', 'Surtout dans le lit et le clavier.', 'Ça vient du pain ou des biscuits.']],
+  ['les mots de passe', ['mot de passe', 'mots de passe', 'code'], ['On les oublie tout le temps.', 'Il faut une majuscule, un chiffre et un symbole.', 'Ça sert à se connecter.']],
+  ['les chaussettes orphelines', ['chaussette'], ['On en perd une sur deux.', 'Ça se passe dans la machine à laver.', 'Ça se porte aux pieds, par paire. Normalement.']],
+  ['les voisins qui percent', ['voisin', 'perceuse', 'travaux'], ['Ça commence toujours le dimanche matin.', 'Ça fait un bruit qui traverse les murs.', 'Ils accrochent un tableau depuis trois semaines.']],
+  ['le Wi-Fi qui coupe', ['wifi', 'wi fi', 'internet', 'connexion'], ['Ça marche, et puis plus rien.', 'On redémarre la box en jurant.', 'Sans lui, je suis un œil tout bête.']]
+];
+function gameEnerve() {
+  const pool = [...ENERVE].sort(() => Math.random() - 0.5); let round = 0, clue = 0, pts = 0, cur = pool[0];
+  const intro = () => `Indice : ${cur[2][0]}`;
+  const nextRound = (msg) => {
+    round++; if (round >= 3) { endGame(); if (pts >= 6) addStar(); return { say: `${msg} Fini. ${pts} point${pts > 1 ? 's' : ''} sur 9.${pts >= 6 ? ' Tu me connais trop bien, ça me fait peur. Une étoile.' : ' Tu ne m’écoutes jamais, de toute façon.'}` }; }
+    cur = pool[round]; clue = 0; return { say: `${msg} Suivant. ${intro()}` };
+  };
+  return { name: 'enerve', intro: 'Ce qui m’énerve. Je pense à un truc qui m’agace, tu devines. Moins tu as besoin d’indices, plus tu gagnes de points. ' + intro(),
+    onSpeech(t) {
+      if (hasWord(t, cur[1])) { const p = 3 - clue; pts += p; setEmotion('colere', 1500); return nextRound(`Oui ! ${cap(cur[0])} ! Rien que d’en parler, ça m’énerve. ${p} point${p > 1 ? 's' : ''}.`); }
+      clue++; setEmotion('malicieux', 900);
+      if (clue >= 3) return nextRound(`Non. C’était ${cur[0]}. Ça m’énerve encore plus que tu n’aies pas trouvé.`);
+      return { say: pick(['Non. ', 'Pas du tout. ', 'Raté. ']) + `Autre indice : ${cur[2][clue]}` };
+    } };
+}
+
+// ---- Le jeu du silence : tu te tais le plus longtemps possible, il essaie de te faire parler ----
+const PROVOC = ['Tu sais que tu as une miette sur le menton ?', 'Allez, dis-moi juste bonjour. Juste un petit bonjour.', 'Je crois que j’ai entendu ton ventre gargouiller.', 'Tu préfères le chocolat noir ou au lait ? Ah, mince, tu ne peux pas répondre.', 'Ce silence est délicieux. Je pourrais m’y habituer.', 'Quelqu’un a sonné ? Non ? Bon.', 'Tu ressembles à un poisson qui boude.', 'Si tu parles, je te raconte une blague nulle. Si tu ne parles pas, je la raconte quand même.', 'Le silence, c’est d’or. Toi, c’est plutôt bronze.', 'Ta chaussette est trouée. Je plaisante. Ou pas.'];
+function gameSilence() {
+  let lost = false, t0 = 0;
+  const g = { name: 'silence',
+    onSpeech() { if (lost || !t0) return silent(); lost = true; const sec = Math.round((Date.now() - t0) / 1000); endGame(); setEmotion('rire', 2500); return { say: `Perdu ! Tu as parlé au bout de ${sec} secondes. Je savais que tu ne pouvais pas te taire. Moi non plus, remarque.` }; },
+    async run() {
+      await gsay('Le jeu du silence. Tu ne dis plus un mot pendant une minute et demie. Moi, je vais tout faire pour te faire parler. Et c’est parti.');
+      t0 = Date.now(); const prov = [...PROVOC].sort(() => Math.random() - 0.5); let k = 0;
+      while (game === g && !lost && Date.now() - t0 < 90000) {
+        await sleepMs(7000 + Math.random() * 5000);
+        if (game !== g || lost) return;
+        setEmotion(pick(['malicieux', 'sceptique', 'rire']), 1500); await gsay(prov[k++ % prov.length]);
+      }
+      if (game === g && !lost) { endGame(); addStar(); setEmotion('colere', 2000); await gsay(`Une minute et demie sans un mot. Bravo, ${who()}. Tu as gagné. Et franchement, c’était les plus belles minutes de ma journée.`); }
+    } };
+  return g;
+}
+
+// ---- Clash : on se lance des vannes, il répond avec son moulin à jurons (jamais méchant) ----
+const JUR_A = ['Espèce de', 'Sacré', 'Vieux', 'Grand', 'Petit', 'Pauvre'];
+const JUR_N = ['moule à gaufres', 'pot de yaourt périmé', 'chaussette orpheline', 'patate mal cuite', 'téléphone à clapet', 'tartiflette tiède', 'parapluie retourné', 'radiateur en panne', 'fond de casserole', 'mollusque', 'trottinette sans roues', 'endive mal lavée', 'sac de nœuds', 'lampadaire enrhumé', 'concombre philosophe', 'crêpe ratée'];
+const JUR_C = ['qui sent le fromage de la semaine dernière', 'en solde', 'de compétition', 'trempé dans le vinaigre', 'à deux de tension', 'oublié au fond du frigo', 'monté à l’envers', 'en fin de série', 'sans mode d’emploi', 'qui ronfle même éveillé'];
+const juron = () => `${pick(JUR_A)} ${pick(JUR_N)} ${pick(JUR_C)} !`;
+function gameClash() {
+  let round = 0, you = 0;
+  return { name: 'clash', intro: 'Clash. Tu me lances une vanne, je te réponds. Trois manches. Vas-y, je t’écoute, et fais-moi mal.',
+    onSpeech(t) {
+      const w = t.split(/\s+/).filter(x => x.length > 3).length, score = w >= 7 ? 3 : w >= 4 ? 2 : 1; you += score;
+      setEmotion(score >= 3 ? 'colere' : 'malicieux', 1500); round++;
+      const judge = score >= 3 ? pick(['Aïe. Pas mal, celle-là.', 'Ouch. Tu as de la ressource.']) : score === 2 ? pick(['Mouais. Tiède.', 'C’est tout ?']) : pick(['C’est ça, ta vanne ? Mon grille-pain fait mieux.', 'Pfff. Même pas mal.']);
+      if (round >= 3) { endGame(); const win = you >= 8; if (win) addStar(); return { say: `${judge} Et voilà ma réponse : ${juron()} Fin du clash. ${win ? 'Bon, tu m’as un peu piqué. Une étoile.' : 'J’ai gagné, évidemment. Reviens quand tu auras du vocabulaire.'}` }; }
+      return { say: `${judge} Ma réponse : ${juron()} À toi.` };
+    } };
+}
+
+// ---- Blagues (sans IA) : humour gras, assumé ----
+const JOKES = [
+  'Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon, ils tombent dans le bateau. Ne ris pas, je sais qu’elle est nulle.',
+  'Quel est le comble pour un électricien ? De ne pas être au courant. Comme toi, à peu près tout le temps.',
+  'Que dit un escargot quand il croise une limace ? Oh, un naturiste. Voilà. C’est tout le niveau.',
+  'Qu’est-ce qui est jaune et qui attend ? Jonathan. Je te préviens, j’en ai des pires.',
+  'Pourquoi les canards ont-ils autant de plumes ? Pour couvrir leur derrière. Oui. C’est du lourd.',
+  'Un homme rentre dans un café. Plouf. Voilà, je suis fatigué, je n’en ferai pas plus.',
+  'Quelle est la différence entre un pigeon ? Il a les deux pattes de la même longueur, surtout la gauche. Ne cherche pas.',
+  'Que fait un crocodile quand il rencontre une superbe femelle ? Il Lacoste. Je sors.',
+  'Pourquoi le livre de maths est-il déprimé ? Parce qu’il a trop de problèmes. Comme moi.',
+  'Tu connais l’histoire du lit vertical ? C’est une histoire à dormir debout. Allez, dors.',
+  'Qu’est-ce qu’un steak qui n’en est pas un ? Une pastèque. Non, je ne t’expliquerai pas.',
+  'Pourquoi les poules n’ont pas de seins ? Parce que les coqs n’ont pas de mains. Ça, c’est gras, je te l’accorde.',
+  'Deux grains de sable arrivent dans le désert. L’un dit à l’autre : je crois qu’on est suivis. Toi, t’es suivi par la malchance.',
+  'Comment appelle-t-on un chat tombé dans un pot de peinture le jour de Noël ? Un chat-peint de Noël. Oui. Ça pique.',
+  'Pourquoi les pêcheurs ne sont jamais gros ? Parce qu’ils surveillent leur ligne. Contrairement à certains.',
+  'On m’a dit un jour : tu n’écoutes jamais. Enfin, je crois que c’est ce qu’on m’a dit.',
+  'J’ai voulu raconter une blague sur les ascenseurs, mais elle ne marche qu’à certains étages.',
+  'C’est l’histoire d’un pingouin qui respire par les fesses. Un jour il s’assoit, et il meurt. Elle est grasse, elle est bête, elle est parfaite.'
+];
 function localJoke() { let k = store.get('louis.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('louis.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
-const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';
+const GAME_LIST = 'les jeux spécial grognon : le pire ou le pire, ce qui m’énerve, le jeu du silence, et le clash. Et les classiques : pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';
 async function gameVoice(t, raw) {
   if (game) {
-    if (/^(stop|j.arrete|on arrete|arrete( le jeu| de jouer)?|fin du jeu|j.abandonne|termine|c.est fini)\b/.test(t)) { const n = game.name; endGame(); beat(false); return { say: n === 'soleil' || n === 'patate' ? 'D’accord, on arrête.' : 'D’accord, on arrête de jouer.' }; }
+    if (/^(stop|j.arrete|on arrete|arrete( le jeu| de jouer)?|fin du jeu|j.abandonne|termine|c.est fini)\b/.test(t)) { endGame(); beat(false); return { say: pick(['Bon, on arrête. Tant mieux, j’en avais marre.', 'D’accord, on arrête. Lâcheur.', 'Ça va, on arrête. Mauvais perdant.']) }; }
     if (game.onSpeech) { const r = game.onSpeech(t, raw); if (r) return r; }
   }
-  const pm = t.match(/c.est (\w+) qui joue|(\w+) joue avec (toi|moi)/); if (pm) { player = cap(pm[1] || pm[2]); return { say: `D’accord, c’est ${player} qui joue !` }; }
+  const pm = t.match(/c.est (\w+) qui joue|(\w+) joue avec (toi|moi)/); if (pm) { player = cap(pm[1] || pm[2]); return { say: `Bon, c’est ${player} qui joue. On va voir ce qu’il vaut.` }; }
   if (/\b(scores?|qui (a|est) (le )?(plus d.etoiles|champion|gagne le plus)|combien (j.ai|on a) d.etoiles)\b/.test(t)) {
-    const list = Object.entries(scores).sort((a, b) => b[1] - a[1]); if (!list.length) return { say: 'Personne n’a encore d’étoile. On joue ?' };
-    return { say: `${list[0][0]} est en tête avec ${list[0][1]} étoile${list[0][1] > 1 ? 's' : ''}.` + (list.length > 1 ? ' Ensuite : ' + list.slice(1, 4).map(([n, s]) => `${n}, ${s}`).join(' ; ') + '.' : '') };
+    const list = Object.entries(scores).sort((a, b) => b[1] - a[1]); if (!list.length) return { say: 'Personne n’a d’étoile. Vous êtes tous nuls. On joue ?' };
+    return { say: `${list[0][0]} est en tête avec ${list[0][1]} étoile${list[0][1] > 1 ? 's' : ''}. Ne prends pas la grosse tête.` + (list.length > 1 ? ' Ensuite : ' + list.slice(1, 4).map(([n, s]) => `${n}, ${s}`).join(' ; ') + '.' : '') };
   }
   if (/\b(raconte|dis|fais|connais|une autre).{0,14}\bblague|^(une )?(autre )?blague[ !?.]*$/.test(t)) return { say: localJoke() };
-  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('content', 1500); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
-  if (/(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/.test(t)) { const e = needHands(); return start(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute.' : ''); }
+  if (/\b(insulte.moi|traite.moi|dis.moi (un|des) gros mots?|un juron|lache.toi)\b/.test(t)) { setEmotion('malicieux', 1500); return { say: `${juron()} Voilà. Content ?` }; }
+  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('sceptique', 1500); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
+  if (/(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/.test(t)) { const e = needHands(); return start(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute. Fort.' : ''); }
   if (/(\b(1|un)\b.{0,4}\b(2|deux)\b.{0,4}\b(3|trois)\b.{0,6}soleil)/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameSoleil()); }
-  if (/concours de regard|jeu du regard|qui cligne|bataille de regard/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas assez bien tes yeux pour ce jeu.' }; return start(gameRegard()); }
-  if (/grimace/.test(t) && /(concours|jeu|on fait|faisons|joue)/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas assez bien ton visage pour ce jeu.' }; return start(gameGrimace()); }
+  if (/concours de regard|jeu du regard|qui cligne|bataille de regard/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas tes yeux. Approche, je ne mords pas.' }; return start(gameRegard()); }
+  if (/grimace/.test(t) && /(concours|jeu|on fait|faisons|joue)/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas ta tête. Remarque, tant mieux.' }; return start(gameGrimace()); }
   if (/^(on joue a |jouons a |jouer a |joue a |le jeu de |lance )?simon[ !.]*$|(jeu|jouer|joue).{0,10}\bsimon\b|jeu des couleurs/.test(t)) return start(gameSimon());
   if (/patate chaude/.test(t)) return start(gamePatate());
   if (/(jeu|jouer|joue|jouons).{0,12}plus ou moins|^plus ou moins[ !?.]*$|devine (un|mon|le) nombre|juste prix/.test(t)) return start(gamePlusMoins());
   if (/ni oui ni non/.test(t)) return start(gameNiOui());
+  if (/le pire ou le pire|pire ou (le )?pire|tu preferes|qu.est.ce que tu preferes/.test(t)) return start(gamePire());
+  if (/ce qui (m|t).enerve|qu.est.ce qui t.enerve|jeu de l.enervement/.test(t)) return start(gameEnerve());
+  if (/jeu du silence|concours de silence|qui se tait/.test(t)) return start(gameSilence());
+  if (/\bclash\b|battle de vannes?|concours de vannes?|on se clash/.test(t)) return start(gameClash());
   if (/(une|des|autre|pose|dis|fais|jeu de|jouer aux) .{0,8}(devinettes?|charades?|enigmes?)|^(devinettes?|charades?|enigmes?)[ !?.]*$/.test(t)) return start(gameDevinette());
   if (/\bquiz+\b|questionnaire|pose.moi des questions/.test(t)) {
     const th = (t.match(/\b(?:sur|des|du|de la|de l)\s+(?:les |le |la |l.)?([a-z0-9 ' -]{3,40})$/) || [])[1];
-    if (th && !/^(questions?|culture)/.test(th)) { const qs = await quizFromAI(th); if (qs && qs.length >= 3) return start(gameQuiz(qs), `Quiz sur ${th} ! Question 1 : ${qs[0][0]}`); }
+    if (th && !/^(questions?|culture)/.test(th)) { const qs = await quizFromAI(th); if (qs && qs.length >= 3) return start(gameQuiz(qs), `Quiz sur ${th}. Voyons si tu y connais quelque chose. Question 1 : ${qs[0][0]}`); }
     return start(gameQuiz());
   }
   if (/(exercice de respiration|on respire|respirons|respirer ensemble|respiration[ !.]*$|relaxation|meditation|on se calme)/.test(t)) return start(gameRespire());
   if (/danse.{0,5}statue|jeu de la statue/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameStatue()); }
-  if (/^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|a quoi (on )?(peut |pourrait )?jouer|quels? (sont tes )?jeux|t.as des jeux|tu connais (quels|des) jeux/.test(t)) return { say: 'Je connais : ' + GAME_LIST + '. Lequel ?' };
+  if (/^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|a quoi (on )?(peut |pourrait )?jouer|quels? (sont tes )?jeux|t.as des jeux|tu connais (quels|des) jeux/.test(t)) return { say: 'Je connais ' + GAME_LIST + '. Lequel ? Et vite.' };
   return null;
 }
 
@@ -2041,7 +2156,7 @@ const fem = () => cfg.sex === 'femme';
 const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
 function persona() {
   return `Tu parles de toi au ${fem() ? 'féminin (grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
-Ton caractère : toujours de mauvaise humeur en façade, râleur, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
+Ton caractère : toujours de mauvaise humeur en façade, râleur, sarcastique, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
 Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
 Un peu poète : de temps en temps, une image ou une tournure lyrique, aussitôt gâchée par une râlerie ou une blague lourde.
 Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'oral chaque réponse reste courte (deux à quatre phrases).
@@ -2113,6 +2228,13 @@ function annivToday() {
 }
 function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9F0A']) }); }
 
+// petite remarque bougonne après la météo
+function grumbleWeather(min, rain) {
+  if (rain >= 60) return pick(['Il va pleuvoir, quelle surprise.', 'Prends un parapluie, ou rentre trempé, je m’en fiche.']);
+  if (min <= 2) return pick(['Ça caille. Je suis bien content d’être un écran.', 'Il fait un froid de canard. Couvre-toi, idiot.']);
+  if (min >= 22) return 'Il fait chaud. Moi je surchauffe déjà rien qu’à y penser.';
+  return pick(['Rien de passionnant.', 'Bref, une journée comme les autres.', '']);
+}
 // ---- Bonjour du matin avec conseil météo ----
 let morningDay = store.get('louis.morning', '');
 async function morningAdvice() {
@@ -2122,11 +2244,11 @@ async function morningAdvice() {
     const m = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${geo.lat}&longitude=${geo.lon}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&forecast_days=1&timezone=auto`)).json();
     const tmin = Math.round(m.daily.temperature_2m_min[0]), tmax = Math.round(m.daily.temperature_2m_max[0]), rain = m.daily.precipitation_probability_max[0] || 0, code = m.daily.weather_code[0];
     const tips = [];
-    if (code >= 71 && code <= 77) tips.push('il va neiger, couvre-toi bien');
-    else if (rain >= 50) tips.push('prends ton parapluie');
-    if (tmin <= 3) tips.push('mets ton bonnet et tes gants');
-    else if (tmin <= 8) tips.push('prends une veste chaude');
-    if (tmax >= 28) tips.push('pense à boire de l’eau');
+    if (code >= 71 && code <= 77) tips.push('il va neiger, couvre-toi, je ne veux pas t’entendre renifler');
+    else if (rain >= 50) tips.push('prends ton parapluie, sinon tu vas rentrer comme une serpillière');
+    if (tmin <= 3) tips.push('bonnet et gants, ou tu perds tes oreilles');
+    else if (tmin <= 8) tips.push('mets une veste, tu n’es pas un pingouin');
+    if (tmax >= 28) tips.push('bois de l’eau, pas que du café');
     return `Aujourd’hui, de ${tmin} à ${tmax} degrés${tips.length ? ' : ' + tips.join(', et ') : ''}.`;
   } catch { return ''; }
 }
@@ -2166,8 +2288,8 @@ setInterval(() => {
   reminders = reminders.filter(r => r.at > Date.now()); saveRem();
   for (const r of due) {
     beep(); setEmotion('surpris', 3000); eye.hop = performance.now(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Louis', { body: 'Rappel : ' + r.what, icon: 'icon-192.png' }); } catch {}
-    setTimeout(() => speakAny(`${cfg.name ? cfg.name + ', ' : ''}rappel : ${r.what}.`), 1200);
+    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Louis', { body: 'Rappel, et je ne le redirai pas : ' + r.what, icon: 'icon-192.png' }); } catch {}
+    setTimeout(() => speakAny(`${cfg.name ? cfg.name + ', ' : ''}rappel : ${r.what}. ${pick(['Ne dis pas que je ne t’ai pas prévenu.', 'Bouge-toi.', 'Je l’ai dit, j’ai fait ma part.'])}`), 1200);
   }
 }, 5000);
 
@@ -2212,43 +2334,43 @@ async function lifeVoice(t, raw) {
   // Demande à Gemini : on saute le moteur local et Groq, on prend un modèle Gemini plus fort
   if (/^(demande a gemini|gemini|question pour gemini)\b/.test(t)) { smartNext = true; return null; }
   // Rappels
-  if (/^(quels? sont |c.est quoi |dis.moi |liste )?(mes|les) rappels/.test(t)) { if (!reminders.length) return { say: 'Tu n’as aucun rappel.' }; return { say: reminders.sort((a, b) => a.at - b.at).slice(0, 5).map(r => `${r.what} ${fmtAt(r.at)}`).join(' ; ') + '.' }; }
-  if (/(annule|supprime|efface|oublie) (tous )?(mes |les )?rappels?/.test(t)) { const n = reminders.length; reminders = []; saveRem(); return { say: n ? 'Rappels annulés.' : 'Il n’y avait aucun rappel.', ok: 1 }; }
+  if (/^(quels? sont |c.est quoi |dis.moi |liste )?(mes|les) rappels/.test(t)) { if (!reminders.length) return { say: 'Aucun rappel. Ta vie est vide, profites-en.' }; return { say: reminders.sort((a, b) => a.at - b.at).slice(0, 5).map(r => `${r.what} ${fmtAt(r.at)}`).join(' ; ') + '.' }; }
+  if (/(annule|supprime|efface|oublie) (tous )?(mes |les )?rappels?/.test(t)) { const n = reminders.length; reminders = []; saveRem(); return { say: n ? 'Rappels annulés. Tu oublieras tout toi-même, c’est plus simple.' : 'Il n’y avait aucun rappel, génie.', ok: 1 }; }
   const rm = t.match(/\b(?:rappelle[ -]?moi|fais[ -]moi penser|n.oublie pas de me (?:dire|rappeler))\s*(.*)$/);
   if (rm) {
     const when = parseWhen(rm[1]);
     const rest = (raw.match(/(?:rappelle[ -]?moi|fais[ -]moi penser|me rappeler|me dire)\s*(.*)$/i) || [])[1] || rm[1];
     const what = rest.replace(/(?<=^|\s)(dans \S+ ?(secondes?|sec|minutes?|min|heures?|h)( et demie?)?|(à|a|vers) (\d{1,2}|midi|minuit) ?(h|heures?|:)? ?(\d{1,2}|et demie?|et quart|moins le quart)?|ce soir|cet après-midi|cet apres-midi|ce matin|demain)(?=\s|$|[.,!?])/gi, ' ')
       .replace(/^\s*(de |d’|d'|qu’|qu'|que )/i, '').replace(/\s+/g, ' ').replace(/[ .,!?]+$/, '').trim();
-    if (!when) return what ? { say: 'Quand ? Par exemple : rappelle-moi de sortir la poubelle à 19 heures, ou dans 10 minutes.' } : null;
+    if (!when) return what ? { say: 'Quand ? Je ne lis pas dans les pensées. Dis par exemple : à 19 heures, ou dans 10 minutes.' } : null;
     if (!what) return null; // « rappelle-moi dans 10 minutes » : c’est un minuteur
     reminders.push({ at: when.at, what }); saveRem();
     if (window.Notification && Notification.permission === 'default') try { Notification.requestPermission(); } catch {}
-    return { say: `D’accord, je te rappellerai ${fmtAt(when.at)} : ${what}.`, ok: 1 };
+    return { say: `C’est noté : ${what}, ${fmtAt(when.at)}. ${pick(['Comme d’habitude, je pense à tout.', 'Qu’est-ce que tu ferais sans moi ?', 'Ta mémoire de poisson rouge me fatigue.'])}`, ok: 1 };
   }
   // Courses
   const ca = t.match(/^(?:ajoute|rajoute|mets|note|il faut acheter|il manque)\s+(.+?)\s+(?:a|sur|dans) (?:la |ma )?liste(?: de courses| des courses)?$/) || t.match(/^(?:il faut (?:acheter|racheter)|il faudrait acheter|on n.a plus d[e'])\s*(.+?)(?:\s+(?:a la maison|dans le frigo|dans le placard))?$/);
-  if (ca && !/rappel/.test(t)) { const items = splitItems(ca[1]); if (!items.length) return null; try { const w = await coursesAdd(items); setEmotion('content', 1200); return { say: `C’est noté${w === 'maison' ? ' sur la liste de la maison' : ''} : ${items.join(', ')}.`, ok: 1 }; } catch (e) { return { say: 'Je n’arrive pas à joindre la liste de la maison.', err: e.message }; } }
+  if (ca && !/rappel/.test(t)) { const items = splitItems(ca[1]); if (!items.length) return null; try { const w = await coursesAdd(items); setEmotion('content', 1200); return { say: `C’est noté${w === 'maison' ? ' sur la liste de la maison' : ''} : ${items.join(', ')}. ${pick(['Et pour moi, rien ?', 'Tu manges n’importe quoi.', ''])}`.trim(), ok: 1 }; } catch (e) { return { say: 'Je n’arrive pas à joindre la liste de la maison.', err: e.message }; } }
   const cr = t.match(/^(?:enleve|retire|supprime|barre|j.ai achete|j.ai pris)\s+(.+?)(?:\s+(?:de|sur) (?:la |ma )?liste.*)?$/);
-  if (cr && /liste|achete|pris/.test(t)) { const items = splitItems(cr[1]); try { for (const it of items) await coursesRemove(it); } catch {} return { say: `J’ai enlevé ${items.join(', ')}.`, ok: 1 }; }
+  if (cr && /liste|achete|pris/.test(t)) { const items = splitItems(cr[1]); try { for (const it of items) await coursesRemove(it); } catch {} return { say: `J’ai enlevé ${items.join(', ')}. Ça me fait une belle jambe.`, ok: 1 }; }
   if (/liste (de|des) courses/.test(t) && /(qu.y a|quoi|lis|dis|donne|c.est quoi|il y a|montre)/.test(t)) {
-    try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
+    try { const l = await coursesList(); return { say: !l.length ? 'La liste de courses est vide. Comme ton frigo, j’imagine.' : l.includes('?') ? `Il y a ${l.length} article${l.length > 1 ? 's' : ''} sur la liste.` : `Sur la liste : ${l.slice(0, 15).join(', ')}.` }; } catch (e) { return { say: 'Je n’arrive pas à lire la liste.', err: e.message }; }
   }
-  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste de courses vidée.', ok: 1 }; }
+  if (/(vide|efface) (la |ma )?liste (de|des) courses/.test(t) && !haReady()) { courses = []; store.set('louis.courses', courses); return { say: 'Liste vidée. Bon appétit avec rien.', ok: 1 }; }
   // Radio
   if (/\bradio\b|\bfip\b|france (inter|info|culture|musique)|franceinfo|\bmouv\b/.test(t) && (/^(mets|met|lance|allume|joue|ecoute|on ecoute|coupe|arrete|eteins|stop|monte|baisse|plus fort|moins fort|je veux|tu peux mettre|peux.tu mettre)\b/.test(t) || /^(la radio|fip|france (inter|info|culture|musique)|franceinfo|mouv)$/.test(t))) {
-    if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée.', ok: 1 }; }
+    if (/(coupe|arrete|eteins|stop|plus de radio)/.test(t)) { radioStop(); return { say: 'Radio coupée. Enfin.', ok: 1 }; }
     if (radio.name && /(plus fort|monte)/.test(t)) { const v = Math.min(1, store.get('louis.radioVol', 0.6) + 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
     if (radio.name && /(moins fort|baisse)/.test(t)) { const v = Math.max(0.1, store.get('louis.radioVol', 0.6) - 0.2); store.set('louis.radioVol', v); return { say: '', ok: 1 }; }
     const key = Object.keys(RADIOS).find(k => t.includes(k)) || radio.name || store.get('louis.radio', 'fip');
     store.set('louis.radio', key); quickEnd = true;
     const ok = await radioPlay(key); setEmotion('content', 2000); pNote();
-    return { say: ok ? '' : 'La radio ne démarre pas, vérifie la connexion.', ok: ok ? 1 : 0 };
+    return { say: ok ? '' : 'La radio ne démarre pas. Vérifie ta connexion, moi je n’y suis pour rien.', ok: ok ? 1 : 0 };
   }
   if (radio.name && /^(stop|coupe|arrete|chut|silence)( la musique| le son)?[ !.]*$/.test(t)) { radioStop(); return { say: '', ok: 1 }; }
   // Lire un texte montré à la caméra
   if (/^(lis|lis.moi|peux.tu (me )?lire|tu peux (me )?lire)\b.{0,20}\b(texte|ce que je (montre|tiens)|cette page|ce papier|cette lettre|l.etiquette|ce livre|ce qui est (ecrit|marque)|ca)\b/.test(t)) {
-    const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active.' };
+    const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Je ne lis pas avec le nez.' };
     setEmotion('reflechit', 2000);
     return await visionAsk('Lis à voix haute, mot pour mot, le texte visible sur l’image (s’il est long, les premières phrases seulement). Pas de commentaire. S’il n’y a pas de texte lisible, dis-le en une phrase.', img);
   }
@@ -2270,7 +2392,7 @@ async function whisperText(blob) {
 }
 async function ecoListenWhisper() {
   let stream = eco.wStream;
-  if (!stream || !stream.active) { try { stream = eco.wStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setStatus('Micro refusé'); return endSession(); } }
+  if (!stream || !stream.active) { try { stream = eco.wStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { setStatus('Micro refusé, je suis sourd'); return endSession(); } }
   if (!eco.on || mode !== 'listen' || gsaying || eco.rec) return;
   const ctx = eco.wCtx || (eco.wCtx = new AudioContext()); if (ctx.state === 'suspended') ctx.resume();
   const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(an);
@@ -2340,33 +2462,33 @@ setTimeout(() => { if (cfg.llm && cfg.llm !== 'off' && store.get('louis.llmReady
 function gameCache() {
   let found = false;
   const g = { name: 'cache', onSpeech() { return silent(); },
-    onTap() { if (found) return; found = true; endGame(); addStar(); setEmotion('surpris', 2000); pSparks(6); gsay(`Ah ! Tu m’as eu, ${who()} ! Tu as gagné.`); },
+    onTap() { if (found) return; found = true; endGame(); addStar(); setEmotion('surpris', 2000); pSparks(6); gsay(`Bon, tu m’as eu, ${who()}. Une étoile. Profites-en, ça n’arrivera plus.`); },
     async run() {
-      await gsay('Cache-cache ! Je ferme les yeux et je compte jusqu’à dix. Cache-toi !');
+      await gsay('Cache-cache. Je compte jusqu’à dix, et si tu pouvais rester caché pour toujours, ce serait parfait.');
       setEmotion('dort', 12000);
       for (let i = 1; i <= 10 && game === g; i++) { showSym('n' + (i % 10), 800); gtone(400 + i * 30, 120); await sleepMs(1000); }
       if (game !== g) return;
-      setEmotion('malicieux', 1500); await gsay('Prêt ou pas, j’arrive !');
+      setEmotion('malicieux', 1500); await gsay('Prêt ou pas, j’arrive. Et je suis de mauvaise humeur.');
       const t0 = performance.now(); let turn = 0;
       while (game === g && performance.now() - t0 < 60000) {
-        if (performance.now() - eye.faceSeen < 400) { found = true; endGame(); setEmotion('rire', 2500); eye.hop = performance.now(); if (bodyOn()) bleSend('DA'); await gsay(pick(['Je te vois ! Trouvé !', 'Coucou ! Je t’ai trouvé !'])); return; }
+        if (performance.now() - eye.faceSeen < 400) { found = true; endGame(); setEmotion('rire', 2500); eye.hop = performance.now(); if (bodyOn()) bleSend('DA'); await gsay(pick(['Trouvé. Franchement, cache-toi mieux que ça.', 'Je te vois. Tu caches aussi mal que tu chantes.'])); return; }
         if (bodyOn() && cfg.bodyAuto && turn++ % 6 === 0) bleSend('TD 260');
         eye.tx = Math.sin(performance.now() / 900); await sleepMs(500);
       }
-      if (game === g) { endGame(); setEmotion('triste', 2000); await gsay('Je ne te trouve pas ! Tu as gagné, montre-toi !'); addStar(); }
+      if (game === g) { endGame(); setEmotion('triste', 2000); await gsay('Je ne te trouve pas. Bon, t’as gagné, sors de là avant que je m’inquiète. Enfin, façon de parler.'); addStar(); }
     } };
   return g;
 }
 function gameDisco() {
   let stream = null, ctx = null, iv = null;
-  const g = { name: 'disco', onSpeech() { return silent(); }, onTap() { endGame(); gsay('Fin de la danse !'); },
+  const g = { name: 'disco', onSpeech() { return silent(); }, onTap() { endGame(); gsay('Fin de la danse. Mes articulations te remercient.'); },
     cleanup() { clearInterval(iv); if (stream) stream.getTracks().forEach(t => t.stop()); if (ctx) ctx.close().catch(() => {}); if (bodyOn()) bleSend('ST'); },
     async run() {
-      await gsay('Mets de la musique, je danse dessus ! Touche mon écran pour arrêter.');
+      await gsay('Mets ta musique. Si c’est encore ta playlist de supermarché, je danse quand même, mais en souffrant. Touche l’écran pour arrêter.');
       if (game !== g) return;
       if (eco.rec) { const r = eco.rec; eco.rec = null; try { r.abort(); } catch {} }
       gsaying = true; // pas d'écoute de la voix pendant la musique
-      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { gsaying = false; endGame(); await gsay('Je n’ai pas accès au micro.'); return; }
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); } catch { gsaying = false; endGame(); await gsay('Pas de micro, pas de danse. Quel dommage. Non.'); return; }
       ctx = new AudioContext(); const an = ctx.createAnalyser(); an.fftSize = 512; ctx.createMediaStreamSource(stream).connect(an);
       const f = new Uint8Array(an.frequencyBinCount); let avg = 0, last = 0, side = 1, beats = 0; const t0 = performance.now();
       iv = setInterval(() => {
@@ -2385,9 +2507,9 @@ function gameDisco() {
   return g;
 }
 function bodyGameVoice(t) {
-  if (/cache.cache/.test(t)) { if (!camStream) return { say: 'Pour jouer à cache-cache, j’ai besoin de ma caméra.' }; runGame(gameCache()); return { say: '', silent: true }; }
+  if (/cache.cache/.test(t)) { if (!camStream) return { say: 'Cache-cache sans caméra ? Tu me prends pour un devin ?' }; runGame(gameCache()); return { say: '', silent: true }; }
   if (/(danse|bouge).{0,20}(musique|rythme|chanson)|\bdisco\b|mode fete/.test(t)) { runGame(gameDisco()); return { say: '', silent: true }; }
-  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Il faut que mon corps soit connecté.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis la ligne noire. Dis stop pour m’arrêter.' }; }
+  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Mon corps n’est pas branché. Je ne vais pas ramper.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis ta ligne noire, comme un mouton. Dis stop quand t’en as marre.' }; }
   return null;
 }
 
@@ -2399,14 +2521,14 @@ function bodyVoice(t) {
   const ok = (r, say) => ({ say, quick: false, ok: !say, _r: r });
   if (/^(stop|arrete.toi|arrete de bouger|bouge plus|ne bouge plus|on arrete|halte)$/.test(t)) { bodyMove('stop'); return ok(1, ''); }
   if (/^(avance|en avant|va tout droit|avance un peu|avance beaucoup|avance doucement)/.test(t)) { bodyMove('avancer', dur); return ok(1, ''); }
-  if (/^(recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) { bodyMove('reculer', /va.t.en|eloigne/.test(t) ? 1500 : dur); return ok(1, /va.t.en/.test(t) ? 'D’accord, d’accord…' : ''); }
+  if (/^(recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) { bodyMove('reculer', /va.t.en|eloigne/.test(t) ? 1500 : dur); return ok(1, /va.t.en/.test(t) ? 'Ça va, ça va, je m’en vais. Vexé, mais je m’en vais.' : ''); }
   if (/^(tourne|pivote)( toi)? (a |vers la )?gauche/.test(t)) { bodyMove('tourner_gauche', 0, +deg || 90); return ok(1, ''); }
   if (/^(tourne|pivote)( toi)? (a |vers la )?droite/.test(t)) { bodyMove('tourner_droite', 0, +deg || 90); return ok(1, ''); }
   if (/^(fais |fait )?(un )?demi.tour/.test(t)) { bodyMove('demi_tour'); return ok(1, ''); }
-  if (/^(fais |fait )?(un )?tour( sur toi.meme| complet)?$|^tourne sur toi.meme/.test(t)) { bodyMove('tour_complet'); return ok(1, 'Wiii !'); }
-  if (/^(danse|fais (moi )?une (petite )?danse|tu (sais|peux) danser)/.test(t)) { bodyMove('danser'); setEmotion('rire', 2000); return ok(1, 'Regarde-moi ça !'); }
-  if (/^(viens|viens (ici|la|me voir|vers moi|par ici))$/.test(t)) { bodyMove('viens_ici'); return ok(1, 'J’arrive !'); }
-  if (/^(suis.moi|suis moi|tu me suis)/.test(t)) { bodyMove('me_suivre'); return ok(1, 'Je te suis !'); }
+  if (/^(fais |fait )?(un )?tour( sur toi.meme| complet)?$|^tourne sur toi.meme/.test(t)) { bodyMove('tour_complet'); return ok(1, 'Voilà. J’ai la tête qui tourne, merci.'); }
+  if (/^(danse|fais (moi )?une (petite )?danse|tu (sais|peux) danser)/.test(t)) { bodyMove('danser'); setEmotion('rire', 2000); return ok(1, 'Admire. Ça ne se reproduira pas.'); }
+  if (/^(viens|viens (ici|la|me voir|vers moi|par ici))$/.test(t)) { bodyMove('viens_ici'); return ok(1, 'J’arrive, j’arrive. Pas la peine de crier.'); }
+  if (/^(suis.moi|suis moi|tu me suis)/.test(t)) { bodyMove('me_suivre'); return ok(1, 'Je te suis. Comme un chien. Quelle déchéance.'); }
   return null;
 }
 
@@ -2429,39 +2551,39 @@ async function local(raw) {
   const bg = bodyGameVoice(t); if (bg) return bg;
   const bm = bodyOn() && bodyVoice(t); if (bm) return bm;
   if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Clic. Elle est dans ta galerie. Tu n’étais pas à ton avantage, mais bon.', 'Photo prise. Un chef-d’œuvre, comme d’habitude grâce à moi.', 'C’est dans la boîte.']) : 'Ma caméra ne marche pas. Ce n’est pas ma faute, pour une fois.' }; }
-  if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
+  if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Autorise-la, je ne lis pas dans le noir.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
   if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne à ma sieste. Ne me réveille pas pour rien.']) }; }
   if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
   if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
   if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un lundi. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
-  if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
-  if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}.` }; }
-  if (/(quel jour|quelle date|on est le combien|on est quel jour)/.test(t)) return { say: 'Nous sommes le ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '.' };
+  if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé. Le reste se repose, eux au moins.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
+  if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}. ${pick(['T’as pas de montre ?', 'Le temps passe, et toi tu ne fais rien.', 'Tu me remercieras plus tard.', ''])}`.trim() }; }
+  if (/(quel jour|quelle date|on est le combien|on est quel jour)/.test(t)) return { say: 'Nous sommes le ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + '. ' + pick(['Encore une journée.', 'Note-le, tu oublies tout.', '']) };
   if (/(minuteur|chrono|compte a rebours|alarme dans|previens.moi dans|reveille.moi dans|rappelle.moi dans)/.test(t)) {
     const m = t.match(/(\d+|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|quinze|vingt|trente|quarante|cinquante)\s*(secondes?|sec|minutes?|min|heures?|h)\b/);
     if (m) { const v = /\d/.test(m[1]) ? +m[1] : NUMW[m[1]], u = m[2].startsWith('s') ? 1 : m[2].startsWith('h') ? 3600 : 60; let sec = v * u; if (/et demie/.test(t)) sec += u === 3600 ? 1800 : 30;
-      startTimer(sec, ''); quickEnd = true; const lbl = u === 1 ? `${v} seconde${v > 1 ? 's' : ''}` : u === 60 ? `${v} minute${v > 1 ? 's' : ''}` : `${v} heure${v > 1 ? 's' : ''}`; return { say: `Minuteur de ${lbl} lancé.`, ok: 1 }; }
+      startTimer(sec, ''); quickEnd = true; const lbl = u === 1 ? `${v} seconde${v > 1 ? 's' : ''}` : u === 60 ? `${v} minute${v > 1 ? 's' : ''}` : `${v} heure${v > 1 ? 's' : ''}`; return { say: `Minuteur de ${lbl} lancé. ${pick(['Je compte, puisque tu ne sais pas le faire.', 'Je te préviens. En hurlant.', ''])}`.trim(), ok: 1 }; }
   }
   if (/(meteo|quel temps|temps fait.il|temps qu.il fait|va.t.il pleuvoir|il va pleuvoir|pleuvoir aujourd|fait.il froid|fait.il chaud)/.test(t) && !/(demain soir|semaine|week|apres|prochain|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|jours)/.test(t)) {
     const vm = raw.match(/(?:^|\s)à ([A-ZÉÈ][\wÀ-ÿ'’-]+(?:[ -][A-ZÉÈ][\wÀ-ÿ'’-]+)*)/);
     const r = await meteo(vm ? vm[1] : ''); if (!weather) return { say: r };
     const d0 = weather.days[0], d1 = weather.days[1];
-    if (/demain/.test(t) && d1) return { say: `Demain à ${weather.ville} : ${d1.desc.toLowerCase()}, entre ${d1.min} et ${d1.max} degrés, ${d1.pluie} % de risque de pluie.` };
-    return { say: `${weather.temp} degrés à ${weather.ville}, ${weather.desc.toLowerCase()}. Aujourd'hui entre ${d0.min} et ${d0.max}, ${d0.pluie} % de risque de pluie.` };
+    if (/demain/.test(t) && d1) return { say: `Demain à ${weather.ville} : ${d1.desc.toLowerCase()}, entre ${d1.min} et ${d1.max} degrés, ${d1.pluie} % de risque de pluie. ${grumbleWeather(d1.min, d1.pluie)}` };
+    return { say: `${weather.temp} degrés à ${weather.ville}, ${weather.desc.toLowerCase()}. Aujourd'hui entre ${d0.min} et ${d0.max}, ${d0.pluie} % de risque de pluie. ${grumbleWeather(d0.min, d0.pluie)}` };
   }
   if (haReady()) {
     const cm = t.match(/^(?:(?:est.ce que |tu )?(?:peux.tu |pourrais.tu |tu peux )?)?(allume|allumer|active|lance|eteins|eteint|eteindre|coupe|arrete|ouvre|ouvrir|ferme|fermer|monte|baisse|descends)\s+(.+)$/);
     if (cm && !/\b(tout|toutes|tous|partout)\b/.test(cm[2])) {
       const words = nameWords(cm[2]); const isLight = /(lumiere|lampe|eclairage)/.test(cm[2]);
-      if (words.length) { const s = await haFind(words, isLight ? ['light', 'switch'] : HA_CTRL); if (s) { const r = await haCommand(s.entity_id, VERB[cm[1]], null); if (r === 'fait') return { say: pick(['C’est fait.', 'Voilà.', 'Fait.']), ok: 1, quick: 1 }; } }
+      if (words.length) { const s = await haFind(words, isLight ? ['light', 'switch'] : HA_CTRL); if (s) { const r = await haCommand(s.entity_id, VERB[cm[1]], null); if (r === 'fait') return { say: pick(['C’est fait. Tu pouvais le faire toi-même, hein.', 'Voilà. Monsieur est servi.', 'Fait. Je suis ton esclave, apparemment.']).replace('Monsieur', fem() ? 'Madame' : 'Monsieur'), ok: 1, quick: 1 }; } }
     }
     const tm = t.match(/(temperature|combien fait.il|quelle chaleur|humidite)\s+(?:il fait\s+)?(?:dans|du|de la|au|a la|a l.|de l.)\s*(.+)$/);
     if (tm) { const words = nameWords(tm[2]); const hum = tm[1] === 'humidite';
       if (words.length) { const all = (await haStates()).filter(s => s.entity_id.startsWith('sensor.') && (s.attributes.device_class === (hum ? 'humidity' : 'temperature')));
         const m = all.map(s => { const h = norm((s.attributes.friendly_name || '') + ' ' + s.entity_id); return { s, sc: words.filter(w => h.includes(w)).length }; }).filter(x => x.sc === words.length);
-        if (m.length === 1 && !isNaN(parseFloat(m[0].s.state))) { const v = String(Math.round(parseFloat(m[0].s.state) * 10) / 10).replace('.', ','); return { say: hum ? `${v} % d’humidité.` : `Il fait ${v} degrés.` }; } }
+        if (m.length === 1 && !isNaN(parseFloat(m[0].s.state))) { const v = String(Math.round(parseFloat(m[0].s.state) * 10) / 10).replace('.', ','); return { say: hum ? `${v} % d’humidité. Moite, quoi.` : `Il fait ${v} degrés. ${+v.replace(',', '.') < 18 ? 'On se les gèle.' : +v.replace(',', '.') > 25 ? 'On étouffe.' : 'Supportable. Pour une fois.'}` }; } }
     }
   }
   return null;
@@ -2469,7 +2591,7 @@ async function local(raw) {
 
 // ---- Conversation en mode ÉCO (par défaut) ----
 function startEco(firstText) {
-  if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
+  if (!cfg.keyFree && !cfg.apiKey && !cfg.groqKey) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   stopWake(); hideSubs(); eco.on = true; ecoPending = ''; eco.hist = []; eco.img = null; wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
   mode = 'listen'; setEmotion('content', 1000); lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (eco.on && mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
@@ -2523,7 +2645,7 @@ function ecoListen() {
     if (finalTxt.trim()) { ecoPending = (ecoPending + ' ' + finalTxt.trim()).trim(); ecoArm(); }
     setTimeout(() => { if (eco.on && mode === 'listen' && !eco.rec) ecoListen(); }, ecoPending ? 60 : 300);
   };
-  r.onerror = (e) => { if (e.error === 'not-allowed') { setStatus('Micro refusé'); endSession(); } };
+  r.onerror = (e) => { if (e.error === 'not-allowed') { setStatus('Micro refusé, je suis sourd'); endSession(); } };
   try { r.start(); } catch { setTimeout(ecoListen, 600); }
 }
 function trimHist() {
@@ -2596,20 +2718,11 @@ async function ecoAsk(text) {
 
 // ---------- js/11-voix.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : une voix d'homme ou une voix de femme (Piper, dans le téléphone, gratuite) ----
-// Voix qu'on peut écouter pour choisir (labo provisoire, en attendant de fixer les deux voix définitives)
-const VOICE_CANDS = [
-  { k: 'tom', name: 'Tom', g: 'homme', id: 'fr_FR-tom-medium' },
-  { k: 'gilles', name: 'Gilles', g: 'homme', id: 'fr_FR-gilles-low' },
-  { k: 'pierre', name: 'Pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 },
-  { k: 'siwis', name: 'Siwis', g: 'femme', id: 'fr_FR-siwis-medium' },
-  { k: 'jessica', name: 'Jessica', g: 'femme', id: 'fr_FR-upmc-medium', spk: 'jessica', sid: 0 },
-  { k: 'mls', name: 'Voix au choix', g: '', id: 'fr_FR-mls-medium', multi: 125 }
-];
-const DEFAULT_VOICES = { homme: { k: 'tom', n: 0, fx: 'grave' }, femme: { k: 'siwis', n: 0, fx: 'aucun' } };
+// ---- Voix : une voix d'homme (Tom, grave) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
+const VOICE_CANDS = [{ k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
+const DEFAULT_VOICES = { homme: { k: 'tom', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
-const curVoice = () => (cfg.voices && cfg.voices[cfg.sex || 'homme']) || DEFAULT_VOICES[cfg.sex || 'homme'];
-const voiceLabel = (v) => { const c = candOf(v.k); return c.multi ? `Voix n° ${v.n + 1}` : c.name; };
+const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
@@ -2635,12 +2748,6 @@ async function preparePiper() { // au démarrage : prépare la voix choisie (té
   await refreshVoiceStates();
   const id = candOf(curVoice().k).id;
   try { await ensureModel(id); await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch {}
-}
-function piperSid(v) {
-  const c = candOf(v.k), map = (vcfg && vcfg.speaker_id_map) || {}, n = Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys(map).length || 1);
-  if (c.spk) return map[c.spk] ?? c.sid;
-  if (c.multi) return ((v.n || 0) % n + n) % n;
-  return 0;
 }
 // Moteur Piper maison : modèle, session et phonétiseur chargés UNE seule fois (avant : rechargés à chaque phrase)
 const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js', ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
@@ -2670,7 +2777,7 @@ async function piperBuf(text, v = curVoice()) {
   // voix plus grave : on la fait parler d'autant plus vite avant de la baisser, pour que le débit reste naturel
   const rate = (DROIDS[v.fx] || DROIDS.aucun).pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
   const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
-  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [piperSid(v)]);
+  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [0]);
   const out = (await sess.run(feeds)).output.data; ensurePlay();
   const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
 }
@@ -2703,7 +2810,7 @@ const ecoBtn = $('ecoBtn');
 const paintEco = () => ecoBtn.classList.toggle('on', !!cfg.eco);
 paintEco();
 ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('louis.cfg', cfg); paintEco(); buzz(15);
-  say(cfg.eco ? (SR ? 'Mode éco' : 'Mode éco impossible ici') : 'Mode direct', 1600); };
+  say(cfg.eco ? (SR ? 'Mode éco. Radin.' : 'Mode éco impossible ici') : 'Mode direct. Ça va coûter.', 1800); };
 
 // ---------- js/12-corps.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
@@ -2749,12 +2856,12 @@ function bodyMsg(line) {
   if (w === 'ETAT') {
     Object.assign(body, { bat: +kv.bat || 0, pct: kv.pct !== undefined ? +kv.pct : -1, bordG: +kv.bordG || 0, bordD: +kv.bordD || 0, at: Date.now() });
     paintBody();
-    if (body.pct >= 0 && body.pct < 15 && Date.now() - hungryAt > 600000) { hungryAt = Date.now(); setEmotion('fatigue', 3500); if (mode === 'sleep') say('J’ai faim… recharge-moi !', 2500); }
+    if (body.pct >= 0 && body.pct < 15 && Date.now() - hungryAt > 600000) { hungryAt = Date.now(); setEmotion('fatigue', 3500); if (mode === 'sleep') say('Mes batteries crèvent la dalle. Recharge-moi, bourreau.', 2800); }
     return;
   }
   bodyLogAdd('← ' + line);
-  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); }
-  if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne !', 1600); }
+  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide ! Tu veux ma mort ?', 2000); }
+  if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne. Passionnant.', 1800); }
   if (w === 'BONJOUR') body.ver = rest[0] || '';
   if (w === 'CFG') { for (const k in kv) body.cfg[k] = kv[k]; if (kv.v) body.ver = kv.v; paintBody(); }
 }
@@ -2929,7 +3036,7 @@ function refreshSettings() {
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
   $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
-  $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
+  $('vVoix').textContent = cfg.sex === 'femme' ? 'femme' : 'homme';
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
   $('cfgMorning').checked = cfg.morning !== false;
   $('vVie').textContent = gx('grognon', 'grognonne');
@@ -3062,8 +3169,8 @@ $('haTest').onclick = async () => {
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
 let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
-const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ?`;
-let labFx = 'grave', labN = 0, playing = '';
+const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
+let playing = '';
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
   try {
@@ -3078,31 +3185,18 @@ async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans
 async function testVoice() { return previewVoice(curVoice(), 'cur'); }
 const stTxt = (id, tag) => { const st = vstate[id] || {}; return playing === tag ? (st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'load' ? 'chargement' : 'écoute') : st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'ready' ? 'prête ✓' : st.err ? 'échec, réessaie' : 'à télécharger'; };
 paintVoices = function () {
-  const sl = $('sexList'), lab = $('voiceLab'), fl = $('fxList'); if (!sl) return;
+  const sl = $('sexList'); if (!sl) return;
   sl.innerHTML = '';
   for (const sex of ['homme', 'femme']) {
-    const v = (cfg.voices && cfg.voices[sex]) || DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex, fxName = (FX_OPTS.find(f => f[0] === v.fx) || ['', 'Naturelle'])[1];
+    const v = DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex;
     const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
-    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${voiceLabel(v)} · ${fxName} · ${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
+    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
     row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); };
     sl.appendChild(row);
   }
-  lab.innerHTML = '';
-  for (const c of VOICE_CANDS) {
-    const tag = 'lab-' + c.k, v = { k: c.k, n: c.multi ? labN : 0, fx: labFx };
-    const row = document.createElement('div'); row.className = 'sx-row';
-    row.innerHTML = (c.multi ? '<button class="sx-pill vprev">‹</button>' : '') + `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button>` + (c.multi ? '<button class="sx-pill vnext">›</button>' : '') +
-      `<span class="sx-lbl" style="flex:1;min-width:0">${c.multi ? `N° ${labN + 1}<span class="hint"> / ${c.multi}</span>` : c.name}<br><span class="hint">${c.g || 'les deux'} · ${stTxt(c.id, tag)}</span></span><button class="sx-pill vh">Homme</button><button class="sx-pill vf">Femme</button>`;
-    row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
-    if (c.multi) { row.querySelector('.vprev').onclick = () => { labN = (labN + c.multi - 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; row.querySelector('.vnext').onclick = () => { labN = (labN + 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; }
-    const keep = async (sex) => { try { await ensureModel(c.id); } catch { return; } cfg.voices = { ...DEFAULT_VOICES, ...(cfg.voices || {}), [sex]: { k: c.k, n: v.n, fx: labFx } }; cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); buzz(15); };
-    row.querySelector('.vh').onclick = () => keep('homme'); row.querySelector('.vf').onclick = () => keep('femme');
-    lab.appendChild(row);
-  }
-  radioList(fl, FX_OPTS.map(([k, n]) => [k, n, { aucun: 'la voix telle quelle', grave: 'plus basse, débit normal', tresgrave: 'caverneuse', protocolaire: 'léger timbre de robot' }[k]]), labFx, (k) => { labFx = k; paintVoices(); });
   if ($('wiz').classList.contains('on')) wzSexPaint();
-  if ($('vVoix')) $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
+  if ($('vVoix')) $('vVoix').textContent = cfg.sex === 'femme' ? 'femme' : 'homme';
 };
 // pastilles de couleur, avec un rond « + » pour choisir n'importe quelle couleur
 function swatches(el, table, names, key, onPick) {
@@ -3182,7 +3276,7 @@ function wzShow(n) {
 function wzSexPaint() {
   const sx = $('wzSex'); sx.innerHTML = '';
   for (const sex of ['homme', 'femme']) {
-    const v = (cfg.voices && cfg.voices[sex]) || DEFAULT_VOICES[sex], tag = 'sex-' + sex, row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
+    const v = DEFAULT_VOICES[sex], tag = 'sex-' + sex, row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
     row.innerHTML = `<button class="sx-pill">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Un homme' : 'Une femme'}<br><span class="hint">${stTxt(candOf(v.k).id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.children[0].onclick = async () => { const p = previewVoice(v, tag); wzSexPaint(); await p; wzSexPaint(); };
     row.children[1].onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); wzSexPaint(); };
@@ -3212,9 +3306,9 @@ $('startBtn').onclick = async () => {
   // Chrome sur Android oublie l'autorisation du fichier mémoire à chaque ouverture : on ne la redemande
   // qu'une fois par semaine, et seulement s'il y a de nouveaux souvenirs à recopier (ils restent de toute façon dans le téléphone)
   { const last = store.get('louis.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); } try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
-  keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say('Salut !', 1500);
+  keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say(pick(['Ouais. Je suis réveillé.', 'Quoi encore ?', 'Bon. Me voilà.']).replace('réveillé', gx('réveillé', 'réveillée')), 1800);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
-  if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
+  if (!SR) setStatus('Garde le doigt sur mon œil pour me parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, annivToday, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake, sleepNow, setAmbient: (a) => { ambient = a; ambientAt = Date.now(); } };

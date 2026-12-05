@@ -56,7 +56,7 @@ function refreshSettings() {
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
   $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
-  $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
+  $('vVoix').textContent = cfg.sex === 'femme' ? 'femme' : 'homme';
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
   $('cfgMorning').checked = cfg.morning !== false;
   $('vVie').textContent = gx('grognon', 'grognonne');
@@ -189,8 +189,8 @@ $('haTest').onclick = async () => {
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
 let testing = false;
 // ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
-const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ?`;
-let labFx = 'grave', labN = 0, playing = '';
+const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ? Rêve pas.`;
+let playing = '';
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
   try {
@@ -205,31 +205,18 @@ async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans
 async function testVoice() { return previewVoice(curVoice(), 'cur'); }
 const stTxt = (id, tag) => { const st = vstate[id] || {}; return playing === tag ? (st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'load' ? 'chargement' : 'écoute') : st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'ready' ? 'prête ✓' : st.err ? 'échec, réessaie' : 'à télécharger'; };
 paintVoices = function () {
-  const sl = $('sexList'), lab = $('voiceLab'), fl = $('fxList'); if (!sl) return;
+  const sl = $('sexList'); if (!sl) return;
   sl.innerHTML = '';
   for (const sex of ['homme', 'femme']) {
-    const v = (cfg.voices && cfg.voices[sex]) || DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex, fxName = (FX_OPTS.find(f => f[0] === v.fx) || ['', 'Naturelle'])[1];
+    const v = DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex;
     const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
-    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${voiceLabel(v)} · ${fxName} · ${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
+    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
     row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); };
     sl.appendChild(row);
   }
-  lab.innerHTML = '';
-  for (const c of VOICE_CANDS) {
-    const tag = 'lab-' + c.k, v = { k: c.k, n: c.multi ? labN : 0, fx: labFx };
-    const row = document.createElement('div'); row.className = 'sx-row';
-    row.innerHTML = (c.multi ? '<button class="sx-pill vprev">‹</button>' : '') + `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button>` + (c.multi ? '<button class="sx-pill vnext">›</button>' : '') +
-      `<span class="sx-lbl" style="flex:1;min-width:0">${c.multi ? `N° ${labN + 1}<span class="hint"> / ${c.multi}</span>` : c.name}<br><span class="hint">${c.g || 'les deux'} · ${stTxt(c.id, tag)}</span></span><button class="sx-pill vh">Homme</button><button class="sx-pill vf">Femme</button>`;
-    row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
-    if (c.multi) { row.querySelector('.vprev').onclick = () => { labN = (labN + c.multi - 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; row.querySelector('.vnext').onclick = () => { labN = (labN + 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; }
-    const keep = async (sex) => { try { await ensureModel(c.id); } catch { return; } cfg.voices = { ...DEFAULT_VOICES, ...(cfg.voices || {}), [sex]: { k: c.k, n: v.n, fx: labFx } }; cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); buzz(15); };
-    row.querySelector('.vh').onclick = () => keep('homme'); row.querySelector('.vf').onclick = () => keep('femme');
-    lab.appendChild(row);
-  }
-  radioList(fl, FX_OPTS.map(([k, n]) => [k, n, { aucun: 'la voix telle quelle', grave: 'plus basse, débit normal', tresgrave: 'caverneuse', protocolaire: 'léger timbre de robot' }[k]]), labFx, (k) => { labFx = k; paintVoices(); });
   if ($('wiz').classList.contains('on')) wzSexPaint();
-  if ($('vVoix')) $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
+  if ($('vVoix')) $('vVoix').textContent = cfg.sex === 'femme' ? 'femme' : 'homme';
 };
 // pastilles de couleur, avec un rond « + » pour choisir n'importe quelle couleur
 function swatches(el, table, names, key, onPick) {

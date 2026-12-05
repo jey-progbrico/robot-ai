@@ -41,12 +41,12 @@ function bodyMsg(line) {
   if (w === 'ETAT') {
     Object.assign(body, { bat: +kv.bat || 0, pct: kv.pct !== undefined ? +kv.pct : -1, bordG: +kv.bordG || 0, bordD: +kv.bordD || 0, at: Date.now() });
     paintBody();
-    if (body.pct >= 0 && body.pct < 15 && Date.now() - hungryAt > 600000) { hungryAt = Date.now(); setEmotion('fatigue', 3500); if (mode === 'sleep') say('J’ai faim… recharge-moi !', 2500); }
+    if (body.pct >= 0 && body.pct < 15 && Date.now() - hungryAt > 600000) { hungryAt = Date.now(); setEmotion('fatigue', 3500); if (mode === 'sleep') say('Mes batteries crèvent la dalle. Recharge-moi, bourreau.', 2800); }
     return;
   }
   bodyLogAdd('← ' + line);
-  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); }
-  if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne !', 1600); }
+  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide ! Tu veux ma mort ?', 2000); }
+  if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne. Passionnant.', 1800); }
   if (w === 'BONJOUR') body.ver = rest[0] || '';
   if (w === 'CFG') { for (const k in kv) body.cfg[k] = kv[k]; if (kv.v) body.ver = kv.v; paintBody(); }
 }

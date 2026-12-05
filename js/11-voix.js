@@ -1,18 +1,9 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : une voix d'homme ou une voix de femme (Piper, dans le téléphone, gratuite) ----
-// Voix qu'on peut écouter pour choisir (labo provisoire, en attendant de fixer les deux voix définitives)
-const VOICE_CANDS = [
-  { k: 'tom', name: 'Tom', g: 'homme', id: 'fr_FR-tom-medium' },
-  { k: 'gilles', name: 'Gilles', g: 'homme', id: 'fr_FR-gilles-low' },
-  { k: 'pierre', name: 'Pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 },
-  { k: 'siwis', name: 'Siwis', g: 'femme', id: 'fr_FR-siwis-medium' },
-  { k: 'jessica', name: 'Jessica', g: 'femme', id: 'fr_FR-upmc-medium', spk: 'jessica', sid: 0 },
-  { k: 'mls', name: 'Voix au choix', g: '', id: 'fr_FR-mls-medium', multi: 125 }
-];
-const DEFAULT_VOICES = { homme: { k: 'tom', n: 0, fx: 'grave' }, femme: { k: 'siwis', n: 0, fx: 'aucun' } };
+// ---- Voix : une voix d'homme (Tom, grave) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
+const VOICE_CANDS = [{ k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
+const DEFAULT_VOICES = { homme: { k: 'tom', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
-const curVoice = () => (cfg.voices && cfg.voices[cfg.sex || 'homme']) || DEFAULT_VOICES[cfg.sex || 'homme'];
-const voiceLabel = (v) => { const c = candOf(v.k); return c.multi ? `Voix n° ${v.n + 1}` : c.name; };
+const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
@@ -38,12 +29,6 @@ async function preparePiper() { // au démarrage : prépare la voix choisie (té
   await refreshVoiceStates();
   const id = candOf(curVoice().k).id;
   try { await ensureModel(id); await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch {}
-}
-function piperSid(v) {
-  const c = candOf(v.k), map = (vcfg && vcfg.speaker_id_map) || {}, n = Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys(map).length || 1);
-  if (c.spk) return map[c.spk] ?? c.sid;
-  if (c.multi) return ((v.n || 0) % n + n) % n;
-  return 0;
 }
 // Moteur Piper maison : modèle, session et phonétiseur chargés UNE seule fois (avant : rechargés à chaque phrase)
 const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js', ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
@@ -73,7 +58,7 @@ async function piperBuf(text, v = curVoice()) {
   // voix plus grave : on la fait parler d'autant plus vite avant de la baisser, pour que le débit reste naturel
   const rate = (DROIDS[v.fx] || DROIDS.aucun).pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
   const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
-  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [piperSid(v)]);
+  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [0]);
   const out = (await sess.run(feeds)).output.data; ensurePlay();
   const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
 }
@@ -106,4 +91,4 @@ const ecoBtn = $('ecoBtn');
 const paintEco = () => ecoBtn.classList.toggle('on', !!cfg.eco);
 paintEco();
 ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('louis.cfg', cfg); paintEco(); buzz(15);
-  say(cfg.eco ? (SR ? 'Mode éco' : 'Mode éco impossible ici') : 'Mode direct', 1600); };
+  say(cfg.eco ? (SR ? 'Mode éco. Radin.' : 'Mode éco impossible ici') : 'Mode direct. Ça va coûter.', 1800); };
