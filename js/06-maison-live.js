@@ -104,12 +104,13 @@ Sa fiche : ${fiche}
 Tes souvenirs, par thème :
 ${mem}`;
 }
+let livePaidNext = false;
 async function startSession(firstText = '') {
   if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   if (ws || eco.on) return;
  
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
-  liveKey = cfg.keyFree || cfg.apiKey; livePaid = !cfg.keyFree; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
+  liveKey = (livePaidNext && cfg.apiKey) || cfg.keyFree || cfg.apiKey; livePaid = liveKey !== cfg.keyFree; livePaidNext = false; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
   stopWake(); hideSubs(); mode = 'connecting'; setStatus(''); wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
   try { await startMic(); } catch (e) { setStatus('Micro indisponible, je n’entends rien'); mode = 'sleep'; startWake(); return; }
   ready = false;
@@ -162,7 +163,13 @@ async function startSession(firstText = '') {
   ws.onerror = () => setStatus('Gemini ne répond pas, encore');
   ws.onclose = (ev) => {
     // quota gratuit du mode direct épuisé : on repasse tout seul en mode éco (autres modèles, autres quotas)
-    if (ev.code !== 1000 && /quota|exceeded|RESOURCE_EXHAUSTED|429/i.test(ev.reason || '')) { cfg.eco = true; saveCfg(); paintEco(); setStatus(''); cleanupSession(); say('Le mode direct n’a plus de quota gratuit. Je repasse en éco, comme un radin. Reparle-moi.', 4000); return; }
+    if (ev.code !== 1000 && /quota|exceeded|RESOURCE_EXHAUSTED|429/i.test(ev.reason || '')) {
+      const usedFree = liveKey === cfg.keyFree; cleanupSession(); setStatus('');
+      logEx({ err: `mode direct : quota dépassé avec la clé ${usedFree ? 'de la case « gratuite »' : 'de la case « payante »'} (${(ev.reason || '').slice(0, 120)})` });
+      // la clé de la case « gratuite » est à sec : on réessaie tout de suite avec celle de la case « payante », si elle existe et a du budget
+      if (usedFree && cfg.apiKey && cfg.apiKey !== cfg.keyFree && budgetLeft() > 0) { livePaidNext = true; say('Quota épuisé sur ta première clé. J’essaie l’autre.', 2600); setTimeout(() => startSession(), 600); return; }
+      cfg.eco = true; saveCfg(); paintEco(); say('Le mode direct n’a plus de quota sur cette clé. Je repasse en éco. Regarde Dépenses et journal pour le détail.', 4500); return;
+    }
     if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession();
   };
   lastActivity = Date.now(); clearInterval(idleInt);
