@@ -74,6 +74,9 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
+  // rauque : voix organique pour l'œil unique. Plus grave, grain irrégulier (modulation par un bruit lent = voix éraillée),
+  // poitrine renforcée, aigus adoucis, légère saturation. Pas de métal ni de bips de radio.
+  rauque:       { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, rasp: 70, chest: 7, drive: 2.2, lp: 6200 },
   protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 },
   petit:        { wet: 80, pitch: 122, metal: 45, ring: 40, crush: 15, radio: 10 },
   lourd:        { wet: 85, pitch: 80, metal: 60, ring: 55, crush: 10, radio: 40 },
@@ -96,11 +99,16 @@ function initDroid() {
     n.osc = ac.createOscillator(); n.osc.frequency.value = 60; n.oscAmt = ac.createGain(); n.osc.connect(n.oscAmt); n.oscAmt.connect(n.ringMod.gain); n.osc.start();
     n.combIn = ac.createGain(); n.delay = ac.createDelay(0.05); n.fb = ac.createGain(); n.combOut = ac.createGain(); n.combDry = ac.createGain();
     n.crush = new AudioWorkletNode(ac, 'crush'); n.drive = ac.createWaveShaper();
+    // grain « éraillé » : un bruit filtré très grave fait trembler le volume de façon irrégulière (comme des cordes vocales fatiguées)
+    { const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      n.noise = ac.createBufferSource(); n.noise.buffer = nb; n.noise.loop = true; n.noiseLp = ac.createBiquadFilter(); n.noiseLp.type = 'bandpass'; n.noiseLp.frequency.value = 55; n.noiseLp.Q.value = 0.8;
+      n.noiseAmt = ac.createGain(); n.noiseAmt.gain.value = 0; n.noise.connect(n.noiseLp); n.noiseLp.connect(n.noiseAmt); n.noiseAmt.connect(n.ringMod.gain); n.noise.start(); }
+    n.chest = ac.createBiquadFilter(); n.chest.type = 'lowshelf'; n.chest.frequency.value = 220; n.chest.gain.value = 0;
     n.comp = ac.createDynamicsCompressor(); n.comp.threshold.value = -20; n.comp.ratio.value = 4; n.master = ac.createGain(); n.master.gain.value = 1.15;
     n.input.connect(n.dry); n.dry.connect(n.comp); n.input.connect(n.hp); n.hp.connect(n.ringIn);
     n.ringIn.connect(n.ringClean); n.ringIn.connect(n.ringMod); n.ringClean.connect(n.ringOut); n.ringMod.connect(n.ringOut);
     n.ringOut.connect(n.combIn); n.combIn.connect(n.combDry); n.combIn.connect(n.delay); n.delay.connect(n.fb); n.fb.connect(n.delay); n.delay.connect(n.combOut);
-    n.combDry.connect(n.crush); n.combOut.connect(n.crush); n.crush.connect(n.drive); n.drive.connect(n.peak); n.peak.connect(n.lp); n.lp.connect(n.wet); n.wet.connect(n.comp);
+    n.combDry.connect(n.crush); n.combOut.connect(n.crush); n.crush.connect(n.drive); n.drive.connect(n.peak); n.peak.connect(n.lp); n.lp.connect(n.chest); n.chest.connect(n.wet); n.wet.connect(n.comp);
     n.comp.connect(n.master); n.master.connect(analyser);
     droid = n; applyDroid();
   }).catch(e => { logEx({ err: 'effet droïde : ' + e.message }); });
@@ -110,11 +118,12 @@ const droidFx = () => DROIDS[cfg.droid] || DROIDS.protocolaire;
 function applyDroid() {
   if (!droid) return; const f = droidFx(), n = droid, t = playCtx.currentTime, s = (p, v) => p.setTargetAtTime(v, t, 0.03);
   const w = f.wet / 100; s(n.dry.gain, 1 - w); s(n.wet.gain, w);
-  const r = f.ring / 100; s(n.ringClean.gain, 1 - r * 0.85); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90);
+  const r = f.ring / 100, rp = (f.rasp || 0) / 100; s(n.ringClean.gain, 1 - r * 0.85 - rp * 0.25); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90); s(n.noiseAmt.gain, rp * 8);
+  s(n.chest.gain, f.chest || 0);
   const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
   const c = f.crush / 100; n.crush.parameters.get('bits').setValueAtTime(c > 0 ? 16 - c * 12 : 16, t); n.crush.parameters.get('step').setValueAtTime(1 + Math.round(c * 7), t);
-  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, 11000 - ra * 8000); s(n.peak.gain, 2 + ra * 7);
-  const k = ra * 6 + c * 2, cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = k <= 0 ? x : (1 + k) * x / (1 + k * Math.abs(x)); } n.drive.curve = cv;
+  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, f.lp || 11000 - ra * 8000); s(n.peak.gain, f.rasp ? -2 : 2 + ra * 7);
+  const k = f.drive ?? ra * 6 + c * 2, cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = k <= 0 ? x : (1 + k) * x / (1 + k * Math.abs(x)); } n.drive.curve = cv;
 }
 function playBuf(buf) {
   ensurePlay(); const rate = droidFx().pitch / 100;
