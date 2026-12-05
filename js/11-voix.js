@@ -198,7 +198,7 @@ async function speak(text) {
   if (eco.on) mode = 'listen';
 }
 const ecoBtn = $('ecoBtn');
-const paintEco = () => ecoBtn.classList.toggle('on', !!cfg.eco);
+const paintEco = () => { ecoBtn.classList.toggle('on', !!cfg.eco); ecoBtn.classList.toggle('live', !cfg.eco); ecoBtn.querySelector('span').textContent = cfg.eco ? 'éco' : 'direct'; };
 paintEco();
 ecoBtn.onclick = (e) => { e.stopPropagation(); cfg.eco = !cfg.eco; store.set('belze.cfg', cfg); paintEco(); buzz(15);
-  say(cfg.eco ? (SR ? 'Mode éco. Radin.' : 'Mode éco impossible ici') : 'Mode direct. Ça va coûter.', 1800); };
+  say(cfg.eco ? (SR ? `Éco : ${DEMONS.moisi.nom()} prend le relais. Radin.` : 'Mode éco impossible ici') : 'Direct : Belzébuth en personne. Ça va coûter.', 2200); };

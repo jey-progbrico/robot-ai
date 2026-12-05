@@ -54,7 +54,7 @@ $('wzNext').onclick = () => {
   if (wzStep === 0) { cfg.adult = true; saveCfg(); if (cfg.wizardDone && (cfg.keyFree || cfg.groqKey || cfg.apiKey)) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
   if (wzStep < 3) return wzShow(wzStep + 1);
   cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
-  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. Tu m’as réveillé. Tu vas le regretter. Un peu.', 2400); }
+  if (!booted) bootBelze(true); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. Tu m’as réveillé. Tu vas le regretter. Un peu.', 2400); }
 };
 $('wzAgain').onclick = () => { closeSettings(); openWizard(); };
 if (!cfg.adult || (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey)) openWizard();
@@ -68,7 +68,6 @@ $('installBtn').onclick = async () => { if (!installEvt) return; installEvt.prom
 let booted = false;
 function bootBelze(gesture) {
   if (booted) return; booted = true;
-  $('start').style.display = 'none';
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
   resumeMemFile(false);
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say(pick(['Ouais. Je suis réveillé.', 'Quoi encore ?', 'Bon. Me voilà.']).replace('réveillé', gx('réveillé', 'réveillée')), 1800);
@@ -88,7 +87,6 @@ async function firstTouch() {
   { const last = store.get('belze.memFileOk', 0); resumeMemFile(!memory.length || (memStamp > last + 3000 && Date.now() - last > 7 * 864e5)); }
 }
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { if (booted) firstTouch(); }, { capture: true });
-$('startBtn').onclick = () => bootBelze(true);
 // réglages déjà faits : on démarre directement, sans page d'accueil
 if (!$('wiz').classList.contains('on')) bootBelze(false);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

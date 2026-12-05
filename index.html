@@ -40,7 +40,6 @@
   #jeux .c-soiree { --g: #FF2E5B; }
   #jeux .c-camera { --g: #7CFF4F; }
   #jeux .jx-app.off { filter: grayscale(1); opacity: 0.4; }
-  #jeuxBtn { position: fixed; left: calc(env(safe-area-inset-left) + 66px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   @media (orientation: portrait) { #jeux { top: 21vh; left: 0; right: 0; padding: 8px 10px calc(env(safe-area-inset-bottom) + 24px); } #jeux .jx-grid { grid-template-columns: repeat(4, 1fr); gap: 18px 4px; } #jeux .jx-app { width: auto; } }
   #card h2 { margin: 0 0 4px; font-size: clamp(22px, 5vh, 36px); color: var(--eye); line-height: 1.15; }
   #card .sub { color: var(--muted); font-size: clamp(14px, 2.6vh, 18px); margin: 0 0 12px; }
@@ -59,9 +58,6 @@
   }
   #timer { position: fixed; left: calc(env(safe-area-inset-left) + 14px); bottom: calc(env(safe-area-inset-bottom) + 12px); padding: 8px 16px; border-radius: 16px; background: var(--panel); border: 1px solid rgba(255,255,255,0.08); font-size: 26px; font-variant-numeric: tabular-nums; display: none; z-index: 3; }
   #timer small { display: block; font-size: 12px; color: var(--muted); }
-  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #000; z-index: 5; text-align: center; padding: 24px; }
-  #start h1 { margin: 0; font-size: 34px; color: var(--eye); letter-spacing: 2px; }
-  #start p { margin: 0; color: var(--muted); font-size: 15px; max-width: 440px; line-height: 1.45; }
   button.big { font: inherit; font-size: 18px; padding: 14px 26px; border-radius: 14px; border: 0; background: var(--eye); color: #1A1206; font-weight: 600; cursor: pointer; }
   dialog#settings { position: fixed; inset: 0; width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0; padding: 0; background: #0B0D10; color: var(--txt); overflow: hidden; }
   dialog#settings::backdrop { background: #000; }
@@ -156,8 +152,17 @@
   .htile svg { width: 22px; height: 22px; stroke: var(--eye); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   .hback { background: none; border: 0; color: var(--eye); font: inherit; font-size: 15px; padding: 0 0 14px 4px; cursor: pointer; }
   video { display: none; }
-  #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
-  #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
+  .seal { position: fixed; top: calc(env(safe-area-inset-top) + 8px); z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; cursor: pointer; color: #6B4A3A; font: 600 9px system-ui; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.75; transition: opacity 0.2s; }
+  .seal i { --g: #8A4A2A; position: relative; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #24110D, #0B0504 70%); border: 1px solid color-mix(in srgb, var(--g) 40%, transparent); box-shadow: inset 0 0 8px #000; }
+  .seal i::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--g) 30%, transparent); }
+  .seal svg { position: relative; width: 17px; height: 17px; fill: none; stroke: var(--g); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .seal:active i { transform: scale(0.9); }
+  #ecoBtn { left: calc(env(safe-area-inset-left) + 10px); }
+  #jeuxBtn { left: calc(env(safe-area-inset-left) + 54px); }
+  #ecoBtn.live i { --g: #FF5A1F; box-shadow: inset 0 0 8px #000, 0 0 10px -3px var(--g); }
+  #ecoBtn.live { color: #C9805C; }
+  #ecoBtn.live svg { filter: drop-shadow(0 0 3px var(--g)); }
+  #jeuxBtn i { --g: #B5562E; }
 </style>
 </head>
 <body>
@@ -168,15 +173,9 @@
 <div id="card" role="dialog" aria-live="polite"></div>
 <div id="jeux" role="dialog" aria-label="Jeux"></div>
 <button id="gear" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-<button id="ecoBtn" aria-label="Mode économique">ÉCO</button>
-<button id="jeuxBtn" aria-label="Jeux">JEUX</button>
+<button id="ecoBtn" class="seal" aria-label="Mode direct ou économique"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c4 0 7-2.7 7-6.6 0-3.4-2.3-5.6-3.6-7.4-.4 1.7-1.3 2.8-2.4 3.4.3-3.3-.9-6.4-3.7-9.4-.3 3.8-2.1 6-3.6 8.2C4.8 12 5 13.6 5 15.4 5 19.3 8 22 12 22z"/></svg></i><span>éco</span></button>
+<button id="jeuxBtn" class="seal" aria-label="Jeux"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v15M9 21.5h6M6 2.5v5a6 6 0 0 0 12 0v-5M12 2.5V8"/></svg></i><span>jeux</span></button>
 <video id="cam" playsinline muted></video>
-
-<div id="start">
-  <h1>BELZÉ</h1>
-  <p>Touche pour me réveiller, si tu l’oses. Ensuite, dis « Belzé… » ou garde le doigt sur mon œil pour me parler.</p>
-  <button class="big" id="startBtn">Réveiller le grognon</button>
-</div>
 
 <div id="wiz" aria-label="Premier lancement">
   <div class="wz-top"><span class="wz-dot on"></span><span class="wz-dot"></span><span class="wz-dot"></span><span class="wz-dot"></span></div>
@@ -242,31 +241,38 @@
       <button class="sx-row sx-chev" data-go="depenses"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V5M16 20v-6M2 20h20"/></svg></span><span class="sx-lbl">Dépenses et journal</span><span class="sx-val" id="vDepenses"></span></button>
     </div>
     <div class="sx-group">
-      <button class="sx-row sx-chev" data-go="voix"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="sx-lbl">Voix</span><span class="sx-val" id="vVoix"></span></button>
-      <button class="sx-row sx-chev" data-go="apparence"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Apparence</span><span class="sx-val" id="vApparence"></span></button>
-      <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="sx-lbl">Comportement</span><span class="sx-val" id="vComportement"></span></button>
-      <button class="sx-row sx-chev" data-go="vie"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="sx-lbl">Caractère</span><span class="sx-val" id="vVie"></span></button>
-      <button class="sx-row sx-chev" data-go="vision"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Vision</span><span class="sx-val" id="vVision"></span></button>
+      <button class="sx-row sx-chev" data-go="belze"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M12 7.5c-1.3 3-1.3 6 0 9 1.3-3 1.3-6 0-9z"/></svg></span><span class="sx-lbl">Belzé</span><span class="sx-val" id="vBelze"></span></button>
+      <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="sx-lbl">Écoute</span><span class="sx-val" id="vComportement"></span></button>
+      <button class="sx-row sx-chev" data-go="vision"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h2M17 4h2a2 2 0 0 1 2 2v2M21 16v2a2 2 0 0 1-2 2h-2M7 20H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Vision</span><span class="sx-val" id="vVision"></span></button>
     </div>
     <div class="sx-group">
       <button class="sx-row sx-chev" data-go="moi"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><span class="sx-lbl">Moi et souvenirs</span><span class="sx-val" id="vMoi"></span></button>
       <button class="sx-row sx-chev" data-go="maison"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="sx-lbl">Maison</span><span class="sx-val" id="vMaison"></span></button>
-      <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
+      <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="sx-lbl">Corps</span><span class="sx-val" id="vCorps"></span></button>
     </div>
     <div class="sx-group">
       <div id="installRow" hidden><button class="sx-row sx-link" id="installBtn"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="sx-lbl">Installer Belzé sur l’écran d’accueil<br><span class="hint">plein écran, sans le message « quitter le plein écran »</span></span></button></div>
-      <button class="sx-row sx-chev" data-go="apropos"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span><span class="sx-lbl">Version de test</span><span class="sx-val">à lire</span></button>
-      <button class="sx-row sx-chev" data-go="aide"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span><span class="sx-lbl">Comment interagir</span></button>
+      <button class="sx-row sx-chev" data-go="aide"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span><span class="sx-lbl">Aide</span><span class="sx-val">mode d’emploi</span></button>
       <button class="sx-row sx-chev" id="wzAgain"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="sx-lbl">Relancer l’assistant de départ</span></button>
     </div>
-    <p class="sx-foot">Tout s’enregistre tout seul. Tes clés, ton jeton et tes souvenirs restent sur ce téléphone.</p>
+    <p class="sx-foot">Tout s’enregistre tout seul et reste sur ce téléphone.</p>
   </div></section>
 
   <!-- Cerveau -->
   <section class="sx-page sx-sub" id="pg-cerveau"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Cerveau et clés</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-welcome" id="welcome">Bienvenue ! Une seule étape pour réveiller Belzé : crée ta <b>clé gratuite</b> avec le lien ci-dessous, copie-la, reviens ici et touche « Coller ».</div>
+    <div class="sx-welcome" id="welcome">Il me faut une <b>clé gratuite</b> : crée-la avec le lien ci-dessous, copie-la, puis « Coller ».</div>
+    <div class="sx-gh">Façon de parler</div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Mode direct<br><span class="hint">Belzébuth en personne : plus vivant, on peut le couper</span></span><input type="checkbox" class="sw" id="cfgDirect"></label>
+      <label class="sx-row"><span class="sx-lbl">Ne pas l’écouter parler<br><span class="hint">si l’enceinte le fait se répondre à lui-même</span></span><input type="checkbox" class="sw" id="cfgHalf"></label>
+      <label class="sx-row"><span class="sx-lbl">Modèle du direct</span><select id="cfgModel">
+        <option value="gemini-3.1-flash-live-preview">3.1 Flash Live</option>
+        <option value="gemini-2.5-flash-native-audio-preview-12-2025">2.5 Flash Audio</option>
+      </select></label>
+    </div>
+    <p class="sx-foot">Éco : le vieux Moisi parle depuis le téléphone, presque gratuit. Direct : Belzébuth, par Gemini Live, sur tes clés. La flamme en haut à gauche bascule de l’un à l’autre.</p>
     <div class="sx-gh">Ordre d’essai</div>
-    <div class="sx-group sx-text">Téléphone seul (gratuit) → clé Gemini gratuite → Groq gratuit → clé payante, seulement en dernier recours et sous ton plafond.</div>
+    <div class="sx-group sx-text">Téléphone → clé Gemini gratuite → Groq → clé payante en dernier recours, sous ton plafond.</div>
     <div class="sx-gh">Clé Gemini gratuite · prioritaire</div>
     <div class="sx-group">
       <div class="sx-row"><input class="sx-key" id="cfgKeyFree" data-key="keyFree" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgKeyFree">Coller</button></div>
@@ -297,7 +303,7 @@
     <div class="sx-group" id="llmList"></div>
     <div class="sx-group" id="llmSizeList"></div>
     <div class="sx-group"><button class="sx-row sx-link" id="llmGet">Télécharger le modèle<span class="sx-val" id="llmState"></span></button></div>
-    <p class="sx-foot">Une petite IA qui tourne dans le téléphone, sans Internet et sans clé : gratuite et privée, mais moins maline, et elle ne sait ni commander la maison, ni chercher sur le web, ni voir. Le téléchargement se fait une seule fois, de préférence en Wi-Fi.</p>
+    <p class="sx-foot">Une petite IA dans le téléphone, sans Internet ni clé : gratuite et privée, mais moins maline (ni maison, ni web, ni vision). Un seul téléchargement, en Wi-Fi.</p>
   </div></section>
 
   <!-- Vision -->
@@ -324,54 +330,28 @@
   </div></section>
 
   <!-- Version de test -->
-  <section class="sx-page sx-sub help" id="pg-apropos"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Version de test</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-group">
-      <div class="sx-row"><h3>Merci de tester !</h3><p>Belzé est un démon grognon, enfermé dans tes appareils, en cours de développement. Des choses peuvent encore mal marcher : c’est justement ce qu’on cherche.</p></div>
-    </div>
-    <div class="sx-gh">Sur quel appareil</div>
-    <div class="sx-group">
-      <div class="sx-row"><h3>Android avec Chrome</h3><p>C’est là qu’il est testé. Sur iPhone, le réveil par le prénom, la voix et le corps Bluetooth peuvent ne pas marcher.</p></div>
-      <div class="sx-row"><h3>Premier lancement en Wi-Fi</h3><p>La voix se télécharge une seule fois (environ 60 Mo), puis elle marche sans Internet.</p></div>
-    </div>
-    <div class="sx-gh">Ce que ça coûte</div>
-    <div class="sx-group">
-      <div class="sx-row"><h3>Rien, avec une clé gratuite</h3><p>Tu utilises ta propre clé Google (et Groq si tu veux). Une clé payante n’est utilisée que si tu l’ajoutes, sous le plafond que tu fixes. Tout est détaillé dans Dépenses et journal.</p></div>
-    </div>
-    <div class="sx-gh">Tes données</div>
-    <div class="sx-group">
-      <div class="sx-row"><h3>Sur ton téléphone</h3><p>Réglages, clés, souvenirs, jeux, rappels et dépenses restent dans ce navigateur. L’image de la caméra reste sur le téléphone, sauf quand tu lui demandes de regarder, de lire un texte ou de prendre une photo à décrire.</p></div>
-      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta voix est transcrite par la reconnaissance vocale de Chrome (Google), ou par Groq si tu choisis l’oreille Whisper. Tes questions partent chez Google Gemini ou Groq. Avec une clé Gemini gratuite, Google peut utiliser ces échanges pour améliorer ses services : évite d’y dire des choses très personnelles.</p></div>
-      <div class="sx-row"><h3>Maison</h3><p>Ton adresse et ton jeton Home Assistant restent sur ton téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Belzé, qui les transmet sans rien enregistrer. Serrures et alarme sont toujours bloquées.</p></div>
-    </div>
-    <div class="sx-gh">Un souci ?</div>
-    <div class="sx-group">
-      <div class="sx-row"><h3>Envoie le rapport</h3><p>Dépenses et journal › Copier le rapport, puis colle-le dans un message à la personne qui t’a envoyé le lien, avec ce que tu as dit et ce qui s’est passé.</p></div>
-    </div>
-  </div></section>
-
   <!-- Aide -->
-  <section class="sx-page sx-sub help" id="pg-aide"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comment interagir</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+  <section class="sx-page sx-sub help" id="pg-aide"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Aide</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Lui parler</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Dis « Belzé… »</h3><p>Quand il dort, il écoute son prénom. Tu peux enchaîner directement : « Belzé, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
+      <div class="sx-row"><h3>Dis « Belzé… »</h3><p>Quand il dort, il écoute son nom (« Belzé » ou « Belzébuth »). Tu peux enchaîner directement : « Belzé, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
       <div class="sx-row"><h3>Appui long, n’importe où</h3><p>Garde le doigt sur l’écran une demi-seconde : il t’écoute tout de suite. C’est le moyen le plus fiable.</p></div>
       <div class="sx-row"><h3>Gratuit, même sans Internet d’IA</h3><p>L’heure, la date, la météo (aujourd’hui heure par heure et demain), « mets un minuteur de 5 minutes », « allume la lampe du salon », « qu’est-ce qui est allumé ? », la température de la maison.</p></div>
       <div class="sx-row"><h3>Regarder</h3><p>« Regarde, qu’est-ce que je tiens ? », « Qu’est-ce que tu vois ? » : il prend une image avec la caméra avant et la décrit (il faut une clé Gemini, Groq ne voit pas).</p></div>
-      <div class="sx-row"><h3>Prendre une photo</h3><p>« Prends une photo » : compte à rebours dans ses yeux, flash, clic, et la photo est enregistrée sur le téléphone (album Téléchargements de la Galerie).</p></div>
+      <div class="sx-row"><h3>Prendre une photo</h3><p>« Prends une photo » : compte à rebours dans son œil, flash, clic, et la photo est enregistrée sur le téléphone (album Téléchargements de la Galerie).</p></div>
       <div class="sx-row"><h3>L’actualité</h3><p>Demande un résultat, une info récente, un prix : il cherche sur Internet avec ta clé gratuite.</p></div>
       <div class="sx-row"><h3>Il n’entend pas que tu as fini ?</h3><p>Avec la télé ou quelqu’un qui parle à côté, il peut continuer à écouter. Pour qu’il réponde tout de suite : touche l’écran une fois, lève le pouce, ou finis ta phrase par « envoie » (ou « c’est à toi »). Avec la caméra, il regarde aussi ta bouche : quand elle ne bouge plus, il comprend que ce n’est plus toi qui parles. Tu peux parler aussi longtemps que tu veux.</p></div>
-      <div class="sx-row"><h3>Le mode direct et le mode éco</h3><p>En éco (par défaut), il parle avec sa propre voix. En mode direct, c’est Gemini Live qui parle, avec une voix de Gemini : elle est différente, et son quota gratuit est petit. S’il est épuisé, il repasse tout seul en éco.</p></div>
-      <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Comportement), ou touche deux fois l’écran.</p></div>
+      <div class="sx-row"><h3>Direct ou éco</h3><p>La flamme en haut à gauche. Allumée : mode direct, c’est Belzébuth en personne (Gemini Live, sur tes clés). Éteinte : mode éco, c’est le vieux Moisi, depuis le téléphone, presque gratuit.</p></div>
+      <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Écoute), ou touche deux fois l’écran.</p></div>
     </div>
-    <div class="sx-gh">Jouer (28 jeux, sans IA)</div>
+    <div class="sx-gh">Jouer</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Le menu des jeux</h3><p>Dis « t’as quoi comme jeux ? » ou touche JEUX en haut à gauche : son œil se range dans le coin, les jeux s’affichent en icônes comme sur un écran de téléphone et il t’en présente quelques-uns. Touche une icône, ou dis le nom du jeu. Touche un endroit vide pour fermer. Ça marche aussi en mode direct : le jeu se lance sur le téléphone, puis il revient au mode direct quand c’est fini. « Revanche » ou « encore » relance la même partie.</p></div>
+      <div class="sx-row"><h3>Le menu des jeux</h3><p>« T’as quoi comme jeux ? » ou le trident en haut à gauche : les jeux s’affichent en icônes. Touche-en une ou dis son nom ; touche un vide pour fermer. « Revanche » relance, « stop » arrête.</p></div>
       <div class="sx-row"><h3>Spécial grognon</h3><p>Le pire ou le pire, ce qui m’énerve, le jeu du silence, le clash, deux vérités un mensonge, le bureau des plaintes. Et « insulte-moi » : un juron sur mesure.</p></div>
       <div class="sx-row"><h3>Jeux de parole</h3><p>Vrai ou faux, les capitales, le quiz (« un quiz sur les dinosaures » : il invente les questions), complète le proverbe, calcul mental, le mot le plus long, le jeu du 21, plus ou moins, ni oui ni non, devinettes, Simon, blagues.</p></div>
       <div class="sx-row"><h3>À plusieurs</h3><p>Je n’ai jamais, action ou vérité, patate chaude.</p></div>
       <div class="sx-row"><h3>On bouge</h3><p>Avec la caméra : pierre-feuille-ciseaux (son choix s’affiche dans sa pupille), un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache. Sans caméra : danse sur la musique, on respire.</p></div>
-      <div class="sx-row"><h3>Les démons de la prison</h3><p>Ils sont trois dans le téléphone. Belzébuth, le chef, parle en mode direct. Fourchu, le maître des jeux, prend la parole pour les jeux et ses râleries spontanées. Le vieux Moisi, le doyen, parle en mode éco et prend le relais quand les autres n’ont plus de souffle. Au féminin : Fourchue et la vieille Moisie.</p></div>
-      <div class="sx-row"><h3>Sa voix pendant les jeux</h3><p>En mode éco : Pierre (ou Siwis) en grave, gratuit. En mode direct : toujours la voix du mode direct, jouée avec son caractère de démon grognon (son œil réfléchit le temps que Gemini prépare une phrase nouvelle). Chaque phrase nouvelle coûte environ un dixième de centime (clé gratuite d’abord) ; une phrase déjà dite est gardée dans le téléphone et ne coûte plus rien.</p></div>
+      <div class="sx-row"><h3>Les démons de la prison</h3><p>Ils sont trois : Belzébuth le chef (mode direct), Fourchu le maître des jeux (jeux et râleries en mode direct), le vieux Moisi le doyen (mode éco, et quand les autres sont à bout de souffle). Une phrase nouvelle de Fourchu coûte ≈ 0,1 centime, puis plus rien.</p></div>
       <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Emma qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
       <div class="sx-row"><h3>Avec le corps</h3><p>« Danse sur la musique » : le corps bouge aussi en rythme (touche l’écran pour arrêter). « Suis la ligne » : il suit une ligne de ruban noir sur une table claire.</p></div>
     </div>
@@ -394,21 +374,21 @@
     <div class="sx-group">
       <div class="sx-row"><h3>Coucou de la main</h3><p>Il te salue.</p></div>
       <div class="sx-row"><h3>Main ouverte face à lui</h3><p>Pendant qu’il parle : il se tait et t’écoute.</p></div>
-      <div class="sx-row"><h3>Pouce levé / baissé</h3><p>Il est content (coche dans les yeux) ou un peu déçu.</p></div>
+      <div class="sx-row"><h3>Pouce levé / baissé</h3><p>Il est content (coche dans son œil) ou un peu déçu.</p></div>
       <div class="sx-row"><h3>Signe V (une seconde)</h3><p>Il prend une photo, avec le compte à rebours.</p></div>
       <div class="sx-row"><h3>Poing fermé</h3><p>« Check ! »</p></div>
-      <div class="sx-row"><h3>Doigt levé</h3><p>Il lève les yeux et réfléchit avec toi.</p></div>
+      <div class="sx-row"><h3>Doigt levé</h3><p>Il lève l’œil et réfléchit avec toi.</p></div>
       <div class="sx-row"><h3>Signe « je t’aime »</h3><p>(pouce, index et auriculaire levés) Des cœurs.</p></div>
     </div>
     <div class="sx-gh">Ce qu’il remarque avec la caméra</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Tes expressions</h3><p>Tu souris, il sourit. Tu bâilles, il bâille. Un clin d’œil, il te le rend. Grande surprise, il sursaute.</p></div>
       <div class="sx-row"><h3>La visite</h3><p>Un deuxième visage apparaît : « Oh, de la visite ! ». Quand tout le monde part, il a l’air un peu triste.</p></div>
-      <div class="sx-row"><h3>Le mouvement et la lumière</h3><p>Il tourne les yeux vers ce qui bouge. Lumière éteinte : il s’endort ; rallumée : il se réveille.</p></div>
+      <div class="sx-row"><h3>Le mouvement et la lumière</h3><p>Il tourne l’œil vers ce qui bouge. Lumière éteinte : il s’endort ; rallumée : il se réveille.</p></div>
       <div class="sx-row"><h3>Objets et animaux</h3><p>Un chat, un chien, une tasse ou un livre : il le remarque de temps en temps (jamais le même avant 10 minutes).</p></div>
       <div class="sx-row"><h3>Tout se règle</h3><p>Réglages › Vision : chaque réaction s’active ou se coupe.</p></div>
     </div>
-    <div class="sx-gh">Le corps à chenilles</div>
+    <div class="sx-gh">Le corps</div>
     <div class="sx-group">
       <div class="sx-row"><h3>À la voix (gratuit)</h3><p>« Avance », « avance un peu », « recule », « tourne à gauche », « tourne à droite de 45 degrés », « demi-tour », « fais un tour », « danse », « viens ici », « suis-moi », « va-t’en », « stop ».</p></div>
       <div class="sx-row"><h3>Tout seul</h3><p>Il se dandine quand il est content, sursaute quand il est surpris, recule un peu quand il est triste. Ses LED prennent la couleur de son humeur.</p></div>
@@ -423,7 +403,7 @@
     </div>
     <div class="sx-gh">Ce qu’il fait tout seul</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, ses yeux suivent ton visage. Pars au moins 20 secondes hors de son champ de vision : à ton retour, il dit coucou (pas pendant une conversation, ni si tu l’as endormi d’un double appui).</p></div>
+      <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, son œil suit ton visage. Pars au moins 20 secondes hors de son champ de vision : à ton retour, il dit coucou (pas pendant une conversation, ni si tu l’as endormi d’un double appui).</p></div>
       <div class="sx-row"><h3>Il dit bonjour le matin</h3><p>La première fois qu’il te voit le matin, en râlant, avec la météo du jour. Le jour d’un anniversaire noté dans Moi et souvenirs : il le souhaite, avec des confettis.</p></div>
       <div class="sx-row"><h3>Ses besoins</h3><p>Batterie faible : il réclame le chargeur. Pas de caresse depuis longtemps : il se plaint. Pas de jeu depuis longtemps : il en réclame un. Et quand quelqu’un est là, il râle de temps en temps, pour le plaisir.</p></div>
       <div class="sx-row"><h3>Il s’endort</h3><p>Après 4 minutes sans personne (1 min 30 la nuit). L’heure s’affiche à côté de son œil, avec la météo de ta ville si tu l’as indiquée.</p></div>
@@ -433,7 +413,14 @@
       <div class="sx-row"><h3>Trois points qui ondulent</h3><p>Il réfléchit. Si ça dure, un anneau tourne dans sa pupille : il attend la réponse de l’IA.</p></div>
       <div class="sx-row"><h3>Une coche</h3><p>C’est fait (par exemple une lampe allumée).</p></div>
       <div class="sx-row"><h3>Une croix</h3><p>Quelque chose n’a pas marché. Le détail est dans Dépenses et journal.</p></div>
-      <div class="sx-row"><h3>La bouche qui danse (ou l’œil qui sautille)</h3><p>Il parle. Touche-le pour l’interrompre.</p></div>
+      <div class="sx-row"><h3>L’œil qui sautille</h3><p>Il parle. Touche-le pour l’interrompre.</p></div>
+    </div>
+    <div class="sx-gh">Version de test</div>
+    <div class="sx-group">
+      <div class="sx-row"><h3>Merci de tester</h3><p>Belzé est en développement : des choses peuvent encore mal marcher, c’est ce qu’on cherche. Testé sur Android avec Chrome ; sur iPhone, le réveil par son nom, la voix et le corps peuvent ne pas marcher. Premier lancement en Wi-Fi : la voix du téléphone se télécharge une fois (≈ 75 Mo).</p></div>
+      <div class="sx-row"><h3>Ce que ça coûte</h3><p>Rien avec une clé gratuite. Une clé payante ne sert que si tu l’ajoutes, sous ton plafond. Tout est dans Dépenses et journal.</p></div>
+      <div class="sx-row"><h3>Tes données</h3><p>Réglages, clés, souvenirs et dépenses restent dans ce navigateur. Ta voix est transcrite par Chrome (Google) ou Groq ; tes questions et ta fiche partent chez Gemini ou Groq (avec une clé gratuite, Google peut s’en servir). L’image de la caméra ne part que si tu lui demandes de regarder, de lire ou de décrire. Home Assistant : adresse et jeton restent ici ; serrures et alarme toujours bloquées.</p></div>
+      <div class="sx-row"><h3>Un souci ?</h3><p>Dépenses et journal › Copier le rapport, puis envoie-le avec ce que tu as dit et ce qui s’est passé.</p></div>
     </div>
   </div></section>
 
@@ -448,60 +435,40 @@
     <ul class="jr sx-group" id="journal"></ul>
   </div></section>
 
-  <!-- Voix -->
-  <section class="sx-page sx-sub" id="pg-voix"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Voix</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+  <!-- Belzé : voix, couleurs, écran, caractère -->
+  <section class="sx-page sx-sub" id="pg-belze"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Belzé</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Sa voix</div>
     <div class="sx-group" id="sexList"></div>
-    <p class="sx-foot">Il parle de lui au masculin ou au féminin selon la voix choisie. Touche ▶ pour l’écouter. La voix se télécharge une seule fois, puis marche sans internet.</p>
-  </div></section>
-
-  <!-- Apparence -->
-  <section class="sx-page sx-sub" id="pg-apparence"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Apparence</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-gh">Couleur de l’iris</div>
+    <p class="sx-foot">Masculin ou féminin selon la voix. ▶ pour écouter.</p>
+    <div class="sx-gh">Iris</div>
     <div class="sx-group sx-swatches" id="irisList"></div>
-    <div class="sx-gh">Couleur de la peau (paupières et contour)</div>
+    <div class="sx-gh">Peau (paupières et contour)</div>
     <div class="sx-group sx-swatches" id="lidList"></div>
-    <div class="sx-gh">Couleur de l’interface</div>
+    <div class="sx-gh">Couleur des menus</div>
     <div class="sx-group sx-swatches" id="themeList"></div>
-    <p class="sx-foot">Le rond avec un + permet de choisir n’importe quelle couleur.</p>
+    <p class="sx-foot">Le rond + : n’importe quelle couleur.</p>
+    <div class="sx-gh">Quand il dort</div>
     <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Heure et météo quand il dort<br><span class="hint">la météo utilise ta ville (Moi et souvenirs)</span></span><input type="checkbox" class="sw" id="cfgClock"></label>
+      <label class="sx-row"><span class="sx-lbl">Heure et météo à côté de l’œil</span><input type="checkbox" class="sw" id="cfgClock"></label>
+      <label class="sx-row"><span class="sx-lbl">Bonjour du matin, avec la météo</span><input type="checkbox" class="sw" id="cfgMorning"></label>
       <label class="sx-row"><span class="sx-lbl">Inverser le regard</span><input type="checkbox" class="sw" id="cfgMirror"></label>
     </div>
-  </div></section>
-
-  <!-- Comportement -->
-  <section class="sx-page sx-sub" id="pg-vie"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Caractère</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Son caractère</div>
-    <div class="sx-group"><div class="sx-row"><p style="margin:0">Un démon enfermé dans tes appareils. Toujours de mauvaise humeur, râleur et taquin, avec un humour bien gras. Un peu poète quand ça le prend. Il parle beaucoup, réclame sans arrêt ce dont il a besoin (batterie, attention, jeux), et sait être touchant quand ça ne va pas. Il rend toujours service, en grognant.</p></div></div>
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Bonjour du matin<br><span class="hint">avec la météo du jour</span></span><input type="checkbox" class="sw" id="cfgMorning"></label>
-    </div>
-    <p class="sx-foot">Les dates d’anniversaire se notent dans Moi et souvenirs : il les souhaite le jour venu.</p>
+    <div class="sx-group"><div class="sx-row"><p style="margin:0">Un vieux démon enfermé dans tes appareils, avec deux colocataires : Fourchu, le maître des jeux, et le vieux Moisi. Grognon, gras, un peu poète, bavard, toujours à réclamer. Touchant quand ça ne va pas. Il rend toujours service, en râlant.</p></div></div>
   </div></section>
-  <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
+  <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Écoute</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Réveil par son prénom</span><input type="checkbox" class="sw" id="cfgWake"></label>
+      <label class="sx-row"><span class="sx-lbl">Réveil par son nom<br><span class="hint">« Belzé » ou « Belzébuth »</span></span><input type="checkbox" class="sw" id="cfgWake"></label>
       <label class="sx-row"><span class="sx-lbl">Afficher le texte (sous-titres)</span><input type="checkbox" class="sw" id="cfgSubs"></label>
     </div>
     <div class="sx-gh">Son oreille</div>
     <div class="sx-group" id="earList"></div>
-    <p class="sx-foot">Whisper comprend mieux les noms propres et les phrases dans le bruit. Il utilise ta clé Groq gratuite (environ 2 000 phrases par jour).</p>
+    <p class="sx-foot">Whisper comprend mieux dans le bruit. Clé Groq gratuite (≈ 2 000 phrases par jour).</p>
     <div class="sx-gh">Il te laisse finir ta phrase</div>
     <div class="sx-group" id="pauseList"></div>
-    <p class="sx-foot">S’il te coupe la parole, choisis « Patient ». S’il met trop de temps à répondre, choisis « Rapide ».</p>
+    <p class="sx-foot">Il te coupe : « Patient ». Il traîne : « Rapide ».</p>
     <div class="sx-gh">Il raccroche après <span id="idleOut"></span> de silence</div>
     <div class="sx-group"><div class="sx-row"><span class="sx-val">5 s</span><input type="range" id="cfgIdle" min="5" max="60" step="1"><span class="sx-val">60 s</span></div></div>
-    <div class="sx-gh">Mode direct (Gemini Live)</div>
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Conversation en direct</span><input type="checkbox" class="sw" id="cfgDirect"></label>
-      <label class="sx-row"><span class="sx-lbl">Ne pas écouter pendant qu’il parle<br><span class="hint">en mode économique, c’est toujours le cas</span></span><input type="checkbox" class="sw" id="cfgHalf"></label>
-      <label class="sx-row"><span class="sx-lbl">Modèle</span><select id="cfgModel">
-        <option value="gemini-3.1-flash-live-preview">3.1 Flash Live</option>
-        <option value="gemini-2.5-flash-native-audio-preview-12-2025">2.5 Flash Audio</option>
-      </select></label>
-    </div>
-    <p class="sx-foot">Le mode direct est plus naturel (on peut lui couper la parole, il cherche sur le web) mais il passe toujours par Gemini, avec une voix de Gemini (grave d’homme ou de femme selon son sexe). Désactivé, Belzé utilise le moteur économique et sa propre voix.</p>
   </div></section>
 
   <!-- Moi -->
@@ -528,14 +495,12 @@
       <button class="sx-row sx-link" id="memTidy">Ranger maintenant<span class="sx-val" id="memTidyState"></span></button>
       <button class="sx-row sx-link" id="memUndo" hidden>Annuler le dernier rangement</button>
     </div>
-    <p class="sx-foot">Touche un souvenir pour le corriger, ✕ pour l’oublier. Au-delà de 60 souvenirs, Belzé range tout seul : il fusionne les doublons, regroupe par personne et garde l’essentiel. Une copie est gardée avant chaque rangement.</p>
+    <p class="sx-foot">Touche un souvenir pour le corriger, ✕ pour l’oublier. Au-delà de 60, il range tout seul (doublons fusionnés, une copie gardée avant).</p>
 
     <div class="sx-gh">Comment ça marche</div>
     <div class="sx-group help">
-      <div class="sx-row"><h3>Il apprend en discutant</h3><p>Quand tu lui dis quelque chose de durable (un proche, un goût, un projet), il le range dans la bonne catégorie. S’il le savait déjà, il met à jour au lieu de répéter. Tu peux aussi lui dire « retiens que… », « oublie que… » ou « qu’est-ce que tu sais sur moi ? ».</p></div>
-      <div class="sx-row"><h3>Sujets sensibles</h3><p>Santé, argent, religion, politique : il ne les retient que si tu le lui demandes clairement.</p></div>
-      <div class="sx-row"><h3>Où c’est stocké</h3><p>Dans le fichier « belze-memoire.md » sur ton téléphone, que tu peux ouvrir et modifier toi-même : il le relit au démarrage. Une copie de travail reste aussi dans le navigateur.</p></div>
-      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta fiche et tes souvenirs accompagnent chaque question envoyée à l’IA (Gemini ou Groq), pour qu’elle te réponde en te connaissant. Rien n’est gardé sur un serveur de Belzé.</p></div>
+      <div class="sx-row"><h3>Il apprend en discutant</h3><p>Ce qui est durable (un proche, un goût, un projet) est rangé tout seul, sans doublon. Tu peux aussi dire « retiens que… », « oublie que… », « qu’est-ce que tu sais sur moi ? ». Santé, argent, religion, politique : seulement si tu le demandes.</p></div>
+      <div class="sx-row"><h3>Où c’est rangé</h3><p>Dans le fichier « belze-memoire.md » du téléphone (modifiable, relu au démarrage). Ta fiche et tes souvenirs accompagnent chaque question à l’IA ; rien n’est gardé sur un serveur.</p></div>
     </div>
     <div class="sx-group">
       <button class="sx-row sx-link" id="memExport">Télécharger une copie (.md)</button>
