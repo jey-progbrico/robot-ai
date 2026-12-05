@@ -220,7 +220,7 @@ async function takePhoto() {
   if (!blob) return false;
   const d = new Date(), p = (x) => String(x).padStart(2, '0');
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `Louis_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  a.download = `Belze_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   await wait(250); eye.winkSide = 'R'; eye.winkUntil = performance.now() + 650; setEmotion('malicieux', 1600); pSparks(6);
   await wait(700); showSym('ok', 1200);

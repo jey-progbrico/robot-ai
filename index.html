@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Louis</title>
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Belzé</title>
 <style>
   :root { --eye: #FFB547; --bg: #000; --txt: #F2F5F8; --muted: #8A98A6; --panel: rgba(16, 21, 28, 0.97); }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -150,8 +151,8 @@
 <video id="cam" playsinline muted></video>
 
 <div id="start">
-  <h1>LOUIS</h1>
-  <p>Touche pour me réveiller, si tu l’oses. Ensuite, dis « Louis… » ou garde le doigt sur mon œil pour me parler.</p>
+  <h1>BELZÉ</h1>
+  <p>Touche pour me réveiller, si tu l’oses. Ensuite, dis « Belzé… » ou garde le doigt sur mon œil pour me parler.</p>
   <button class="big" id="startBtn">Réveiller le grognon</button>
 </div>
 
@@ -211,7 +212,7 @@
   <section class="sx-page" id="pg-main"><div class="sx-bar"><span></span><h2></h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-title">Réglages</div>
     <div class="sx-hero">
-      <div><b id="heroName">Louis</b><span id="heroState" class="sx-val"></span></div>
+      <div><b id="heroName">Belzé</b><span id="heroState" class="sx-val"></span></div>
       <button class="sx-pill" id="voiceTest">▶︎ Écouter</button>
     </div>
     <div class="sx-group">
@@ -231,7 +232,7 @@
       <button class="sx-row sx-chev" data-go="corps"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg></span><span class="sx-lbl">Corps (Bluetooth)</span><span class="sx-val" id="vCorps"></span></button>
     </div>
     <div class="sx-group">
-      <div id="installRow" hidden><button class="sx-row sx-link" id="installBtn"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="sx-lbl">Installer Louis sur l’écran d’accueil<br><span class="hint">plein écran, sans le message « quitter le plein écran »</span></span></button></div>
+      <div id="installRow" hidden><button class="sx-row sx-link" id="installBtn"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg></span><span class="sx-lbl">Installer Belzé sur l’écran d’accueil<br><span class="hint">plein écran, sans le message « quitter le plein écran »</span></span></button></div>
       <button class="sx-row sx-chev" data-go="apropos"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span><span class="sx-lbl">Version de test</span><span class="sx-val">à lire</span></button>
       <button class="sx-row sx-chev" data-go="aide"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg></span><span class="sx-lbl">Comment interagir</span></button>
       <button class="sx-row sx-chev" id="wzAgain"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span><span class="sx-lbl">Relancer l’assistant de départ</span></button>
@@ -241,7 +242,7 @@
 
   <!-- Cerveau -->
   <section class="sx-page sx-sub" id="pg-cerveau"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Cerveau et clés</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-welcome" id="welcome">Bienvenue ! Une seule étape pour réveiller Louis : crée ta <b>clé gratuite</b> avec le lien ci-dessous, copie-la, reviens ici et touche « Coller ».</div>
+    <div class="sx-welcome" id="welcome">Bienvenue ! Une seule étape pour réveiller Belzé : crée ta <b>clé gratuite</b> avec le lien ci-dessous, copie-la, reviens ici et touche « Coller ».</div>
     <div class="sx-gh">Ordre d’essai</div>
     <div class="sx-group sx-text">Téléphone seul (gratuit) → clé Gemini gratuite → Groq gratuit → clé payante, seulement en dernier recours et sous ton plafond.</div>
     <div class="sx-gh">Clé Gemini gratuite · prioritaire</div>
@@ -303,7 +304,7 @@
   <!-- Version de test -->
   <section class="sx-page sx-sub help" id="pg-apropos"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Version de test</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
-      <div class="sx-row"><h3>Merci de tester !</h3><p>Louis est un démon grognon, enfermé dans tes appareils, en cours de développement. Des choses peuvent encore mal marcher : c’est justement ce qu’on cherche.</p></div>
+      <div class="sx-row"><h3>Merci de tester !</h3><p>Belzé est un démon grognon, enfermé dans tes appareils, en cours de développement. Des choses peuvent encore mal marcher : c’est justement ce qu’on cherche.</p></div>
     </div>
     <div class="sx-gh">Sur quel appareil</div>
     <div class="sx-group">
@@ -318,7 +319,7 @@
     <div class="sx-group">
       <div class="sx-row"><h3>Sur ton téléphone</h3><p>Réglages, clés, souvenirs, jeux, rappels et dépenses restent dans ce navigateur. L’image de la caméra reste sur le téléphone, sauf quand tu lui demandes de regarder, de lire un texte ou de prendre une photo à décrire.</p></div>
       <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta voix est transcrite par la reconnaissance vocale de Chrome (Google), ou par Groq si tu choisis l’oreille Whisper. Tes questions partent chez Google Gemini ou Groq. Avec une clé Gemini gratuite, Google peut utiliser ces échanges pour améliorer ses services : évite d’y dire des choses très personnelles.</p></div>
-      <div class="sx-row"><h3>Maison</h3><p>Ton adresse et ton jeton Home Assistant restent sur ton téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Louis, qui les transmet sans rien enregistrer. Serrures et alarme sont toujours bloquées.</p></div>
+      <div class="sx-row"><h3>Maison</h3><p>Ton adresse et ton jeton Home Assistant restent sur ton téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Belzé, qui les transmet sans rien enregistrer. Serrures et alarme sont toujours bloquées.</p></div>
     </div>
     <div class="sx-gh">Un souci ?</div>
     <div class="sx-group">
@@ -330,7 +331,7 @@
   <section class="sx-page sx-sub help" id="pg-aide"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comment interagir</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Lui parler</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Dis « Louis… »</h3><p>Quand il dort, il écoute son prénom. Tu peux enchaîner directement : « Louis, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
+      <div class="sx-row"><h3>Dis « Belzé… »</h3><p>Quand il dort, il écoute son prénom. Tu peux enchaîner directement : « Belzé, quelle heure est-il ? ». S’il ne réagit pas, rapproche-toi ou utilise l’appui long.</p></div>
       <div class="sx-row"><h3>Appui long, n’importe où</h3><p>Garde le doigt sur l’écran une demi-seconde : il t’écoute tout de suite. C’est le moyen le plus fiable.</p></div>
       <div class="sx-row"><h3>Gratuit, même sans Internet d’IA</h3><p>L’heure, la date, la météo (aujourd’hui heure par heure et demain), « mets un minuteur de 5 minutes », « allume la lampe du salon », « qu’est-ce qui est allumé ? », la température de la maison.</p></div>
       <div class="sx-row"><h3>Regarder</h3><p>« Regarde, qu’est-ce que je tiens ? », « Qu’est-ce que tu vois ? » : il prend une image avec la caméra avant et la décrit (il faut une clé Gemini, Groq ne voit pas).</p></div>
@@ -474,7 +475,7 @@
         <option value="gemini-2.5-flash-native-audio-preview-12-2025">2.5 Flash Audio</option>
       </select></label>
     </div>
-    <p class="sx-foot">Le mode direct est plus naturel (on peut lui couper la parole, il cherche sur le web) mais il passe toujours par Gemini, avec une voix de Gemini (grave d’homme ou de femme selon son sexe). Désactivé, Louis utilise le moteur économique et sa propre voix.</p>
+    <p class="sx-foot">Le mode direct est plus naturel (on peut lui couper la parole, il cherche sur le web) mais il passe toujours par Gemini, avec une voix de Gemini (grave d’homme ou de femme selon son sexe). Désactivé, Belzé utilise le moteur économique et sa propre voix.</p>
   </div></section>
 
   <!-- Moi -->
@@ -483,39 +484,39 @@
     <div class="sx-group" id="memFileBox"></div>
     <p class="sx-foot" id="memFileFoot"></p>
 
-    <div class="sx-gh">Ma fiche : ce que Louis doit savoir de moi</div>
+    <div class="sx-gh">Ma fiche : ce que Belzé doit savoir de moi</div>
     <div class="sx-group">
       <label class="sx-field"><span>Prénom</span><input id="pName" data-cfg="name" autocomplete="given-name" placeholder="Ton prénom"></label>
       <label class="sx-field"><span>Ville (sert aussi pour la météo)</span><input id="cfgCity" data-cfg="city" autocomplete="off" placeholder="Ta ville"></label>
       <label class="sx-field"><span>Métier ou occupation</span><input data-cfg="pMetier" autocomplete="off" placeholder="Ex. : électricien, étudiant, retraité"></label>
       <label class="sx-field"><span>Passions</span><input data-cfg="pPassions" autocomplete="off" placeholder="Ex. : électronique, impression 3D, jardin"></label>
       <label class="sx-field"><span>Projets en cours</span><input data-cfg="pProjets" autocomplete="off" placeholder="Ex. : construire un robot"></label>
-      <label class="sx-field"><span>Comment Louis doit me parler</span><input data-cfg="pTon" autocomplete="off" placeholder="Ex. : réponses courtes, un peu d’humour"></label>
+      <label class="sx-field"><span>Comment Belzé doit me parler</span><input data-cfg="pTon" autocomplete="off" placeholder="Ex. : réponses courtes, un peu d’humour"></label>
       <label class="sx-field"><span>Anniversaires</span><input data-cfg="annivs" autocomplete="off" placeholder="Ex. : Emma 12/03, Hugo 05/07"></label>
       <label class="sx-field"><span>Autre</span><textarea id="cfgFiche" data-cfg="fiche" rows="2" placeholder="Tout ce qui peut l’aider à mieux te connaître"></textarea></label>
     </div>
 
-    <div class="sx-gh">Ce que Louis a retenu <span id="memCount"></span></div>
+    <div class="sx-gh">Ce que Belzé a retenu <span id="memCount"></span></div>
     <div id="memCats"></div>
     <div class="sx-group">
       <button class="sx-row sx-link" id="memTidy">Ranger maintenant<span class="sx-val" id="memTidyState"></span></button>
       <button class="sx-row sx-link" id="memUndo" hidden>Annuler le dernier rangement</button>
     </div>
-    <p class="sx-foot">Touche un souvenir pour le corriger, ✕ pour l’oublier. Au-delà de 60 souvenirs, Louis range tout seul : il fusionne les doublons, regroupe par personne et garde l’essentiel. Une copie est gardée avant chaque rangement.</p>
+    <p class="sx-foot">Touche un souvenir pour le corriger, ✕ pour l’oublier. Au-delà de 60 souvenirs, Belzé range tout seul : il fusionne les doublons, regroupe par personne et garde l’essentiel. Une copie est gardée avant chaque rangement.</p>
 
     <div class="sx-gh">Comment ça marche</div>
     <div class="sx-group help">
       <div class="sx-row"><h3>Il apprend en discutant</h3><p>Quand tu lui dis quelque chose de durable (un proche, un goût, un projet), il le range dans la bonne catégorie. S’il le savait déjà, il met à jour au lieu de répéter. Tu peux aussi lui dire « retiens que… », « oublie que… » ou « qu’est-ce que tu sais sur moi ? ».</p></div>
       <div class="sx-row"><h3>Sujets sensibles</h3><p>Santé, argent, religion, politique : il ne les retient que si tu le lui demandes clairement.</p></div>
       <div class="sx-row"><h3>Où c’est stocké</h3><p>Dans le fichier « louis-memoire.md » sur ton téléphone, que tu peux ouvrir et modifier toi-même : il le relit au démarrage. Une copie de travail reste aussi dans le navigateur.</p></div>
-      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta fiche et tes souvenirs accompagnent chaque question envoyée à l’IA (Gemini ou Groq), pour qu’elle te réponde en te connaissant. Rien n’est gardé sur un serveur de Louis.</p></div>
+      <div class="sx-row"><h3>Ce qui part sur Internet</h3><p>Ta fiche et tes souvenirs accompagnent chaque question envoyée à l’IA (Gemini ou Groq), pour qu’elle te réponde en te connaissant. Rien n’est gardé sur un serveur de Belzé.</p></div>
     </div>
     <div class="sx-group">
       <button class="sx-row sx-link" id="memExport">Télécharger une copie (.md)</button>
       <label class="sx-row sx-link" for="memImport">Importer une sauvegarde (.md ou .json)</label>
       <input id="memImport" type="file" accept=".md,.json,text/markdown,application/json" hidden>
     </div>
-    <div class="sx-gh">Tout Louis</div>
+    <div class="sx-gh">Tout Belzé</div>
     <div class="sx-group">
       <button class="sx-row sx-link" id="allExport">Sauvegarder tout<span class="sx-val">un seul fichier</span></button>
       <label class="sx-row sx-link" for="allImport">Restaurer une sauvegarde complète</label>
@@ -550,7 +551,7 @@
     <div class="sx-gh">Bon à savoir</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Ce qu’il peut piloter</h3><p>Lumières, prises, volets, chauffage, médias, scènes et capteurs. Serrures et alarme sont toujours bloquées.</p></div>
-      <div class="sx-row"><h3>Tes informations</h3><p>L’adresse et le jeton restent sur ce téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Louis, qui les transmet sans rien enregistrer.</p></div>
+      <div class="sx-row"><h3>Tes informations</h3><p>L’adresse et le jeton restent sur ce téléphone. Si ton Home Assistant n’autorise pas la page, les demandes passent par le relais de Belzé, qui les transmet sans rien enregistrer.</p></div>
     </div>
     </div>
   </div></section>
@@ -561,7 +562,7 @@
       <button class="sx-row sx-link" id="bleBtn">Connecter le corps<span class="sx-val" id="bleState">non connecté</span></button>
       <label class="sx-row"><span class="sx-lbl">Corps virtuel<br><span class="hint">pour tout essayer sans le robot : les commandes s’affichent plus bas</span></span><input type="checkbox" class="sw" id="cfgBodySim"></label>
     </div>
-    <p class="sx-foot">Le corps apparaît sous le nom « Louis-Corps ». Pas encore programmé ? Depuis un ordinateur, ouvre <a href="/flash/" target="_blank" rel="noopener">louis-robot.vercel.app/flash</a>.</p>
+    <p class="sx-foot">Le corps apparaît sous le nom « Louis-Corps » (son nom technique, gardé pour l’instant). Pas encore programmé ? Depuis un ordinateur, ouvre <a href="/flash/" target="_blank" rel="noopener">louis-robot.vercel.app/flash</a>.</p>
 
     <div id="bodyPanel">
     <div class="sx-gh">État</div>

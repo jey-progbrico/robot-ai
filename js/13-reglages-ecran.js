@@ -261,18 +261,18 @@ $('clearJournal').onclick = () => { journal = []; store.set('louis.journal', jou
 $('allExport').onclick = () => {
   const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('louis.')) data[k] = localStorage.getItem(k); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ louis: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
-  a.download = `louis-sauvegarde-${today()}.json`; a.click();
+  a.download = `belze-sauvegarde-${today()}.json`; a.click();
 };
 $('allImport').onchange = async (e) => {
   try { const d = JSON.parse(await e.target.files[0].text()); if (!d.louis || !d.data) throw 0;
     if (!confirm('Remplacer tout ce qui est dans ce téléphone par cette sauvegarde ?')) return;
     for (const k in d.data) if (k.startsWith('louis.')) localStorage.setItem(k, d.data[k]);
     location.reload();
-  } catch { alert('Ce fichier n’est pas une sauvegarde complète de Louis.'); } finally { e.target.value = ''; }
+  } catch { alert('Ce fichier n’est pas une sauvegarde complète de Belzé.'); } finally { e.target.value = ''; }
 };
 $('memExport').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([memToMd()], { type: 'text/markdown' }));
-  a.download = `louis-memoire-${today()}.md`; a.click();
+  a.download = `belze-memoire-${today()}.md`; a.click();
 };
 $('memImport').onchange = async (e) => {
   try { const txt = await e.target.files[0].text();

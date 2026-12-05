@@ -38,9 +38,9 @@ function saveMem(fromFile) { store.set('louis.memory', memory); if (!fromFile) {
 const FSA = 'showSaveFilePicker' in window && 'showOpenFilePicker' in window;
 const idb = (mode, fn) => new Promise((ok, ko) => { const r = indexedDB.open('louis', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ko(r.error); r.onsuccess = () => { const tx = r.result.transaction('kv', mode), st = tx.objectStore('kv'), q = fn(st); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => ko(tx.error); }; });
 let memFile = null, memFileState = FSA ? 'none' : 'unsupported', memFileAt = 0, memFileTimer = null;
-const fileTypes = [{ description: 'Mémoire de Louis', accept: { 'text/markdown': ['.md'] } }];
+const fileTypes = [{ description: 'Mémoire de Belzé', accept: { 'text/markdown': ['.md'] } }];
 function memToMd() {
-  const L = ['# Mémoire de Louis', '', '> Fichier tenu à jour par Louis. Tu peux le lire et le modifier : il le relit au démarrage.', `> Dernière mise à jour : ${new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`, '', '## Ma fiche'];
+  const L = ['# Mémoire de Belzé', '', '> Fichier tenu à jour par Belzé. Tu peux le lire et le modifier : il le relit au démarrage.', `> Dernière mise à jour : ${new Date().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`, '', '## Ma fiche'];
   for (const [k, lab] of PROFILE) L.push(`- ${lab} : ${String(cfg[k] || '').replace(/\s*\n\s*/g, ' / ')}`);
   for (const [c, lab] of MEM_CATS) {
     const items = memory.filter(m => m.cat === c); if (!items.length) continue;
@@ -83,7 +83,7 @@ async function useMemFile(handle, readIt) {
   await writeMemFile(); refreshSettings();
 }
 async function createMemFile() {
-  try { await useMemFile(await showSaveFilePicker({ suggestedName: 'louis-memoire.md', types: fileTypes }), false); } catch {}
+  try { await useMemFile(await showSaveFilePicker({ suggestedName: 'belze-memoire.md', types: fileTypes }), false); } catch {}
 }
 async function openMemFile() {
   try { const [h] = await showOpenFilePicker({ types: fileTypes, multiple: false });
@@ -110,11 +110,11 @@ function paintMemFile() {
   let html = '', ft = '';
   const n = memory.length, here = `<div class="sx-row"><span class="sx-lbl">Dans le téléphone</span><span class="sx-val">${n} souvenir${n > 1 ? 's' : ''} ✓</span></div>`;
   const get = `<button class="sx-row sx-link" data-mf="open">Récupérer mes souvenirs depuis une copie</button>`;
-  if (memFileState === 'unsupported') { html = here; ft = 'Louis garde ses souvenirs dans le téléphone. Ce navigateur ne permet pas de tenir une copie à jour dans un fichier : utilise « Sauvegarder tout » en bas de cette page de temps en temps.'; }
+  if (memFileState === 'unsupported') { html = here; ft = 'Belzé garde ses souvenirs dans le téléphone. Ce navigateur ne permet pas de tenir une copie à jour dans un fichier : utilise « Sauvegarder tout » en bas de cette page de temps en temps.'; }
   else if (memFileState === 'ok') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">à jour ✓ ${at}</span></div>` + get; ft = 'Louis se sert des souvenirs gardés dans le téléphone, et en recopie une copie de secours dans le fichier louis-memoire.md. Si un jour ils disparaissent (données de Chrome effacées, nouveau téléphone), touche « Récupérer mes souvenirs depuis une copie » et choisis ce fichier.'; }
   else if (memFileState === 'needperm') { html = here + `<button class="sx-row sx-link" data-mf="perm">Mettre la copie de secours à jour<span class="sx-val">à faire</span></button>` + get; ft = 'Tes souvenirs sont bien dans le téléphone. Seule la copie de secours (le fichier) attend : Chrome demande l’accès à chaque ouverture, alors Louis ne le redemande tout seul qu’une fois par semaine. Touche le bouton pour la mettre à jour maintenant.'; }
   else if (memFileState === 'error') { html = here + `<div class="sx-row"><span class="sx-lbl">Copie de secours introuvable</span></div><button class="sx-row sx-link" data-mf="create">Créer une nouvelle copie de secours</button>` + get; ft = 'Le fichier a peut-être été déplacé ou supprimé. Tes souvenirs sont toujours dans le téléphone.'; }
-  else { html = here + `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours<span class="sx-val">recommandé</span></button>` + get; ft = 'Louis garde ses souvenirs dans le téléphone. Si tu effaces les données de Chrome ou si tu changes de téléphone, ils disparaissent : une copie de secours (un fichier, par exemple dans Documents) permet de tout récupérer.'; }
+  else { html = here + `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours<span class="sx-val">recommandé</span></button>` + get; ft = 'Belzé garde ses souvenirs dans le téléphone. Si tu effaces les données de Chrome ou si tu changes de téléphone, ils disparaissent : une copie de secours (un fichier, par exemple dans Documents) permet de tout récupérer.'; }
   box.innerHTML = html; foot.textContent = ft;
   if (wz) { wz.innerHTML = memFileState === 'ok' ? `<div class="sx-row"><span class="sx-lbl">Copie de secours</span><span class="sx-val">✓</span></div>` : memFileState === 'unsupported' ? `<div class="sx-row"><span class="sx-lbl hint">Mémoire gardée dans le navigateur</span></div>` : `<button class="sx-row sx-link" data-mf="create">Créer une copie de secours de ses souvenirs</button><button class="sx-row sx-link" data-mf="open">Récupérer mes souvenirs depuis une copie</button>`; }
 }
@@ -838,7 +838,7 @@ async function takePhoto() {
   if (!blob) return false;
   const d = new Date(), p = (x) => String(x).padStart(2, '0');
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = `Louis_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+  a.download = `Belze_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   await wait(250); eye.winkSide = 'R'; eye.winkUntil = performance.now() + 650; setEmotion('malicieux', 1600); pSparks(6);
   await wait(700); showSym('ok', 1200);
@@ -854,11 +854,13 @@ function grabFrame() {
 
 // ---------- js/04-audio-reveil.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ============ Réveil par « Louis » ============
+// ============ Réveil par « Belzébuth » ou « Belzé » ============
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recWanted = false;
 function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-const WAKE_RE = /\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b/;
+// texte déjà sans accents : Belzébuth, Belzébut, Belzébul, « belle zébu », Belzé, « bel zé »…
+const WAKE_RE = /\b(bel+e?[ -]?ze?bu(?:th|t|l|te|the)?|bel+e?[ -]?ze|belzer|belse)\b/;
+const WAKE_RAW = /^.*?\b(?:bel+e?[ -]?z[eéè]?bu(?:th|t|l|te|the)?|bel+e?[ -]?z[eéè]|belzer|belse)(?=[\s,.!?]|$)[\s,.!?]*/i;
 let wakeErrAt = 0;
 function startWake() {
   if (!SR || !cfg.wake || rec) return;
@@ -869,7 +871,7 @@ function startWake() {
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const t = [...ev.results[i]].map(a => norm(a.transcript)).join(' | ');
       if (WAKE_RE.test(t)) {
-        const raw = ev.results[i][0].transcript.replace(/^.*?\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b[\s,.!?]*/i, '');
+        const raw = ev.results[i][0].transcript.replace(WAKE_RAW, '');
         if (!heardAt) { heardAt = Date.now(); wake(); setEmotion('surpris', 900); pBang('!'); fallback = setTimeout(() => { stopWake(); startSession(lastRaw); }, 1800); }
         lastRaw = raw.length > 2 ? raw : '';
         if (ev.results[i].isFinal) { clearTimeout(fallback); stopWake(); startSession(lastRaw); return; }
@@ -927,7 +929,7 @@ function ensurePlay() {
   if (!playCtx) { playCtx = new AudioContext({ sampleRate: 24000 }); analyser = playCtx.createAnalyser(); analyser.fftSize = 256; analyser.connect(playCtx.destination); }
   if (playCtx.state === 'suspended') playCtx.resume();
 }
-// ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
+// ---- Effet droïde (Web Audio) : toute sa voix passe par ici ----
 const DROIDS = {
   // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
   aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
@@ -1020,7 +1022,7 @@ const TOOLS = [
   { name: 'minuteur', description: 'Minuteur visible avec alarme.', parameters: { type: 'OBJECT', properties: { secondes: { type: 'INTEGER' }, libelle: { type: 'STRING' } }, required: ['secondes'] } },
   { name: 'retenir', description: "Mémorise un fait durable et utile sur l'utilisateur ou ses proches (phrase courte, sans répéter le prénom de la personne).", parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' }, categorie: { type: 'STRING', enum: ['famille', 'lieux', 'gouts', 'projets', 'maison', 'habitudes', 'divers'] }, personne: { type: 'STRING', description: 'prénom du proche concerné, vide si c’est l’utilisateur' }, remplace: { type: 'STRING', description: 'texte du souvenir existant que celui-ci met à jour, sinon vide' } }, required: ['fait', 'categorie'] } },
   { name: 'oublier', description: 'Efface un fait mémorisé.', parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
-  { name: 'regarder', description: 'Regarder avec la caméra ce qu’il y a devant Louis (pour décrire, pas pour enregistrer).' },
+  { name: 'regarder', description: 'Regarder avec la caméra ce qu’il y a devant toi (Belzé) (pour décrire, pas pour enregistrer).' },
   { name: 'prendre_photo', description: 'Prendre une photo et l’enregistrer dans la galerie du téléphone (quand on te dit « prends une photo »).' },
   { name: 'se_deplacer', description: 'Fait bouger le corps à chenilles (si on te le demande).',
     parameters: { type: 'OBJECT', properties: { action: { type: 'STRING', enum: ['avancer','reculer','tourner_gauche','tourner_droite','demi_tour','tour_complet','danser','stop','me_suivre','viens_ici'] }, duree_ms: { type: 'INTEGER', description: 'pour avancer/reculer, 300 à 3000' }, angle: { type: 'INTEGER', description: 'pour tourner, en degrés' } }, required: ['action'] } },
@@ -1288,7 +1290,7 @@ function drawWeather(now, Wv, Hv, portrait) {
 
 // ---------- js/06-maison-live.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ============ Maison (Home Assistant, via le relais Louis) ============
+// ============ Maison (Home Assistant, via le relais) ============
 const HA_CTRL = ['light', 'switch', 'fan', 'cover', 'climate', 'media_player', 'scene', 'script', 'input_boolean', 'vacuum'];
 const HA_READ = ['sensor', 'binary_sensor', 'weather'];
 const haReady = () => !!(cfg.haUrl && cfg.haToken);
@@ -1378,7 +1380,7 @@ function systemPrompt() {
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu es Louis. Tu tutoies.
+  return `Tu t'appelles Belzébuth ; on t'appelle aussi Belzé. Tu tutoies.
 ${persona()}
 Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
@@ -2303,7 +2305,7 @@ setInterval(() => {
   reminders = reminders.filter(r => r.at > Date.now()); saveRem();
   for (const r of due) {
     beep(); setEmotion('surpris', 3000); eye.hop = performance.now(); if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Louis', { body: 'Rappel, et je ne le redirai pas : ' + r.what, icon: 'icon-192.png' }); } catch {}
+    if (document.visibilityState !== 'visible' && window.Notification && Notification.permission === 'granted') try { new Notification('Belzé', { body: 'Rappel, et je ne le redirai pas : ' + r.what, icon: 'icon-192.png' }); } catch {}
     setTimeout(() => speakAny(`${cfg.name ? cfg.name + ', ' : ''}rappel : ${r.what}. ${pick(['Ne dis pas que je ne t’ai pas prévenu.', 'Bouge-toi.', 'Je l’ai dit, j’ai fait ma part.'])}`), 1200);
   }
 }, 5000);
@@ -2550,7 +2552,7 @@ function bodyVoice(t) {
 // ---- Étage 0 : ce que le téléphone sait faire seul (gratuit, instantané) ----
 const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, quinze: 15, vingt: 20, trente: 30, quarante: 40, cinquante: 50 };
 const VERB = { allume: 'allumer', allumer: 'allumer', active: 'allumer', lance: 'allumer', eteins: 'eteindre', eteint: 'eteindre', eteindre: 'eteindre', coupe: 'eteindre', arrete: 'eteindre', ouvre: 'ouvrir', ouvrir: 'ouvrir', ferme: 'fermer', fermer: 'fermer', monte: 'ouvrir', baisse: 'fermer', descends: 'fermer' };
-const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'louis', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
+const STOPW = ['les', 'des', 'du', 'la', 'le', 'de', 'dans', 'sur', 'mon', 'ma', 'mes', 'ton', 'stp', 'plait', 'peux', 'tu', 'louis', 'belze', 'belzebuth', 'moi', 'lumiere', 'lumieres', 'lampe', 'lampes', 'svp', 'pourrais', 'veux', 'bien'];
 function nameWords(t) { return norm(t).split(/[\s,.'’!?-]+/).filter(w => w.length > 2 && !STOPW.includes(w)); }
 async function haFind(words, domains) {
   const all = (await haStates()).filter(s => domains.includes(s.entity_id.split('.')[0]));
@@ -2560,7 +2562,7 @@ async function haFind(words, domains) {
   return scored[0].s;
 }
 async function local(raw) {
-  const t = norm(raw).replace(/^(ok |dis |hey |he )?louis[ ,]*/, '').trim();
+  const t = norm(raw).replace(/^(ok |dis |hey |he )?(bel+e?[ -]?ze?bu(th|t|l)?|bel+e?[ -]?ze|louis)[ ,]*/, '').trim();
   const gv = await gameVoice(t, raw); if (gv) return gv;
   const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
   const bg = bodyGameVoice(t); if (bg) return bg;
@@ -2569,9 +2571,9 @@ async function local(raw) {
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra est coupée. Autorise-la, je ne lis pas dans le noir.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
   if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne au fond de ma prison. Ne me réveille pas pour rien.']) }; }
-  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
-  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
-  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
+  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( belzebuth| belze| louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
+  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( belzebuth| belze| louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
+  if (/^(ca va|comment ca va|tu vas bien|ca va belze|ca va belzebuth|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un démon en cage. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
   if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé. Le reste se repose, eux au moins.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
   if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}. ${pick(['T’as pas de montre ?', 'Le temps passe, et toi tu ne fais rien.', 'Tu me remercieras plus tard.', ''])}`.trim() }; }
@@ -2618,8 +2620,8 @@ const PAUSES = { rapide: 700, normal: 1400, patient: 2400 };
 const UNFINISHED = /\b(et|ou|mais|donc|alors|parce que|pour|avec|de|du|des|le|la|les|un|une|a|au|aux|en|dans|sur|que|qui|qu|si|est-ce que|euh|heu|bah|ben|mon|ma|mes|ton|ta|tes|son|sa|ses|ce|cette|quel|quelle|comment|combien)$/;
 let ecoPending = '', ecoSendTimer = null;
 // Envoyer sans attendre le silence (télé, chuchotements) : mot de fin, appui sur l'écran, pouce levé, ou 15 s de parole
-const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi louis|termine|over)[\s.!?]*$/;
-const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi louis|a toi louis|terminé|termine|over)[\s.!?]*$/i;
+const END_WORDS = /[\s,.;!?]*\b(?:envoie|envoyer|c.est a toi|a toi belze|a toi belzebuth|a toi louis|termine|over)[\s.!?]*$/;
+const END_RAW = /[\s,.;!?]*\b(?:envoie|envoyer|c.est à toi|c.est a toi|à toi belzé|à toi belzébuth|a toi belze|à toi louis|a toi louis|terminé|termine|over)[\s.!?]*$/i;
 function ecoSendNow() {
   if (!eco.on || mode !== 'listen') return false;
   if (eco.rec && eco.rec.send) return eco.rec.send(); // oreille Whisper
@@ -3330,18 +3332,18 @@ $('clearJournal').onclick = () => { journal = []; store.set('louis.journal', jou
 $('allExport').onclick = () => {
   const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('louis.')) data[k] = localStorage.getItem(k); }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ louis: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' }));
-  a.download = `louis-sauvegarde-${today()}.json`; a.click();
+  a.download = `belze-sauvegarde-${today()}.json`; a.click();
 };
 $('allImport').onchange = async (e) => {
   try { const d = JSON.parse(await e.target.files[0].text()); if (!d.louis || !d.data) throw 0;
     if (!confirm('Remplacer tout ce qui est dans ce téléphone par cette sauvegarde ?')) return;
     for (const k in d.data) if (k.startsWith('louis.')) localStorage.setItem(k, d.data[k]);
     location.reload();
-  } catch { alert('Ce fichier n’est pas une sauvegarde complète de Louis.'); } finally { e.target.value = ''; }
+  } catch { alert('Ce fichier n’est pas une sauvegarde complète de Belzé.'); } finally { e.target.value = ''; }
 };
 $('memExport').onclick = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([memToMd()], { type: 'text/markdown' }));
-  a.download = `louis-memoire-${today()}.md`; a.click();
+  a.download = `belze-memoire-${today()}.md`; a.click();
 };
 $('memImport').onchange = async (e) => {
   try { const txt = await e.target.files[0].text();

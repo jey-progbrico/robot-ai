@@ -1,5 +1,5 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ============ Maison (Home Assistant, via le relais Louis) ============
+// ============ Maison (Home Assistant, via le relais) ============
 const HA_CTRL = ['light', 'switch', 'fan', 'cover', 'climate', 'media_player', 'scene', 'script', 'input_boolean', 'vacuum'];
 const HA_READ = ['sensor', 'binary_sensor', 'weather'];
 const haReady = () => !!(cfg.haUrl && cfg.haToken);
@@ -89,7 +89,7 @@ function systemPrompt() {
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu es Louis. Tu tutoies.
+  return `Tu t'appelles Belzébuth ; on t'appelle aussi Belzé. Tu tutoies.
 ${persona()}
 Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.

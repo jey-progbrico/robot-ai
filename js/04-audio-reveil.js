@@ -1,9 +1,11 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ============ Réveil par « Louis » ============
+// ============ Réveil par « Belzébuth » ou « Belzé » ============
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, recWanted = false;
 function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
-const WAKE_RE = /\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b/;
+// texte déjà sans accents : Belzébuth, Belzébut, Belzébul, « belle zébu », Belzé, « bel zé »…
+const WAKE_RE = /\b(bel+e?[ -]?ze?bu(?:th|t|l|te|the)?|bel+e?[ -]?ze|belzer|belse)\b/;
+const WAKE_RAW = /^.*?\b(?:bel+e?[ -]?z[eéè]?bu(?:th|t|l|te|the)?|bel+e?[ -]?z[eéè]|belzer|belse)(?=[\s,.!?]|$)[\s,.!?]*/i;
 let wakeErrAt = 0;
 function startWake() {
   if (!SR || !cfg.wake || rec) return;
@@ -14,7 +16,7 @@ function startWake() {
     for (let i = ev.resultIndex; i < ev.results.length; i++) {
       const t = [...ev.results[i]].map(a => norm(a.transcript)).join(' | ');
       if (WAKE_RE.test(t)) {
-        const raw = ev.results[i][0].transcript.replace(/^.*?\b(louis|louie|loui|louise|lewis|luis|louy|loys)\b[\s,.!?]*/i, '');
+        const raw = ev.results[i][0].transcript.replace(WAKE_RAW, '');
         if (!heardAt) { heardAt = Date.now(); wake(); setEmotion('surpris', 900); pBang('!'); fallback = setTimeout(() => { stopWake(); startSession(lastRaw); }, 1800); }
         lastRaw = raw.length > 2 ? raw : '';
         if (ev.results[i].isFinal) { clearTimeout(fallback); stopWake(); startSession(lastRaw); return; }
@@ -72,7 +74,7 @@ function ensurePlay() {
   if (!playCtx) { playCtx = new AudioContext({ sampleRate: 24000 }); analyser = playCtx.createAnalyser(); analyser.fftSize = 256; analyser.connect(playCtx.destination); }
   if (playCtx.state === 'suspended') playCtx.resume();
 }
-// ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
+// ---- Effet droïde (Web Audio) : toute sa voix passe par ici ----
 const DROIDS = {
   // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
   aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },

@@ -1,12 +1,12 @@
-# robot-ai
+# Belzé (dépôt robot-ai)
 
-Interface du robot de bureau open source français.
+Belzé (Belzébuth) : un démon grognon enfermé dans tes appareils. Compagnon de bureau open source français.
 
 Un smartphone posé devant un corps imprimé en 3D devient un compagnon de bureau grognon : un gros œil de dessin animé à l'écran, conversation à la voix, maison connectée, caméra. Tout tient dans une page web ouverte dans Chrome sur Android.
 
 ## Ce qu'il sait faire
 
-- **Conversation à la voix**, réveil par son prénom ou appui long sur le visage.
+- **Conversation à la voix**, réveil par « Belzébuth » ou « Belzé », ou appui long sur l'œil.
 - **Moteur en cascade, le moins cher d'abord** :
   1. le téléphone seul, sans IA (heure, date, minuteur, météo, commandes simples de la maison, salutations) : gratuit et instantané ;
   2. une IA gratuite (clé Gemini d'un projet sans facturation, puis Groq en secours) ;
