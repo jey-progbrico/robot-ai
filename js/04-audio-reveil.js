@@ -74,9 +74,9 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
-  // rauque : voix organique pour l'œil unique. Plus grave, grain irrégulier (modulation par un bruit lent = voix éraillée),
-  // poitrine renforcée, aigus adoucis, légère saturation. Pas de métal ni de bips de radio.
-  rauque:       { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, rasp: 70, chest: 7, drive: 2.2, lp: 6200 },
+  // grave / très grave : voix naturelle (aucun effet robot), plus basse, débit normal, un peu de coffre
+  grave:        { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
+  tresgrave:    { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 },
   protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 },
   petit:        { wet: 80, pitch: 122, metal: 45, ring: 40, crush: 15, radio: 10 },
   lourd:        { wet: 85, pitch: 80, metal: 60, ring: 55, crush: 10, radio: 40 },
@@ -120,9 +120,9 @@ function applyDroid() {
   const w = f.wet / 100; s(n.dry.gain, 1 - w); s(n.wet.gain, w);
   const r = f.ring / 100, rp = (f.rasp || 0) / 100; s(n.ringClean.gain, 1 - r * 0.85 - rp * 0.25); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90); s(n.noiseAmt.gain, rp * 8);
   s(n.chest.gain, f.chest || 0);
-  const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
+  const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, f.clean ? 0 : 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
   const c = f.crush / 100; n.crush.parameters.get('bits').setValueAtTime(c > 0 ? 16 - c * 12 : 16, t); n.crush.parameters.get('step').setValueAtTime(1 + Math.round(c * 7), t);
-  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, f.lp || 11000 - ra * 8000); s(n.peak.gain, f.rasp ? -2 : 2 + ra * 7);
+  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, f.lp || 11000 - ra * 8000); s(n.peak.gain, f.presence ?? 2 + ra * 7);
   const k = f.drive ?? ra * 6 + c * 2, cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = k <= 0 ? x : (1 + k) * x / (1 + k * Math.abs(x)); } n.drive.curve = cv;
 }
 function playBuf(buf) {

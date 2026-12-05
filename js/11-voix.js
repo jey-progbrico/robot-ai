@@ -1,6 +1,15 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ---- Voix : Tom (local, gratuit) + effet droïde ----
-const PIPER_VOICES = { tom: 'fr_FR-tom-medium', siwis: 'fr_FR-siwis-medium', upmc: 'fr_FR-upmc-medium' };
+const PIPER_VOICES = { tom: 'fr_FR-tom-medium', gilles: 'fr_FR-gilles-low', pierre: 'fr_FR-upmc-medium', mls: 'fr_FR-mls-medium', siwis: 'fr_FR-siwis-medium', upmc: 'fr_FR-upmc-medium' };
+// voix à plusieurs locuteurs : UPMC = Jessica et Pierre ; MLS = 125 personnes différentes (on choisit le numéro dans les réglages)
+function piperSid() {
+  const map = (vcfg && vcfg.speaker_id_map) || {}, n = Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys(map).length || 1);
+  if (cfg.voiceEngine === 'pierre') return map.pierre ?? 1;
+  if (cfg.voiceEngine === 'upmc') return map.jessica ?? 0;
+  if (cfg.voiceEngine === 'mls') return ((cfg.mlsSpk || 0) % n + n) % n;
+  return 0;
+}
+function piperSpeakers() { return Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys((vcfg && vcfg.speaker_id_map) || {}).length || 1); }
 let piper = null, piperReady = false;
 async function loadPiper() { if (!piper) piper = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); return piper; }
 async function preparePiper() {
@@ -35,8 +44,11 @@ async function piperBuf(text) {
   if (!fastFail) {
     try {
       await piperLoad(id); const ids = await phonemes(text), inf = vcfg.inference;
-      const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95, inf.noise_w]) };
-      if (Object.keys(vcfg.speaker_id_map || {}).length) feeds.sid = new ort.Tensor('int64', [0]);
+      // voix plus grave ou plus aiguë : on la fait parler d'autant plus vite (ou lentement) avant de changer sa hauteur,
+      // pour qu'au final le débit reste naturel (sinon la voix grave traîne et l'aiguë court)
+      const rate = droidFx().pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
+      const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
+      if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [piperSid()]);
       const out = (await sess.run(feeds)).output.data; ensurePlay();
       const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
     } catch (e) { fastFail = true; logEx({ err: 'voix rapide indisponible, voix normale : ' + String(e.message).slice(0, 120) }); }

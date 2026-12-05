@@ -3,14 +3,15 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
 const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '', perso: 'taquin', bavard: 'normal', needs: 'normal', morning: true, fetes: true, kid: false, kidBed: '20:30', kidPin: '', annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive' };
-const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat'];
+  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '', perso: 'taquin', bavard: 'normal', needs: 'normal', morning: true, fetes: true, kid: false, kidBed: '20:30', kidPin: '', annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', mlsSpk: 0 };
+const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat','Algenib','Gacrux','Rasalgethi','Alnilam','Schedar','Sadaltager','Zubenelgenubi'];
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
+if (cfg.droid === 'rauque') cfg.droid = 'grave'; // ancien effet remplacé (05/12)
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
 if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
 let memory = store.get('louis.memory', []);
@@ -546,24 +547,25 @@ function rimSprite(R, lid) {
     // lumière venant d'en haut à gauche
     const lg = g.createLinearGradient(-Ro, -Ro, Ro, Ro); lg.addColorStop(0, 'rgba(255,255,255,0.28)'); lg.addColorStop(0.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(0,0,0,0.42)');
     g.fillStyle = lg; g.fillRect(-Ro, -Ro, Ro * 2, Ro * 2);
-    // plaques : chaque plaque a son ton, séparées par des rainures gravées (trait sombre + reflet clair)
-    const N = 9, angs = []; for (let i = 0; i < N; i++) angs.push(i / N * Math.PI * 2 + (rr() - 0.5) * 0.25 - Math.PI / 2);
-    for (let i = 0; i < N; i++) {
-      const a0 = angs[i], a1 = angs[(i + 1) % N] + (i === N - 1 ? Math.PI * 2 : 0);
-      g.beginPath(); g.arc(0, 0, Ro, a0, a1); g.arc(0, 0, R, a1, a0, true); g.closePath();
-      g.fillStyle = rr() < 0.5 ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.07)'; g.fill();
-    }
+    // peau continue : rides qui suivent le tour de l'œil (coupées, irrégulières), petites rides en éventail au bord intérieur
     g.lineCap = 'round';
-    for (const a of angs) {
-      const bend = (rr() - 0.5) * 0.12, path = () => { g.beginPath(); g.moveTo(Math.cos(a) * R, Math.sin(a) * R); g.quadraticCurveTo(Math.cos(a + bend) * R * 1.11, Math.sin(a + bend) * R * 1.11, Math.cos(a + bend * 0.5) * Ro, Math.sin(a + bend * 0.5) * Ro); };
-      g.strokeStyle = 'rgba(10,10,10,0.75)'; g.lineWidth = R * 0.022; path(); g.stroke();
-      g.save(); g.translate(-R * 0.012, -R * 0.012); g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = R * 0.01; path(); g.stroke(); g.restore();
+    for (let i = 0; i < 46; i++) {
+      const a = rr() * Math.PI * 2, l = 0.12 + rr() * 0.4, d = R * (1.05 + rr() * 0.13), w = R * (0.006 + rr() * 0.01);
+      g.strokeStyle = 'rgba(15,10,5,0.28)'; g.lineWidth = w; g.beginPath(); g.arc(0, 0, d, a, a + l); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.13)'; g.lineWidth = w * 0.7; g.beginPath(); g.arc(0, 0, d - w * 1.3, a + 0.01, a + l - 0.01); g.stroke();
     }
-    // petites éraflures et éclats
-    g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = R * 0.007;
-    for (let i = 0; i < 14; i++) { const a = rr() * Math.PI * 2, d = R * (1.04 + rr() * 0.14), l = 0.03 + rr() * 0.06; g.beginPath(); g.arc(0, 0, d, a, a + l); g.stroke(); }
-    g.fillStyle = 'rgba(255,255,255,0.35)';
-    for (let i = 0; i < 26; i++) { const a = rr() * Math.PI * 2, d = R * (1.03 + rr() * 0.17); g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, R * (0.004 + rr() * 0.006), 0, 7); g.fill(); }
+    for (let i = 0; i < 90; i++) {
+      const a = i / 90 * Math.PI * 2 + (rr() - 0.5) * 0.05, l = R * (0.03 + rr() * 0.05), bend = (rr() - 0.5) * 0.06;
+      g.strokeStyle = 'rgba(20,12,8,0.3)'; g.lineWidth = R * 0.006; g.beginPath();
+      g.moveTo(Math.cos(a) * R * 1.03, Math.sin(a) * R * 1.03); g.quadraticCurveTo(Math.cos(a + bend) * (R * 1.03 + l * 0.5), Math.sin(a + bend) * (R * 1.03 + l * 0.5), Math.cos(a + bend * 2) * (R * 1.03 + l), Math.sin(a + bend * 2) * (R * 1.03 + l)); g.stroke();
+    }
+    // pores et petits reflets humides
+    for (let i = 0; i < 70; i++) { const a = rr() * Math.PI * 2, d = R * (1.03 + rr() * 0.17); g.fillStyle = rr() < 0.5 ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.22)'; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, R * (0.003 + rr() * 0.005), 0, 7); g.fill(); }
+    // liseré humide rosé entre la peau et le blanc de l'œil
+    const wl = g.createRadialGradient(0, 0, R * 0.985, 0, 0, R * 1.05);
+    wl.addColorStop(0, 'rgba(196,120,110,0.95)'); wl.addColorStop(0.45, 'rgba(170,96,88,0.55)'); wl.addColorStop(1, 'rgba(150,80,70,0)');
+    g.fillStyle = wl; g.beginPath(); g.arc(0, 0, R * 1.05, 0, Math.PI * 2); g.arc(0, 0, R * 0.985, 0, Math.PI * 2, true); g.fill('evenodd');
+    g.strokeStyle = 'rgba(255,240,235,0.55)'; g.lineWidth = R * 0.008; g.beginPath(); g.arc(0, 0, R * 1.012, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
     g.restore();
     // reflets sur le haut de l'anneau
     g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,0.32)'; g.lineWidth = R * 0.022;
@@ -663,6 +665,10 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   ctx.fillStyle = mix(irisC, 0, 0.6); ctx.globalAlpha = 0.55;
   for (const k of CRYPTS) { ctx.beginPath(); ctx.ellipse(Math.cos(k.a) * ir * k.d, Math.sin(k.a) * ir * k.d, ir * k.s, ir * k.s * 0.6, k.a, 0, Math.PI * 2); ctx.fill(); }
   ctx.globalAlpha = 1;
+  // lumière qui traverse la cornée et se pose dans l'iris, du côté opposé au reflet
+  const ca = ctx.createRadialGradient(-ir * 0.3, ir * 0.42, 0, -ir * 0.3, ir * 0.42, ir * 0.62);
+  ca.addColorStop(0, `rgba(255,255,255,0.28)`); ca.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = ca; ctx.beginPath(); ctx.arc(0, 0, ir, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
   ctx.lineWidth = R * 0.045; ctx.strokeStyle = '#141414'; ctx.beginPath(); ctx.arc(0, 0, ir * 0.985, 0, Math.PI * 2); ctx.stroke();
   // pupille (respire un peu)
   const pr = ir * 0.44 * c.pupil * (1 + Math.sin(now / 900) * 0.025);
@@ -675,8 +681,12 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   ctx.fillStyle = 'rgba(255,255,255,0.96)';
   ctx.beginPath(); ctx.ellipse(ix + ir * 0.32, iy - ir * 0.36, ir * 0.22, ir * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(ix - ir * 0.32, iy + ir * 0.34, ir * 0.07, 0, Math.PI * 2); ctx.fill();
+  // reflet humide sur le globe : il glisse un peu à l'opposé du regard (effet de verre bombé)
+  const gx = -cyc.ix * R * 0.06, gy = -cyc.iy * R * 0.05;
   ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = R * 0.03; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.arc(0, 0, R * 0.8, Math.PI * 1.12, Math.PI * 1.32); ctx.stroke();
+  ctx.beginPath(); ctx.arc(gx, gy, R * 0.8, Math.PI * 1.12, Math.PI * 1.32); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = R * 0.015; ctx.beginPath(); ctx.arc(gx, gy, R * 0.8, Math.PI * 1.36, Math.PI * 1.42); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.ellipse(R * 0.52 + gx, R * 0.5 + gy, R * 0.1, R * 0.04, -0.8, 0, Math.PI * 2); ctx.fill();
   // ombre douce au creux de l'orbite
   const ao = ctx.createRadialGradient(0, 0, R * 0.72, 0, 0, R); ao.addColorStop(0, 'rgba(60,45,30,0)'); ao.addColorStop(1, 'rgba(60,45,30,0.42)');
   ctx.fillStyle = ao; ctx.fillRect(-R, -R, R * 2, R * 2);
@@ -1118,9 +1128,9 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
-  // rauque : voix organique pour l'œil unique. Plus grave, grain irrégulier (modulation par un bruit lent = voix éraillée),
-  // poitrine renforcée, aigus adoucis, légère saturation. Pas de métal ni de bips de radio.
-  rauque:       { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, rasp: 70, chest: 7, drive: 2.2, lp: 6200 },
+  // grave / très grave : voix naturelle (aucun effet robot), plus basse, débit normal, un peu de coffre
+  grave:        { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
+  tresgrave:    { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 },
   protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 },
   petit:        { wet: 80, pitch: 122, metal: 45, ring: 40, crush: 15, radio: 10 },
   lourd:        { wet: 85, pitch: 80, metal: 60, ring: 55, crush: 10, radio: 40 },
@@ -1164,9 +1174,9 @@ function applyDroid() {
   const w = f.wet / 100; s(n.dry.gain, 1 - w); s(n.wet.gain, w);
   const r = f.ring / 100, rp = (f.rasp || 0) / 100; s(n.ringClean.gain, 1 - r * 0.85 - rp * 0.25); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90); s(n.noiseAmt.gain, rp * 8);
   s(n.chest.gain, f.chest || 0);
-  const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
+  const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, f.clean ? 0 : 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
   const c = f.crush / 100; n.crush.parameters.get('bits').setValueAtTime(c > 0 ? 16 - c * 12 : 16, t); n.crush.parameters.get('step').setValueAtTime(1 + Math.round(c * 7), t);
-  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, f.lp || 11000 - ra * 8000); s(n.peak.gain, f.rasp ? -2 : 2 + ra * 7);
+  const ra = f.radio / 100; s(n.hp.frequency, 80 + ra * 420); s(n.lp.frequency, f.lp || 11000 - ra * 8000); s(n.peak.gain, f.presence ?? 2 + ra * 7);
   const k = f.drive ?? ra * 6 + c * 2, cv = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; cv[i] = k <= 0 ? x : (1 + k) * x / (1 + k * Math.abs(x)); } n.drive.curve = cv;
 }
 function playBuf(buf) {
@@ -2909,7 +2919,16 @@ async function ecoAsk(text) {
 // ---------- js/11-voix.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ---- Voix : Tom (local, gratuit) + effet droïde ----
-const PIPER_VOICES = { tom: 'fr_FR-tom-medium', siwis: 'fr_FR-siwis-medium', upmc: 'fr_FR-upmc-medium' };
+const PIPER_VOICES = { tom: 'fr_FR-tom-medium', gilles: 'fr_FR-gilles-low', pierre: 'fr_FR-upmc-medium', mls: 'fr_FR-mls-medium', siwis: 'fr_FR-siwis-medium', upmc: 'fr_FR-upmc-medium' };
+// voix à plusieurs locuteurs : UPMC = Jessica et Pierre ; MLS = 125 personnes différentes (on choisit le numéro dans les réglages)
+function piperSid() {
+  const map = (vcfg && vcfg.speaker_id_map) || {}, n = Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys(map).length || 1);
+  if (cfg.voiceEngine === 'pierre') return map.pierre ?? 1;
+  if (cfg.voiceEngine === 'upmc') return map.jessica ?? 0;
+  if (cfg.voiceEngine === 'mls') return ((cfg.mlsSpk || 0) % n + n) % n;
+  return 0;
+}
+function piperSpeakers() { return Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys((vcfg && vcfg.speaker_id_map) || {}).length || 1); }
 let piper = null, piperReady = false;
 async function loadPiper() { if (!piper) piper = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); return piper; }
 async function preparePiper() {
@@ -2944,8 +2963,11 @@ async function piperBuf(text) {
   if (!fastFail) {
     try {
       await piperLoad(id); const ids = await phonemes(text), inf = vcfg.inference;
-      const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95, inf.noise_w]) };
-      if (Object.keys(vcfg.speaker_id_map || {}).length) feeds.sid = new ort.Tensor('int64', [0]);
+      // voix plus grave ou plus aiguë : on la fait parler d'autant plus vite (ou lentement) avant de changer sa hauteur,
+      // pour qu'au final le débit reste naturel (sinon la voix grave traîne et l'aiguë court)
+      const rate = droidFx().pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
+      const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
+      if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [piperSid()]);
       const out = (await sess.run(feeds)).output.data; ensurePlay();
       const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
     } catch (e) { fastFail = true; logEx({ err: 'voix rapide indisponible, voix normale : ' + String(e.message).slice(0, 120) }); }
@@ -3163,8 +3185,8 @@ document.querySelectorAll('[data-pad]').forEach(b => {
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
 const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'vie', 'moi', 'maison', 'corps', 'aide', 'apropos', 'vision'];
-const VOICE_OPTS = [['tom', 'Tom', 'sur le téléphone · gratuite'], ['siwis', 'Siwis', 'sur le téléphone · gratuite'], ['upmc', 'UPMC', 'sur le téléphone · gratuite'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
-const DROID_OPTS = [['rauque', 'Rauque', 'grave, éraillé, organique'], ['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
+const VOICE_OPTS = [['tom', 'Tom', 'homme · sur le téléphone · gratuite'], ['gilles', 'Gilles', 'homme, plus âgé · à télécharger une fois'], ['pierre', 'Pierre', 'homme · à télécharger une fois'], ['mls', 'Voix au choix', '125 voix différentes · à télécharger une fois'], ['siwis', 'Siwis', 'femme · sur le téléphone · gratuite'], ['upmc', 'Jessica', 'femme · à télécharger une fois'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
+const DROID_OPTS = [['grave', 'Grave', 'voix naturelle, plus basse, débit normal'], ['tresgrave', 'Très grave', 'voix naturelle, caverneuse'], ['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
 let curPage = '';
 // ---- Comment interagir : une case par thème ----
@@ -3242,6 +3264,7 @@ function refreshSettings() {
   radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
   radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
   radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses'], ['cyclope', 'Œil unique', 'un gros œil de dessin animé, avec paupières']], cfg.eyes, (v) => { pickEyes(v); refreshSettings(); });
+  $('mlsPick').hidden = cfg.voiceEngine !== 'mls'; $('mlsNum').textContent = `Voix n° ${(cfg.mlsSpk || 0) + 1}`;
   radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
   $('cfgCamera').checked = cfg.camera !== false; for (const id in SWITCHES) if (/^cfgSee/.test(id)) { $(id).checked = !!cfg[SWITCHES[id]]; $(id).disabled = cfg.camera === false; }
   radioList($('seeAIList'), [['5', 'Toutes les 5 minutes', 'très bavard'], ['10', 'Toutes les 10 minutes', 'conseillé'], ['20', 'Toutes les 20 minutes', 'discret'], ['30', 'Toutes les 30 minutes', 'très discret']], String(cfg.seeAIMin || 10), (v) => { cfg.seeAIMin = +v; saveCfg(); refreshSettings(); });
@@ -3372,11 +3395,11 @@ $('haTest').onclick = async () => {
 };
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
 let testing = false;
-// choisir un style d'yeux : l'œil unique prend la voix rauque, les autres reprennent la voix droïde
+// choisir un style d'yeux : l'œil unique prend l'effet « Grave » (voix naturelle), les autres reprennent l'effet droïde
 function pickEyes(v) {
   const old = cfg.eyes; cfg.eyes = v;
-  if (v === 'cyclope' && old !== 'cyclope' && cfg.droid !== 'aucun') cfg.droid = 'rauque';
-  else if (old === 'cyclope' && v !== 'cyclope' && cfg.droid === 'rauque') cfg.droid = 'protocolaire';
+  if (v === 'cyclope' && old !== 'cyclope' && cfg.droid === 'protocolaire') cfg.droid = 'grave';
+  else if (old === 'cyclope' && v !== 'cyclope' && (cfg.droid === 'grave' || cfg.droid === 'tresgrave')) cfg.droid = 'protocolaire';
   saveCfg(); try { applyDroid(); } catch {}
 }
 async function testVoice() {
@@ -3433,6 +3456,8 @@ $('memImport').onchange = async (e) => {
     refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
+// « Voix au choix » : on passe d'une voix à l'autre et il la fait entendre tout de suite
+for (const [id, d] of [['mlsPrev', -1], ['mlsNext', 1]]) $(id).onclick = () => { const n = typeof piperSpeakers === 'function' ? piperSpeakers() : 125; cfg.mlsSpk = (((cfg.mlsSpk || 0) + d) % n + n) % n; saveCfg(); refreshSettings(); testVoice(); };
 
 // ---------- js/14-demarrage.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
