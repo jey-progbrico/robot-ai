@@ -160,7 +160,11 @@ async function startSession(firstText = '') {
     if (msg.goAway) endSession();
   };
   ws.onerror = () => setStatus('Gemini ne répond pas, encore');
-  ws.onclose = (ev) => { if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession(); };
+  ws.onclose = (ev) => {
+    // quota gratuit du mode direct épuisé : on repasse tout seul en mode éco (autres modèles, autres quotas)
+    if (ev.code !== 1000 && /quota|exceeded|RESOURCE_EXHAUSTED|429/i.test(ev.reason || '')) { cfg.eco = true; saveCfg(); paintEco(); setStatus(''); cleanupSession(); say('Le mode direct n’a plus de quota gratuit. Je repasse en éco, comme un radin. Reparle-moi.', 4000); return; }
+    if (ev.code !== 1000 && ev.reason) setStatus('Gemini : ' + ev.reason.slice(0, 140)); cleanupSession();
+  };
   lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
 }
