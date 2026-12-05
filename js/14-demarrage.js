@@ -14,7 +14,7 @@ function wzShow(n) {
   $('wzName').value = cfg.name; $('wzCity').value = cfg.city; $('wzFiche').value = cfg.fiche;
   const tl = $('wzTheme'); tl.innerHTML = '';
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); wzShow(wzStep); }; tl.appendChild(b); }
-  radioList($('wzEyes'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); wzShow(wzStep); });
+  radioList($('wzEyes'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses'], ['cyclope', 'Œil unique', 'un gros œil de dessin animé, avec paupières']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); wzShow(wzStep); });
 }
 function openWizard() { $('wiz').classList.add('on'); wzShow(0); }
 $('wzName').oninput = () => { cfg.name = $('wzName').value.trim(); saveCfg(); };

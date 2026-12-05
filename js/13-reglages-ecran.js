@@ -61,11 +61,11 @@ function refreshSettings() {
   $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
   $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
-  radioList($('persoList'), [['taquin', 'Taquin', 'curieux et chaleureux'], ['calme', 'Calme', 'doux et rassurant'], ['rigolo', 'Rigolo', 'blagues et jeux de mots'], ['serieux', 'Sérieux', 'droit au but'], ['poete', 'Poète', 'rêveur']], cfg.perso, (v) => { cfg.perso = v; saveCfg(); refreshSettings(); });
+  radioList($('persoList'), [['taquin', 'Taquin', 'curieux et chaleureux'], ['calme', 'Calme', 'doux et rassurant'], ['rigolo', 'Rigolo', 'blagues et jeux de mots'], ['serieux', 'Sérieux', 'droit au but'], ['poete', 'Poète', 'rêveur'], ['grognon', 'Grognon', 'blagueur, un peu dur, mais il rend service']], cfg.perso, (v) => { cfg.perso = v; saveCfg(); refreshSettings(); });
   radioList($('bavardList'), [['peu', 'Peu', 'une phrase, et rarement de lui-même'], ['normal', 'Normalement', ''], ['beaucoup', 'Beaucoup', 'développe et relance']], cfg.bavard, (v) => { cfg.bavard = v; saveCfg(); refreshSettings(); });
   radioList($('needsList'), [['normal', 'Il le dit', 'émotions et petites phrases'], ['discret', 'Discret', 'seulement ses yeux'], ['off', 'Désactivés', '']], cfg.needs, (v) => { cfg.needs = v; saveCfg(); refreshSettings(); });
   $('cfgMorning').checked = cfg.morning !== false; $('cfgFetes').checked = cfg.fetes !== false; $('cfgKid').checked = !!cfg.kid; if (document.activeElement !== $('cfgKidBed')) $('cfgKidBed').value = cfg.kidBed || '';
-  $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
+  $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète', grognon: 'grognon' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
   radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
   radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
   radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
@@ -80,7 +80,7 @@ function refreshSettings() {
   if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
   radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
   radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
-  radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); refreshSettings(); });
+  radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses'], ['cyclope', 'Œil unique', 'un gros œil de dessin animé, avec paupières']], cfg.eyes, (v) => { cfg.eyes = v; saveCfg(); refreshSettings(); });
   radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
   $('cfgCamera').checked = cfg.camera !== false; for (const id in SWITCHES) if (/^cfgSee/.test(id)) { $(id).checked = !!cfg[SWITCHES[id]]; $(id).disabled = cfg.camera === false; }
   radioList($('seeAIList'), [['5', 'Toutes les 5 minutes', 'très bavard'], ['10', 'Toutes les 10 minutes', 'conseillé'], ['20', 'Toutes les 20 minutes', 'discret'], ['30', 'Toutes les 30 minutes', 'très discret']], String(cfg.seeAIMin || 10), (v) => { cfg.seeAIMin = +v; saveCfg(); refreshSettings(); });
@@ -92,6 +92,11 @@ function refreshSettings() {
   $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
   { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
+  for (const [id, table, names, key] of [['irisList', IRIS_COLORS, IRIS_NAMES, 'iris'], ['lidList', LID_COLORS, LID_NAMES, 'lid']]) {
+    const el = $(id); el.innerHTML = '';
+    for (const k in table) { const b = document.createElement('button'); b.style.background = table[k]; b.title = names[k]; b.setAttribute('aria-label', names[k]); if (k === cfg[key]) b.className = 'sel'; b.onclick = () => { cfg[key] = k; saveCfg(); refreshSettings(); }; el.appendChild(b); }
+  }
+  $('cyclopeOpts').hidden = cfg.eyes !== 'cyclope';
   const tl = $('themeList'); tl.innerHTML = '';
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
