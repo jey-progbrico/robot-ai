@@ -26,11 +26,26 @@ Un smartphone posé devant un corps imprimé en 3D devient un compagnon de burea
 
 ## Installation
 
-1. Ouvre l'adresse de l'app dans Chrome sur Android, puis « Ajouter à l'écran d'accueil ».
-2. Dans les réglages (roue dentée), crée et colle ta clé Gemini gratuite (lien direct dans l'app), et si tu veux une clé Groq.
-3. Pour la maison : l'adresse de ton Home Assistant (ou d'un relais) et un jeton d'accès longue durée.
+### Sur Android : l'application (conseillé)
 
-Les clés, le jeton et la mémoire restent **uniquement sur le téléphone** (stockage du navigateur). Rien n'est envoyé ailleurs qu'aux services choisis.
+**📲 [Télécharger Belzé pour Android](https://belzebuth.vercel.app/apk)** (lien court à partager : `belzebuth.vercel.app/apk`)
+
+1. Ouvre le lien sur le téléphone, puis touche le fichier `Belze.apk` téléchargé.
+2. Android demande d'autoriser Chrome à installer des applications : accepte (une seule fois). Play Protect peut afficher un avertissement : l'appli n'est pas sur le Play Store, c'est normal.
+3. Ouvre Belzé, accepte le micro et la caméra, puis suis l'assistant (une clé Gemini gratuite suffit, le lien pour la créer est dans l'appli).
+
+Les mises à jour se font toutes seules : le code de Belzé se recharge depuis le site, et Réglages › Mettre à jour propose la nouvelle version de l'appli quand il y en a une. Pas besoin de désinstaller.
+
+### Sans installer : dans le navigateur
+
+Ouvre **https://belzebuth.vercel.app** dans Chrome (Android ou ordinateur), puis « Ajouter à l'écran d'accueil » si tu veux.
+
+### Ensuite
+
+- Les clés (Gemini gratuite, Groq si tu veux) se collent dans l'assistant de départ ou dans Réglages › Cerveau et clés.
+- Pour la maison : l'adresse de ton Home Assistant (ou d'un relais) et un jeton d'accès longue durée.
+
+Les clés, le jeton et la mémoire restent **uniquement sur le téléphone**. Rien n'est envoyé ailleurs qu'aux services choisis (détail dans l'appli : Aide › Voir toutes les conditions). Application réservée aux adultes.
 
 ## Fichiers
 
