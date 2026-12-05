@@ -2,16 +2,16 @@
 // ---------- js/01-reglages-memoire.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
-const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, voice: 'Puck', model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, mouth: true,
-  theme: 'ambre', city: '', eco: true, voiceEngine: 'tom', droid: 'protocolaire', eyes: 'led', geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', bips: true, haUrl: '', haToken: '', perso: 'taquin', bavard: 'normal', needs: 'normal', morning: true, fetes: true, kid: false, kidBed: '20:30', kidPin: '', annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', mlsSpk: 0 };
-const VOICES = ['Puck','Charon','Kore','Fenrir','Aoede','Leda','Orus','Zephyr','Enceladus','Iapetus','Umbriel','Algieba','Despina','Achird','Sadachbia','Sulafat','Algenib','Gacrux','Rasalgethi','Alnilam','Schedar','Sadaltager','Zubenelgenubi'];
+const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, 
+  theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyTurnMs: 450, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme', voices: null };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
 let cfg = { ...DEFAULTS, ...store.get('louis.cfg', {}) };
-if (cfg.droid === 'rauque') cfg.droid = 'grave'; // ancien effet remplacé (05/12)
+// anciens réglages retirés (05/12) : on les efface pour garder un fichier propre
+for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice']) delete cfg[k];
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
 if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('louis.cfg', cfg); }
 let memory = store.get('louis.memory', []);
@@ -174,9 +174,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-function mix(hex, to, k) { // mélange une couleur vers le blanc (to=255) ou le noir (to=0)
-  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return `rgb(${Math.round(lerp(r, to, k))},${Math.round(lerp(g, to, k))},${Math.round(lerp(b, to, k))})`;
+function mix(c, to, k) { // mélange une couleur (#rrggbb ou rgb(...)) vers le blanc (to=255) ou le noir (to=0)
+  let r, g, b; const m = /^rgb/.test(c) ? c.match(/\d+/g).map(Number) : null;
+  if (m) [r, g, b] = m; else { const n = parseInt(c.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+  const h = (v) => Math.round(lerp(v, to, k)).toString(16).padStart(2, '0');
+  return '#' + h(r) + h(g) + h(b);
 }
 
 // ============ Le visage ============
@@ -222,185 +224,6 @@ function starPath(x, y, r, rot) {
   for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath();
 }
-function drawEye(x, y, W, H, side, blinkK, color, now) {
-  const c = eye.cur, glow = c.dim ? 8 : (mode === 'listen' ? 34 : 20);
-  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = glow;
-  if (c.spiral) {
-    ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, W * 0.08); ctx.lineCap = 'round'; ctx.beginPath();
-    const rot = now / 150 * (side === 'L' ? 1 : -1);
-    for (let a = 0; a < Math.PI * 6; a += 0.15) { const r = (a / (Math.PI * 6)) * W * 0.52, px = x + Math.cos(a + rot) * r, py = y + Math.sin(a + rot) * r; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.stroke(); ctx.restore(); return;
-  }
-  if (c.heart) {
-    const k = 1 + Math.sin(now / 150) * 0.07;
-    const g = ctx.createRadialGradient(x - W * 0.15, y - W * 0.2, 0, x, y, W * 0.8);
-    g.addColorStop(0, mix(color, 255, 0.5)); g.addColorStop(1, color);
-    ctx.fillStyle = g; heartPath(x, y, W * 0.6 * k * (1 - blinkK * 0.8)); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x - W * 0.22, y - W * 0.22, W * 0.07, 0, Math.PI * 2); ctx.fill();
-    ctx.restore(); return;
-  }
-  const winking = now < eye.winkUntil && side === eye.winkSide;
-  const happy = winking ? 1 : c.happy;
-  const open = c.open * (1 - blinkK);
-  ctx.strokeStyle = color; ctx.lineCap = 'round';
-  if (happy > 0.5) { // yeux qui sourient « ^ »
-    ctx.lineWidth = W * 0.16; ctx.beginPath();
-    ctx.moveTo(x - W * 0.42, y + H * 0.12); ctx.quadraticCurveTo(x, y - H * 0.5, x + W * 0.42, y + H * 0.12); ctx.stroke();
-    ctx.restore(); return;
-  }
-  if (open < 0.09) { // yeux fermés
-    ctx.lineWidth = W * 0.1; ctx.globalAlpha = c.dim ? 0.55 : 1; ctx.beginPath();
-    ctx.moveTo(x - W * 0.42, y); ctx.quadraticCurveTo(x, y + H * 0.14, x + W * 0.42, y); ctx.stroke();
-    ctx.restore(); return;
-  }
-  const w = W * (1 + Math.max(0, c.open - 1) * 0.35), h = H * open, r = Math.min(w, h) * 0.44;
-  const g = ctx.createRadialGradient(x - w * 0.18, y - h * 0.25, 0, x, y, Math.max(w, h) * 0.75);
-  g.addColorStop(0, mix(color, 255, 0.55)); g.addColorStop(0.55, color); g.addColorStop(1, mix(color, 0, 0.25));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, r); ctx.fill();
-  ctx.shadowBlur = 0; ctx.clip();
-  // pupille + reflets
-  const px = x + eye.lookX * w * 0.2 + (c.lookUp ? w * 0.12 : 0), py = y + eye.lookY * h * 0.16 - (c.lookUp ? h * 0.18 : 0);
-  const pr = Math.min(w * 0.3, H * 0.34) * c.pupil;
-  ctx.fillStyle = 'rgba(8,12,18,0.82)'; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(px - pr * 0.38, py - pr * 0.42, pr * 0.3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(px + pr * 0.36, py + pr * 0.32, pr * 0.13, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-function drawBrow(x, y, W, H, side, color) {
-  const c = eye.cur; if (c.heart || c.spiral) return;
-  let by = y - H * 0.74 + c.browY * H - Math.max(0, c.open - 1) * H * 0.45, ang = c.brow * 0.42 * (side === 'L' ? 1 : -1);
-  if (c.asym && side === 'R') { by -= H * 0.16; ang = -ang * 0.4; }
-  ctx.save(); ctx.translate(x, by); ctx.rotate(ang);
-  ctx.strokeStyle = color; ctx.globalAlpha = c.dim ? 0.35 : 0.9; ctx.lineWidth = W * 0.085; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-W * 0.36, 0); ctx.lineTo(W * 0.36, 0); ctx.stroke(); ctx.restore();
-}
-function drawMouth(x, y, W, color, now) {
-  const c = eye.cur; if (!cfg.mouth || c.dim) return;
-  const mw = W * 0.62, s = c.mouth, mo = clamp(c.mo + eye.level * 0.9, 0, 1.2);
-  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = W * 0.075; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.shadowColor = color; ctx.shadowBlur = 12;
-  const sm = c.smirk ? mw * 0.12 : 0;
-  if (c.wavy) {
-    ctx.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20, px = x - mw / 2 + t * mw, py = y + Math.sin(t * Math.PI * 4 + now / 120) * W * 0.05; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
-  } else if (mo < 0.06) {
-    ctx.beginPath(); ctx.moveTo(x - mw / 2, y - s * mw * 0.12); ctx.quadraticCurveTo(x + sm, y + s * mw * 0.45, x + mw / 2, y - s * mw * 0.12 - sm); ctx.stroke();
-  } else {
-    const top = y - s * mw * 0.1;
-    ctx.beginPath(); ctx.moveTo(x - mw / 2, top); ctx.quadraticCurveTo(x, y + s * mw * 0.3, x + mw / 2, top);
-    ctx.quadraticCurveTo(x, y + s * mw * 0.3 + mo * mw * 0.85, x - mw / 2, top); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + s * mw * 0.2 + mo * mw * 0.25, mw * 0.22, mo * mw * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-// ============ Yeux en matrice LED (rendu par défaut) ============
-// Chaque œil est une grille de LED rondes ; la forme est calculée à partir des mêmes paramètres d'émotion
-// (ouverture, sourcils, sourire, cœur, spirale…), donc toutes les expressions et transitions existantes marchent.
-const LED_ROWS = 15;
-const sdBox = (x, y, hw, hh, r) => { const qx = Math.abs(x) - hw + r, qy = Math.abs(y) - hh + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
-let ledAspect = 1;
-const EYE_ICONS = {
-  pierre: ['0011100', '0111110', '1111111', '1111111', '1111111', '0111110', '0011100'],
-  feuille: ['1111110', '1000011', '1011101', '1000001', '1011101', '1000001', '1111111'],
-  ciseaux: ['1100011', '1100110', '0011100', '0001000', '0011100', '1100110', '1100011']
-};
-function ledSymbol(sym, px, py, now) {
-  px *= ledAspect;
-  if (sym === 'plein') return Math.hypot(px * 0.9, py) < 1 ? 1 : 0;
-  const ic = EYE_ICONS[sym]; if (ic) { const c = Math.floor((px + 1.05) / 2.1 * 7), r = Math.floor((py + 1.05) / 2.1 * 7); return c >= 0 && c < 7 && r >= 0 && r < 7 && ic[r][c] === '1' ? 1 : 0; }
-  if (sym[0] === 'n') { const g = LED_FONT[sym[1]]; const col = Math.floor((px + 0.75) / 0.5), row = Math.floor((py + 1.05) / 0.42); return col >= 0 && col < 3 && row >= 0 && row < 5 && g[row * 3 + col] === '1' ? 1 : 0; }
-  if (sym === 'ok') return Math.min(segDist(px, py, -0.62, 0.02, -0.18, 0.45), segDist(px, py, -0.18, 0.45, 0.62, -0.5)) < 0.17 ? 1 : 0;
-  if (sym === 'erreur') return Math.abs(px) < 0.7 && Math.abs(py) < 0.7 && Math.min(Math.abs(px - py), Math.abs(px + py)) < 0.2 ? 1 : 0;
-  if (sym === 'charge') { const r = Math.hypot(px, py); if (r < 0.55 || r > 0.98) return 0; let a = Math.atan2(py, px) - now / 150; a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return a < 2.2 ? 1 - a / 3 : 0.18; }
-  return 0;
-}
-function ledEyeValue(px, py, side, blinkK, now) {
-  const c = eye.cur, inner = side === 'L' ? 1 : -1;
-  const sym = now < eye.symUntil ? eye.sym : (mode === 'think' && eye.thinkAt && now - eye.thinkAt > 900 ? 'charge' : '');
-  if (sym) return ledSymbol(sym, px, py, now);
-  const winking = now < eye.winkUntil && side === eye.winkSide;
-  if (c.heart) { const k = 1 + Math.sin(now / 150) * 0.08, x = px * 1.45 / k, y = -py * 1.45 / k + 0.12; const f = Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y; return f <= 0 ? 1 : clamp(1 - f * 6, 0, 1); }
-  if (c.spiral) { const r = Math.hypot(px, py); if (r > 0.95) return 0; const a = Math.atan2(py, px) * inner; const v = Math.sin(a * 2 + r * 11 - now / 120); return v > 0.2 ? 1 : 0; }
-  const happy = winking ? 1 : c.happy, open = c.open * (1 - blinkK);
-  if (happy > 0.5) { if (Math.abs(px) > 0.85) return 0; const yc = -0.3 + 0.6 * px * px; return clamp(1 - (Math.abs(py - yc) - 0.2) / 0.12, 0, 1); }
-  if (open < 0.1) { if (Math.abs(px) > 0.85) return 0; const yc = 0.1 + 0.12 * px * px; return clamp(1 - (Math.abs(py - yc) - 0.07) / 0.1, 0, 1) * (c.dim ? 0.55 : 1); }
-  let hh = 0.82 * open, hw = 0.78 * (1 + Math.max(0, c.open - 1) * 0.3);
-  if (c.asym && side === 'R') hh *= 0.72;
-  let d = sdBox(px, py, hw, hh, Math.min(hw, hh) * 0.55);
-  const b = c.brow; // fâché : coin intérieur abaissé ; triste : coin extérieur abaissé
-  if (Math.abs(b) > 0.04) { const yt = -hh + Math.abs(b) * 0.75 * (b > 0 ? (1 + inner * px) : (1 - inner * px)) / 2; d = Math.max(d, yt - py); }
-  let v = clamp(1 - d / 0.14, 0, 1);
-  if (v > 0) { // pupille sombre + reflet
-    const ppx = eye.lookX * 0.34 + (c.lookUp ? 0.12 : 0), ppy = eye.lookY * 0.28 - (c.lookUp ? 0.3 : 0), pr = 0.33 * c.pupil * Math.min(1, hh / 0.6 + 0.2);
-    const dp = Math.hypot(px - ppx, py - ppy);
-    if (dp < pr) { v = Math.hypot(px - ppx + pr * 0.45, py - ppy + pr * 0.45) < pr * 0.36 ? 2 : 0.06; }
-  }
-  return v * (c.dim ? 0.55 : 1);
-}
-function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
-  const s = (H * 1.15) / LED_ROWS, cols = Math.round((W * 1.25) / s) | 1, rows = LED_ROWS, rLed = s * 0.36;
-  ledAspect = (cols - 1) / (rows - 1);
-  const levels = [[], [], [], [], [], []], white = [], off = new Path2D();
-  const browUp = eye.cur.browY < -0.2 && !eye.cur.heart && !eye.cur.spiral && eye.cur.happy < 0.5;
-  for (const [ex, side] of [[lx, 'L'], [rx, 'R']]) {
-    const x0 = ex - (cols - 1) * s / 2, y0 = cy - (rows - 1) * s / 2;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const x = x0 + i * s, y = y0 + j * s, px = (i - (cols - 1) / 2) / ((cols - 1) / 2), py = (j - (rows - 1) / 2) / ((rows - 1) / 2);
-      const v = ledEyeValue(px, py, side, blinkK, now);
-      if (v >= 2) white.push([x, y]); else if (v > 0.05) levels[Math.min(5, Math.floor(v * 5.99))].push([x, y]); else off.moveTo(x + rLed, y), off.arc(x, y, rLed, 0, Math.PI * 2);
-    }
-    if (browUp) { const yb = y0 - s * 1.6; for (let i = 2; i < cols - 2; i++) levels[3].push([x0 + i * s, yb + Math.abs(i - (cols - 1) / 2) * s * 0.18]); }
-  }
-  // bouche LED : égaliseur quand il parle, sinon petit sourire
-  if (cfg.mouth && !eye.cur.dim) {
-    const n = 11, mx0 = cx - (n - 1) * s / 2, my = cy + H * 0.95;
-    if (mode === 'think' || mode === 'connecting') {
-      for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); levels[ph > 0.2 ? 5 : 2].push([cx + (k - 1) * s * 2, my - Math.max(0, ph) * s * 0.8]); }
-    } else if (eye.level > 0.04 || mode === 'speak') {
-      for (let k = 0; k < n; k++) { const h = Math.max(1, Math.round(eye.level * 4 * (0.35 + 0.65 * Math.abs(Math.sin(now / 95 + k * 1.7))) * (1 - Math.abs(k - 5) / 7))); for (let q = 0; q < h; q++) { levels[5].push([mx0 + k * s, my - q * s + (h - 1) * s / 2]); } }
-    } else {
-      const m = eye.cur.mouth, mo = eye.cur.mo;
-      for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) / ((n - 1) / 2); const dy = Math.round(m * 1.6 * (1 - u * u)); if (Math.abs(u) <= 0.8 || Math.abs(m) > 0.3) levels[4].push([mx0 + k * s, my + dy * s]); if (mo > 0.3 && Math.abs(u) < 0.5) levels[2].push([mx0 + k * s, my + (dy + 1) * s]); }
-    }
-  }
-  ctx.save();
-  for (let l = 0; l < 6; l++) {
-    if (!levels[l].length) continue; const a = (l + 1) / 6;
-    const glow = new Path2D(), dot = new Path2D();
-    for (const [x, y] of levels[l]) { glow.moveTo(x + rLed * 1.6, y); glow.arc(x, y, rLed * 1.6, 0, Math.PI * 2); dot.moveTo(x + rLed, y); dot.arc(x, y, rLed, 0, Math.PI * 2); }
-    ctx.globalAlpha = 0.16 * a; ctx.fillStyle = color; ctx.fill(glow);
-    ctx.globalAlpha = 0.25 + 0.75 * a; ctx.fillStyle = mix(color, 255, 0.12 * a); ctx.fill(dot);
-  }
-  if (white.length) { const p = new Path2D(); for (const [x, y] of white) { p.moveTo(x + rLed, y); p.arc(x, y, rLed, 0, Math.PI * 2); } ctx.globalAlpha = 1; ctx.fillStyle = '#FFFFFF'; ctx.fill(p); }
-  ctx.restore();
-}
-
-const LED_ICONS = {
-  soleil: ['1000001', '0011100', '0111110', '0111110', '0111110', '0011100', '1000001'],
-  nuit_claire: ['0011100', '0110000', '1100000', '1100000', '1100000', '0110000', '0011100'],
-  nuageux: ['0000101', '0000010', '0011101', '0111100', '1111110', '1111111', '0111110'],
-  couvert: ['0000000', '0011000', '0111100', '1111110', '1111111', '0111110', '0000000'],
-  pluie: ['0011000', '0111100', '1111110', '1111111', '0000000', '0101010', '1010100'],
-  neige: ['0011000', '0111100', '1111110', '1111111', '0000000', '1010101', '0101010'],
-  orage: ['0011000', '0111100', '1111110', '1111111', '0001100', '0011000', '0010000'],
-  brouillard: ['0000000', '1111110', '0000000', '0111111', '0000000', '1111110', '0000000']
-};
-function drawLedIcon(name, cx, cy, s, color) {
-  const g = LED_ICONS[name] || LED_ICONS.couvert, p = new Path2D(), r = s * 0.38;
-  g.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') { const x = cx + (i - 3) * s, y = cy + (j - 3) * s; p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2); } }));
-  ctx.save(); ctx.fillStyle = color; ctx.fill(p); ctx.restore();
-}
-const ledTextCols = (str) => [...str].reduce((a, ch) => a + ((LED_FONT[ch] || LED_FONT[' ']).length === 15 ? 3 : 1) + 1, -1);
-const LED_FONT = { '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', ':': '0101', ' ': '00000', '-': '000000111000000', '°': '111101111000000' };
-function drawLedText(str, cx, cy, s, color) {
-  const glyphs = [...str].map(ch => LED_FONT[ch] || LED_FONT[' ']); const widths = glyphs.map(g => g.length === 15 ? 3 : 1);
-  const total = widths.reduce((a, w) => a + w + 1, -1); let x = cx - (total - 1) * s / 2; const p = new Path2D(), r = s * 0.38;
-  glyphs.forEach((g, k) => { const w = widths[k];
-    for (let row = 0; row < 5; row++) for (let col = 0; col < w; col++) { const on = w === 3 ? g[row * 3 + col] === '1' : (row === 1 || row === 3); if (on) { const px = x + col * s, py = cy + (row - 2) * s; p.moveTo(px + r, py); p.arc(px, py, r, 0, Math.PI * 2); } }
-    x += (w + 1) * s; });
-  ctx.save(); ctx.fillStyle = color; ctx.fill(p); ctx.restore();
-}
 // ============ Particules (cœurs, étoiles, zzz, vapeur, bulles…) ============
 let parts = [];
 function spawn(type, o = {}) { parts.push({ type, born: performance.now(), life: 1500, x: 0, y: 0, vx: 0, vy: 0, s: 1, ...o }); }
@@ -413,24 +236,14 @@ function pZ() { const f = fx(); spawn('z', { x: f.x + f.gap / 2 + f.W * 0.9, y: 
 function pNote() { const f = fx(); spawn('note', { x: f.x + f.gap / 2 + f.W, y: f.y + f.H * 0.6, vx: rnd(0.3, 0.8), vy: rnd(0.7, 1.1), s: f.W * 0.22, life: 1800, txt: pick(['♪', '♫']) }); }
 function pBang(txt) { const f = fx(); spawn('bang', { x: f.x + f.gap / 2 + f.W * 0.9, y: f.y - f.H * 0.95, s: f.W * 0.5, life: 900, txt }); }
 function pTear() { const f = fx(); spawn('drop', { x: f.x - f.gap / 2 - f.W / 2 - f.W * 0.2, y: f.y + f.H * 0.35, vy: 0, s: f.W * 0.08, life: 1100 }); }
-function drawHat(f) {
-  const cx = f.x + f.gap / 2 + f.W / 2, top = f.y - f.H / 2 - f.H * 0.06, w = f.W * 0.62;
-  ctx.save(); ctx.globalAlpha = 0.9;
-  ctx.fillStyle = '#D7263D'; ctx.beginPath(); ctx.moveTo(cx - w, top); ctx.quadraticCurveTo(cx, top - f.H * 0.55, cx + w * 1.5, top - f.H * 0.62); ctx.lineTo(cx + w, top); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#F4F4F4'; ctx.fillRect(cx - w * 1.08, top - f.H * 0.06, w * 2.16, f.H * 0.12);
-  ctx.beginPath(); ctx.arc(cx + w * 1.5, top - f.H * 0.62, f.W * 0.11, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
 function say(txt, ms = 1900) { parts = parts.filter(p => p.type !== 'bubble'); spawn('bubble', { txt, life: ms }); }
 function drawParts(now) {
   const f = fx();
-  if (festive() && awake && mode !== 'off') drawHat(f);
   parts = parts.filter(p => now - p.born < p.life);
   for (const p of parts) {
     const t = (now - p.born) / p.life; if (t < 0) continue;
     ctx.save();
     switch (p.type) {
-      case 'snow': p.y += p.vy; p.x += p.vx + Math.sin(now / 900 + p.s * 3) * 0.4; ctx.globalAlpha = 0.75 * Math.min(1, (1 - t) * 4); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); break;
       case 'confetti': p.y += p.vy; p.x += p.vx + Math.sin(now / 160 + p.s) * 0.8; ctx.globalAlpha = Math.min(1, (1 - t) * 3); ctx.fillStyle = p.c; ctx.translate(p.x, p.y); ctx.rotate(now / 180 + p.s); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); break;
       case 'heart': p.y -= p.vy; p.x += p.vx + Math.sin(now / 200 + p.s) * 0.6; ctx.globalAlpha = 1 - t; ctx.fillStyle = '#FF4F8B'; heartPath(p.x, p.y, p.s); ctx.fill(); break;
       case 'star': { const a = p.a + now / 260, rx = f.gap / 2 + f.W * 1.3, x = f.x + Math.cos(a) * rx, y = f.y - f.H * 0.75 + Math.sin(a) * f.H * 0.22;
@@ -462,10 +275,10 @@ let zAt = 0;
 let lastFrame = 0;
 
 // ============ Œil unique « cyclope » (dessin animé, rond, paupières texturées) ============
-const IRIS_COLORS = { turquoise: '#2BB3A3', ambre: '#E59A2B', bleu: '#3557C8', vert: '#4CAF50', violet: '#8E5BD8', rose: '#E0567A', acier: '#6F8496', or: '#D8B43A' };
-const LID_COLORS = { olive: '#7F9A4A', anthracite: '#3A3D40', perle: '#B9BEB6', kaki: '#6F7442', bordeaux: '#7A2E3A', sable: '#C8A878', nuit: '#2C3E66', prune: '#5E4A7A' };
-const IRIS_NAMES = { turquoise: 'Turquoise', ambre: 'Ambre', bleu: 'Bleu', vert: 'Vert', violet: 'Violet', rose: 'Rose', acier: 'Acier', or: 'Or' };
-const LID_NAMES = { olive: 'Olive', anthracite: 'Anthracite', perle: 'Perle', kaki: 'Kaki', bordeaux: 'Bordeaux', sable: 'Sable', nuit: 'Bleu nuit', prune: 'Prune' };
+const IRIS_COLORS = { turquoise: '#2BB3A3', ambre: '#E59A2B', bleu: '#3557C8', ciel: '#4FA3E0', vert: '#4CAF50', jade: '#2E8B6E', violet: '#8E5BD8', rose: '#E0567A', rouge: '#C8322B', orange: '#F07A1E', or: '#D8B43A', noisette: '#8A5A2B', acier: '#6F8496', glace: '#A9D6E5', citron: '#C9D42A', nuit: '#1E2A6B' };
+const LID_COLORS = { olive: '#7F9A4A', kaki: '#6F7442', mousse: '#4F6B3A', anthracite: '#3A3D40', perle: '#B9BEB6', sable: '#C8A878', cuivre: '#A8623A', brique: '#8E3B2E', bordeaux: '#7A2E3A', prune: '#5E4A7A', nuit: '#2C3E66', petrole: '#245A63', ardoise: '#56606B', rosepeau: '#C98E84', or: '#A98A3C', noir: '#222222' };
+const IRIS_NAMES = { turquoise: 'Turquoise', ambre: 'Ambre', bleu: 'Bleu', ciel: 'Ciel', vert: 'Vert', jade: 'Jade', violet: 'Violet', rose: 'Rose', rouge: 'Rouge', orange: 'Orange', or: 'Or', noisette: 'Noisette', acier: 'Acier', glace: 'Glace', citron: 'Citron', nuit: 'Nuit' };
+const LID_NAMES = { olive: 'Olive', kaki: 'Kaki', mousse: 'Mousse', anthracite: 'Anthracite', perle: 'Perle', sable: 'Sable', cuivre: 'Cuivre', brique: 'Brique', bordeaux: 'Bordeaux', prune: 'Prune', nuit: 'Bleu nuit', petrole: 'Pétrole', ardoise: 'Ardoise', rosepeau: 'Rose', or: 'Vieil or', noir: 'Noir' };
 // position des paupières par humeur : up = paupière du haut (0 ouvert → 1 fermé), lo = paupière du bas, sl = biais, hap = bas en sourire
 const CYC = {
   neutre: { up: 0.20, lo: 0.06, sl: 0, hap: 0 }, content: { up: 0.22, lo: 0.40, sl: 0, hap: 1 }, rire: { up: 0.30, lo: 0.50, sl: 0, hap: 1 },
@@ -616,6 +429,7 @@ function drawLid(R, lid, edge, dir, now) {
   ctx.closePath(); ctx.fill();
 }
 function drawCyclops(cx, cy, R, blinkK, now) {
+  if (now < eye.winkUntil) blinkK = Math.max(blinkK, 0.9); // clin d'œil : avec un seul œil, c'est un clignement appuyé
   const dt = Math.min(4, Math.max(0.5, (now - (cyc.t || now)) / 16.7)); cyc.t = now;
   const t = CYC[eye.emo] || CYC.neutre, c = eye.cur;
   // changement d'humeur : petit « pop » (l'œil gonfle puis rebondit), plus fort quand il est surpris
@@ -630,7 +444,7 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   // clignement : la paupière tombe d'un coup puis se rouvre avec un petit rebond (le ressort part de « fermé »)
   if (blinkK > 0) { const b = Math.min(1, cyc.sp.up.x + blinkK * (1 - cyc.sp.up.x)); if (b > cyc.sp.up.x) { cyc.sp.up.x = b; cyc.sp.up.v = 0; } }
   const up = clamp(cyc.sp.up.x, -0.05, 1.02), lo = clamp(cyc.sp.lo.x + blinkK * 0.12, -0.04, 0.9), sl = cyc.sp.sl.x, hap = cyc.sp.hap.x;
-  const iris = IRIS_COLORS[cfg.iris] || IRIS_COLORS.turquoise, lid = LID_COLORS[cfg.lid] || LID_COLORS.olive;
+  const iris = /^#/.test(cfg.iris || '') ? cfg.iris : IRIS_COLORS[cfg.iris] || IRIS_COLORS.turquoise, lid = /^#/.test(cfg.lid || '') ? cfg.lid : LID_COLORS[cfg.lid] || LID_COLORS.olive;
   const tint = (now < eyeTintUntil && eyeTint) || (eye.emo === 'colere' ? '#D8402F' : eye.emo === 'amoureux' ? '#E0567A' : '');
   const irisC = tint || iris;
   // écrasement / étirement : il « parle » avec tout l'œil, se tasse quand il cligne, gonfle quand il change d'humeur
@@ -671,12 +485,23 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = ca; ctx.beginPath(); ctx.arc(0, 0, ir, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
   ctx.lineWidth = R * 0.045; ctx.strokeStyle = '#141414'; ctx.beginPath(); ctx.arc(0, 0, ir * 0.985, 0, Math.PI * 2); ctx.stroke();
   // pupille (respire un peu)
-  const pr = ir * 0.44 * c.pupil * (1 + Math.sin(now / 900) * 0.025);
+  // symbole des jeux (pierre, feuille, ciseaux, chiffres, ok…) : la pupille s'ouvre en grand et le montre
+  const sym = now < eye.symUntil ? eye.sym : (mode === 'think' && eye.thinkAt && now - eye.thinkAt > 900 ? 'charge' : '');
+  cyc.symK = lerp(cyc.symK || 0, sym && sym !== 'plein' ? 1 : 0, 0.25);
+  const pr = lerp(ir * 0.44 * c.pupil * (1 + Math.sin(now / 900) * 0.025), ir * 0.8, cyc.symK);
   ctx.fillStyle = '#08090A';
   if (c.heart) { heartPath(0, 0, pr * 1.6); ctx.fill(); }
   else if (c.spiral) { ctx.strokeStyle = '#08090A'; ctx.lineWidth = R * 0.05; ctx.beginPath(); for (let a = 0; a < Math.PI * 6; a += 0.15) { const rr = a / (Math.PI * 6) * ir * 0.8, px = Math.cos(a + now / 150) * rr, py = Math.sin(a + now / 150) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
   else { const pg = ctx.createRadialGradient(0, 0, pr * 0.6, 0, 0, pr * 1.15); pg.addColorStop(0, '#08090A'); pg.addColorStop(0.85, '#08090A'); pg.addColorStop(1, 'rgba(8,9,10,0)'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, pr * 1.15, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
+  if (sym && sym !== 'plein' && cyc.symK > 0.6) {
+    ctx.save(); ctx.translate(ix, iy); ctx.globalAlpha = (cyc.symK - 0.6) / 0.4;
+    const GLY = { pierre: '✊', feuille: '✋', ciseaux: '✌️', ok: '✓', erreur: '✕' };
+    if (sym === 'charge') { ctx.strokeStyle = '#F2EEE4'; ctx.lineWidth = ir * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, ir * 0.42, now / 160, now / 160 + 4.2); ctx.stroke(); }
+    else { const g = GLY[sym] || (sym[0] === 'n' ? sym.slice(1) : ''); ctx.fillStyle = '#F2EEE4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `${/^\d$/.test(g) || g === '✓' || g === '✕' ? 700 : 400} ${Math.round(ir * (/^\d$/.test(g) ? 1.05 : 0.95))}px system-ui`; ctx.fillText(g, 0, ir * 0.04); }
+    ctx.restore();
+  }
   // reflets « dessin animé » : une grosse fenêtre, un petit rond, et un trait courbe sur le globe
   ctx.fillStyle = 'rgba(255,255,255,0.96)';
   ctx.beginPath(); ctx.ellipse(ix + ir * 0.32, iy - ir * 0.36, ir * 0.22, ir * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
@@ -700,35 +525,16 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   const rim = rimSprite(R, lid); ctx.drawImage(rim.cv, -rim.S / 2, -rim.S / 2, rim.S, rim.S);
   ctx.restore();
 }
-// ============ Heure, météo et date quand il dort : le style suit l'apparence ============
-// LED : chiffres en pixels · Classique : texte fin sous les yeux · Œil unique : texte à côté de l'œil, jamais par-dessus
+// ============ Heure, météo et date quand il dort : à côté de l'œil, jamais par-dessus ============
 function drawClock(now, Wv, Hv, portrait) {
   const d = new Date(), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), wTxt = ambient ? `${ambient.temp}°` : '';
-  ctx.save(); ctx.textAlign = 'center';
-  if (cfg.eyes === 'led') {
-    const col = mix(themeColor(), 0, 0.35), wcol = mix(themeColor(), 0, 0.5);
-    if (portrait) {
-      const s = Math.min(Wv * 0.82 / 17, Hv * 0.13 / 5);
-      drawLedText(hm, Wv / 2, Hv * 0.53, s, col);
-      if (ambient) { const s2 = s * 0.55, wcols = 7 + 2 + ledTextCols(wTxt), x = Wv / 2 - (wcols - 1) * s2 / 2; drawLedIcon(ambient.cond, x + 3 * s2, Hv * 0.70, s2, wcol); drawLedText(wTxt, x + 9 * s2 + (ledTextCols(wTxt) - 1) * s2 / 2, Hv * 0.70, s2, wcol); }
-      ctx.font = `400 ${Math.round(Math.min(Wv * 0.05, 22))}px system-ui`; ctx.fillStyle = wcol; ctx.fillText(date, Wv / 2, Hv * 0.82);
-    } else {
-      const s = Math.min(Wv * 0.42 / 17, Hv * 0.2 / 5), cyc = Hv * 0.62, cx0 = ambient ? Wv * 0.42 : Wv / 2;
-      drawLedText(hm, cx0, cyc, s, col);
-      if (ambient) { const s2 = s * 0.6, x = cx0 + 8.5 * s + 2 * s; drawLedIcon(ambient.cond, x + 3 * s2, cyc, s2, wcol); drawLedText(wTxt, x + 9 * s2 + (ledTextCols(wTxt) - 1) * s2 / 2, cyc, s2, wcol); }
-      ctx.font = `400 ${Math.round(Math.min(Hv * 0.05, 22))}px system-ui`; ctx.fillStyle = wcol; ctx.fillText(date, Wv / 2, Hv * 0.88);
-    }
-    ctx.restore(); return;
-  }
-  // styles dessinés : vraie typo, icône météo dessinée (la même que la carte météo), couleurs douces la nuit
-  const cyclo = cfg.eyes === 'cyclope', ink = cyclo ? '#E9E3D3' : mix(themeColor(), 0, 0.3), soft = cyclo ? 'rgba(233,227,211,0.55)' : mix(themeColor(), 0, 0.5);
+  const ink = '#E9E3D3', soft = 'rgba(233,227,211,0.55)';
   let x, yT, yW, yD, big, mid, small;
-  if (cyclo && !portrait) { x = Wv * 0.7; big = Math.min(Hv * 0.3, Wv * 0.13); mid = big * 0.36; small = Math.min(Hv * 0.06, 22); yT = Hv * 0.42; yW = Hv * 0.66; yD = Hv * 0.8; }
-  else if (cyclo) { x = Wv / 2; big = Math.min(Wv * 0.24, Hv * 0.12); mid = big * 0.38; small = Math.min(Wv * 0.05, 22); yT = Hv * 0.6; yW = Hv * 0.72; yD = Hv * 0.81; }
-  else if (portrait) { x = Wv / 2; big = Math.min(Wv * 0.82 / 17, Hv * 0.13 / 5) * 7; mid = big * 0.34; small = Math.min(Wv * 0.05, 22); yT = Hv * 0.53; yW = Hv * 0.68; yD = Hv * 0.8; }
-  else { x = Wv / 2; big = Math.min(Wv * 0.42 / 17, Hv * 0.2 / 5) * 7; mid = big * 0.3; small = Math.min(Hv * 0.05, 22); yT = Hv * 0.53; yW = Hv * 0.75; yD = Hv * 0.89; }
-  ctx.textBaseline = 'middle'; ctx.fillStyle = ink; ctx.font = `${cyclo ? 300 : 200} ${Math.round(big)}px system-ui`; ctx.fillText(hm, x, yT);
+  if (!portrait) { x = Wv * 0.7; big = Math.min(Hv * 0.3, Wv * 0.13); mid = big * 0.36; small = Math.min(Hv * 0.06, 22); yT = Hv * 0.42; yW = Hv * 0.66; yD = Hv * 0.8; }
+  else { x = Wv / 2; big = Math.min(Wv * 0.24, Hv * 0.12); mid = big * 0.38; small = Math.min(Wv * 0.05, 22); yT = Hv * 0.6; yW = Hv * 0.72; yD = Hv * 0.81; }
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = ink; ctx.font = `300 ${Math.round(big)}px system-ui`; ctx.fillText(hm, x, yT);
   if (ambient) {
     ctx.font = `300 ${Math.round(mid)}px system-ui`; const tw = ctx.measureText(wTxt).width, ir = mid * 0.55, gap = mid * 0.35, x0 = x - (ir * 2 + gap + tw) / 2;
     ctx.save(); ctx.globalAlpha = 0.85; wIcon(ambient.cond, x0 + ir, yW, ir, now / 1000); ctx.restore();
@@ -738,8 +544,8 @@ function drawClock(now, Wv, Hv, portrait) {
   ctx.restore();
 }
 function draw(now) {
-  // endormi ou en veilleuse : 20 images par seconde suffisent (moins de chauffe et de batterie)
-  if ((!awake || (typeof veil !== 'undefined' && veil.on)) && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
+  // endormi : 20 images par seconde suffisent (moins de chauffe et de batterie)
+  if (!awake && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
   lastFrame = now;
   const Wv = innerWidth, Hv = innerHeight;
   ctx.clearRect(0, 0, Wv, Hv);
@@ -775,9 +581,7 @@ function draw(now) {
   eye.face = { x: cx, y: cy, W, H, gap };
   const color = (now < eyeTintUntil && eyeTint) || eye.cur.color || themeColor();
   if (weatherOn) drawWeather(now, Wv, Hv, portrait);
-  const lx = cx - gap / 2 - W / 2, rx = cx + gap / 2 + W / 2;
-  if (eye.cur.blush) { ctx.save(); ctx.fillStyle = 'rgba(255,90,140,0.32)'; for (const x of [lx - W * 0.1, rx + W * 0.1]) { ctx.beginPath(); ctx.ellipse(x, cy + H * 0.48, W * 0.26, W * 0.11, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  if (cfg.eyes === 'cyclope') {
+  {
     // l'œil prend toute la hauteur ; endormi avec l'heure, il se range à gauche (ou en haut) et l'heure se met à côté
     const side = !panel && sleeping && cfg.clock;
     let R;
@@ -787,15 +591,10 @@ function draw(now) {
     eye.face = { x: cx, y: cy, W: R * 0.8, H: R, gap: R * 0.5, R };
     drawCyclops(cx, cy, R, blinkK, now);
     if (mode === 'think' || mode === 'connecting') { ctx.save(); ctx.fillStyle = color; for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); ctx.globalAlpha = ph > 0.2 ? 1 : 0.35; ctx.beginPath(); ctx.arc(cx + R * 1.45 + k * R * 0.16, cy + R * 0.9 - Math.max(0, ph) * R * 0.04, R * 0.04, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  } else if (cfg.eyes === 'classique') {
-    drawBrow(lx, cy, W, H, 'L', color); drawBrow(rx, cy, W, H, 'R', color);
-    drawEye(lx, cy, W, H, 'L', blinkK, color, now); drawEye(rx, cy, W, H, 'R', blinkK, color, now);
-    drawMouth(cx, cy + H * 0.86, W, color, now);
-    if (mode === 'think' || mode === 'connecting') { ctx.save(); ctx.fillStyle = color; for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); ctx.globalAlpha = ph > 0.2 ? 1 : 0.35; ctx.beginPath(); ctx.arc(cx + (k - 1) * W * 0.16, cy + H * 1.25 - Math.max(0, ph) * W * 0.05, W * 0.045, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  } else drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now);
+  }
   if (mode === 'listen') { // petites barres qui montrent qu'il entend
     ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.8;
-    const cyc1 = cfg.eyes === 'cyclope' && !panel, by = cyc1 ? cy + eye.face.R * 0.95 : cy + H * 1.25, bx = cyc1 ? cx + eye.face.R * 1.6 : cx;
+    const cyc1 = !panel, by = cyc1 ? cy + eye.face.R * 0.95 : cy + H * 1.25, bx = cyc1 ? cx + eye.face.R * 1.6 : cx;
     for (let i = -1; i <= 1; i++) { const bh = W * (0.06 + eye.mic * 0.35 * (1 - Math.abs(i) * 0.35) + Math.abs(Math.sin(now / 180 + i)) * 0.04); ctx.beginPath(); ctx.roundRect(bx + i * W * 0.14 - W * 0.04, by - bh / 2, W * 0.08, bh, W * 0.04); ctx.fill(); }
     ctx.restore();
   }
@@ -870,7 +669,7 @@ function trackLoop(now = performance.now()) {
     if (f) {
       eye.tx = clamp((0.5 - f.cx) * 2.2 * (cfg.mirror ? -1 : 1), -1, 1); eye.ty = clamp((f.cy - 0.45) * 2, -1, 1);
       const away = now - eye.faceSeen, back = eye.faceSeen > 0 && away > HELLO_AWAY && now - helloAt > 45000;
-      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); if (cfg.bips) astro('content'); }
+      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); }
       else if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
       else stim();
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
@@ -903,9 +702,9 @@ function reactExpression(b, now) {
   const frown = ((b.browDownLeft || 0) + (b.browDownRight || 0)) / 2, bl = b.eyeBlinkLeft || 0, br = b.eyeBlinkRight || 0;
   if (jaw > 0.55) { if (!jawSince) jawSince = now; } else jawSince = 0;
   winkFrames = (Math.abs(bl - br) > 0.45 && Math.max(bl, br) > 0.6) ? winkFrames + 1 : 0;
-  if (winkFrames >= 2 && cooled('wink', 4000)) { eye.winkSide = bl > br ? 'L' : 'R'; eye.winkUntil = now + 600; setEmotion('malicieux', 1500); if (cfg.bips) astro('content', 0.5); return; }
+  if (winkFrames >= 2 && cooled('wink', 4000)) { eye.winkSide = bl > br ? 'L' : 'R'; eye.winkUntil = now + 600; setEmotion('malicieux', 1500); return; }
   if (jawSince && now - jawSince > 1400 && cooled('yawn', 30000)) { jawSince = 0; setEmotion('fatigue', 3500); say(pick(['Aaaah… ça donne envie…', 'Contagieux, ce bâillement…']), 1800); return; }
-  if (jaw > 0.45 && brow > 0.45 && cooled('surp', 8000)) { setEmotion('surpris', 1500); eye.hop = now; if (cfg.bips) astro('surpris', 0.5); return; }
+  if (jaw > 0.45 && brow > 0.45 && cooled('surp', 8000)) { setEmotion('surpris', 1500); eye.hop = now; return; }
   if (smile > 0.55 && cooled('smile', 7000)) { setEmotion('content', 2200); if (Math.random() < 0.3) pSparks(3); return; }
   if (frown > 0.55 && cooled('frown', 15000)) { setEmotion('confus', 2200); }
 }
@@ -937,15 +736,15 @@ function reactGesture(r, now) {
   if (name === 'Open_Palm') {
     if (mode === 'speak' && held > 500 && cooled('palm', 2500)) { stopPlayback(); try { speechSynthesis.cancel(); } catch {} setEmotion('surpris', 900); if (eco.on) setTimeout(() => { if (eco.on) ecoListen(); }, 300); return; }
     let turns = 0; for (let i = 2; i < palmX.length; i++) if ((palmX[i] - palmX[i - 1]) * (palmX[i - 1] - palmX[i - 2]) < 0 && Math.abs(palmX[i] - palmX[i - 1]) > 0.015) turns++;
-    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); if (cfg.bips) astro('content'); }
+    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); }
     return;
   }
   if (busy() || held < (name === 'Closed_Fist' ? 350 : 600)) return;
   if (name === 'Thumb_Up' && eco.on && mode === 'listen' && held > 400 && cooled('thumbSend', 3000) && ecoSendNow()) return;
-  if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); if (cfg.bips) astro('ok'); }
-  else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); if (cfg.bips) astro('triste', 0.6); }
+  if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); }
+  else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); }
   else if (name === 'ILoveYou' && cooled('love', 10000)) { setEmotion('amoureux', 2500); pHearts && pHearts(4); }
-  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say('Check !', 1200); if (cfg.bips) astro('ok'); }, 500); }
+  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say('Check !', 1200); }, 500); }
   else if (name === 'Pointing_Up' && cooled('point', 10000)) { setEmotion('reflechit', 1800); eye.ty = -0.9; }
   else if (name === 'Victory' && held > 1000 && cooled('victory', 25000) && mode === 'sleep') { say('Une photo ? Souris !', 1500); takePhoto(); }
 }
@@ -957,7 +756,7 @@ function seePeople(n, now) {
   if (n >= 1 && !presentSince) presentSince = now;
   if (!stable) return;
   if (n <= 1) alone = alone || now;
-  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Oh, de la visite !', 'Bonjour bonjour !', 'Salut tout le monde !']), 1800); if (cfg.bips) astro('content'); }, 800); }
+  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Oh, de la visite !', 'Bonjour bonjour !', 'Salut tout le monde !']), 1800); }, 800); }
   if (n >= 2) alone = 0;
   if (cfg.seeVisit && n === 0 && presentSince && now - presentSince > 15000 && !busy() && cooled('leave', 120000)) { presentSince = 0; setTimeout(() => { if (faceCount === 0 && !busy()) setEmotion('triste', 1800); }, 1500); }
   if (n === 0) presentSince = 0;
@@ -970,7 +769,7 @@ function reactObjects(r) {
   const c = seen.find(x => cooled('obj_' + x.categoryName, 600000));
   if (!c) { cool.objAny = 0; return; }
   const animal = ['cat', 'dog', 'bird'].includes(c.categoryName);
-  setEmotion(animal ? 'amoureux' : 'surpris', 1800); eye.hop = performance.now(); say(pick(OBJ_FR[c.categoryName]), 1800); if (cfg.bips) astro(animal ? 'content' : 'surpris', 0.6);
+  setEmotion(animal ? 'amoureux' : 'surpris', 1800); eye.hop = performance.now(); say(pick(OBJ_FR[c.categoryName]), 1800);
 }
 // ---- Mouvement et lumière : une vignette de 32 × 24 pixels, 4 fois par seconde (très léger) ----
 const tiny = document.createElement('canvas'); tiny.width = 32; tiny.height = 24; const tctx = tiny.getContext('2d', { willReadFrequently: true });
@@ -998,7 +797,7 @@ let lastAiLook = Date.now();
 async function blurt(text) {
   if (mode !== 'sleep' || !awake) return;
   ensurePlay(); await initDroid(); mode = 'speak'; moodFrom(text);
-  try { if (PIPER_VOICES[cfg.voiceEngine]) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
+  try { if (voiceReady()) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
   if (mode === 'speak') mode = 'sleep';
 }
 setInterval(async () => {
@@ -1029,7 +828,7 @@ async function takePhoto() {
   const track = camStream && camStream.getVideoTracks()[0];
   if (!track || track.readyState !== 'live') return false;
   setEmotion('content', 4000);
-  for (const n of [3, 2, 1]) { showSym('n' + n, 700); if (cfg.bips) astro('ok', 0.35); await wait(700); }
+  for (const n of [3, 2, 1]) { showSym('n' + n, 700); await wait(700); }
   let blob = null;
   try { if ('ImageCapture' in window) blob = await Promise.race([new ImageCapture(track).takePhoto(), wait(2500).then(() => null)]); } catch {}
   if (!blob && video.videoWidth) { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }
@@ -1128,16 +927,14 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
-  // grave / très grave : voix naturelle (aucun effet robot), plus basse, débit normal, un peu de coffre
+  // effets possibles sur la voix : naturelle, grave et très grave (débit compensé dans Piper), protocolaire (léger timbre de robot)
+  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
   grave:        { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
   tresgrave:    { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 },
-  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 },
-  petit:        { wet: 80, pitch: 122, metal: 45, ring: 40, crush: 15, radio: 10 },
-  lourd:        { wet: 85, pitch: 80, metal: 60, ring: 55, crush: 10, radio: 40 },
-  retro:        { wet: 90, pitch: 108, metal: 20, ring: 15, crush: 75, radio: 0 },
-  talkie:       { wet: 80, pitch: 100, metal: 15, ring: 10, crush: 20, radio: 90 },
-  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 }
+  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 }
 };
+const FX_OPTS = [['aucun', 'Naturelle'], ['grave', 'Grave'], ['tresgrave', 'Très grave'], ['protocolaire', 'Protocolaire']];
+let fxNow = ''; // effet imposé pendant une écoute dans les réglages
 const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}
 constructor(){super();this.h=0;this.c=0}process(i,o,p){const a=i[0][0],b=o[0][0];if(!a)return true;const bits=p.bits[0],st=Math.max(1,Math.round(p.step[0])),q=Math.pow(2,bits-1);
 for(let k=0;k<a.length;k++){if(this.c++%st===0)this.h=Math.round(a[k]*q)/q;b[k]=this.h}return true}}registerProcessor('crush',C)`;
@@ -1153,10 +950,6 @@ function initDroid() {
     n.osc = ac.createOscillator(); n.osc.frequency.value = 60; n.oscAmt = ac.createGain(); n.osc.connect(n.oscAmt); n.oscAmt.connect(n.ringMod.gain); n.osc.start();
     n.combIn = ac.createGain(); n.delay = ac.createDelay(0.05); n.fb = ac.createGain(); n.combOut = ac.createGain(); n.combDry = ac.createGain();
     n.crush = new AudioWorkletNode(ac, 'crush'); n.drive = ac.createWaveShaper();
-    // grain « éraillé » : un bruit filtré très grave fait trembler le volume de façon irrégulière (comme des cordes vocales fatiguées)
-    { const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      n.noise = ac.createBufferSource(); n.noise.buffer = nb; n.noise.loop = true; n.noiseLp = ac.createBiquadFilter(); n.noiseLp.type = 'bandpass'; n.noiseLp.frequency.value = 55; n.noiseLp.Q.value = 0.8;
-      n.noiseAmt = ac.createGain(); n.noiseAmt.gain.value = 0; n.noise.connect(n.noiseLp); n.noiseLp.connect(n.noiseAmt); n.noiseAmt.connect(n.ringMod.gain); n.noise.start(); }
     n.chest = ac.createBiquadFilter(); n.chest.type = 'lowshelf'; n.chest.frequency.value = 220; n.chest.gain.value = 0;
     n.comp = ac.createDynamicsCompressor(); n.comp.threshold.value = -20; n.comp.ratio.value = 4; n.master = ac.createGain(); n.master.gain.value = 1.15;
     n.input.connect(n.dry); n.dry.connect(n.comp); n.input.connect(n.hp); n.hp.connect(n.ringIn);
@@ -1168,11 +961,11 @@ function initDroid() {
   }).catch(e => { logEx({ err: 'effet droïde : ' + e.message }); });
   return droidP;
 }
-const droidFx = () => DROIDS[cfg.droid] || DROIDS.protocolaire;
+const droidFx = () => DROIDS[fxNow || curVoice().fx] || DROIDS.aucun;
 function applyDroid() {
   if (!droid) return; const f = droidFx(), n = droid, t = playCtx.currentTime, s = (p, v) => p.setTargetAtTime(v, t, 0.03);
   const w = f.wet / 100; s(n.dry.gain, 1 - w); s(n.wet.gain, w);
-  const r = f.ring / 100, rp = (f.rasp || 0) / 100; s(n.ringClean.gain, 1 - r * 0.85 - rp * 0.25); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90); s(n.noiseAmt.gain, rp * 8);
+  const r = f.ring / 100; s(n.ringClean.gain, 1 - r * 0.85); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90);
   s(n.chest.gain, f.chest || 0);
   const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, f.clean ? 0 : 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
   const c = f.crush / 100; n.crush.parameters.get('bits').setValueAtTime(c > 0 ? 16 - c * 12 : 16, t); n.crush.parameters.get('step').setValueAtTime(1 + Math.round(c * 7), t);
@@ -1190,28 +983,6 @@ function playPcm(b64) {
   const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
   playBuf(buf);
-}
-// ---- Langage astromech : bips originaux fabriqués à la volée ----
-function tone(f0, f1, d, type = 'sine', vib = 0) { return { f0, f1, d, type, vib }; }
-function bseq(k, lo, hi, up, d) { const o = []; for (let i = 0; i < k; i++) { const a = up ? lo + (hi - lo) * i / k : lo + Math.random() * (hi - lo); o.push(tone(a, up ? a * 1.25 : lo + Math.random() * (hi - lo), d * (0.7 + Math.random() * 0.8), 'sine', Math.random() < 0.3 ? 12 : 0)); if (Math.random() < 0.25) o.push(tone(0, 0, 0.03)); } return o; }
-const ASTRO = {
-  content: () => bseq(5, 900, 2400, true, 0.07),
-  ok: () => [tone(1200, 1500, 0.07), tone(0, 0, 0.04), tone(1800, 2200, 0.09)],
-  surpris: () => [tone(700, 3200, 0.28, 'sine', 6)],
-  triste: () => [tone(1400, 500, 0.55, 'sine', 4), tone(0, 0, 0.08), tone(700, 350, 0.4, 'sine', 3)],
-  refus: () => [tone(260, 200, 0.16, 'square'), tone(0, 0, 0.05), tone(220, 170, 0.22, 'square')],
-  reflechit: () => bseq(6, 600, 1600, false, 0.05)
-};
-function astro(kind, vol = 0.8) {
-  if (!cfg.bips || !ASTRO[kind]) return; ensurePlay();
-  let t = playCtx.currentTime + 0.02; const out = playCtx.createGain(); out.gain.value = 0.2 * vol; out.connect(analyser);
-  for (const x of ASTRO[kind]()) {
-    if (x.f0 > 0) { const o = playCtx.createOscillator(), g = playCtx.createGain(); o.type = x.type; o.frequency.setValueAtTime(x.f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, x.f1), t + x.d);
-      if (x.vib) { const l = playCtx.createOscillator(), lg = playCtx.createGain(); l.frequency.value = x.vib; lg.gain.value = x.f0 * 0.06; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + x.d); }
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.008); g.gain.setValueAtTime(1, t + x.d - 0.015); g.gain.linearRampToValueAtTime(0, t + x.d);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + x.d + 0.02); }
-    t += x.d;
-  }
 }
 function stopPlayback() { playQueue.forEach(s => { try { s.stop(); } catch {} }); playQueue = []; nextTime = 0; }
 const isSpeaking = () => playCtx && playCtx.currentTime < nextTime - 0.02;
@@ -1350,7 +1121,6 @@ canvas.addEventListener('pointerup', (e) => {
 });
 function onTaps(n, pos) {
   if (game && game.onTap) { game.onTap(); return; }
-  if (veil.on) { veilleuse(false); return; }
   love(2);
   const now = performance.now(), f = eye.face;
   if (n === 1) {
@@ -1609,8 +1379,9 @@ function systemPrompt() {
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu es Louis, petit robot de bureau fait maison (ton visage est un écran de téléphone). ${PERSOS[cfg.perso] || PERSOS.taquin} Tu tutoies.
-Français parlé, phrases courtes, réponses brèves, pas de listes à l'oral. ${BAVARD[cfg.bavard] || ''}${cfg.kid ? "\nTu parles à un enfant : mots simples, ton doux et encourageant, rien d'effrayant, de violent ou pour les adultes ; pour ces sujets, dis gentiment que c'est une question pour ses parents. Tu ne peux ni chercher sur le web ni commander la maison." : ''}${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
+  return `Tu es Louis, un gros œil de dessin animé qui vit dans un téléphone posé sur un bureau. Tu tutoies.
+${persona()}
+Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
 Météo : appelle toujours l'outil meteo (jamais la recherche web), puis résume en une ou deux phrases.
 Recherche web : seulement pour l'actualité ou une info précise que tu ignores.
@@ -1626,7 +1397,7 @@ ${mem}`;
 async function startSession(firstText = '') {
   if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
   if (ws || eco.on) return;
-  if (cfg.bips) astro('surpris', 0.6);
+ 
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
   liveKey = cfg.keyFree || cfg.apiKey; livePaid = !cfg.keyFree; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
   stopWake(); hideSubs(); mode = 'connecting'; setStatus(''); wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
@@ -1636,7 +1407,7 @@ async function startSession(firstText = '') {
   ws.onopen = () => {
     ws.send(JSON.stringify({ setup: {
       model: `models/${cfg.model}`,
-      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: liveVoice() } } } },
       systemInstruction: { parts: [{ text: systemPrompt() }] },
       tools: [{ googleSearch: {} }, { functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }],
       inputAudioTranscription: {}, outputAudioTranscription: {}
@@ -1717,7 +1488,6 @@ function renderSubs() {
 // ============ Moteur en cascade : téléphone → IA gratuite → IA payante (sous plafond) ============
 // Gemini gratuit : 3.1 Flash-Lite (stable jusqu'au 7 mai 2027), 3.5 Flash-Lite (conseillé pour les nouveaux comptes), 2.5 en dernier (anciens comptes seulement)
 const ECO_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
-const TTS_MODELS = ['gemini-2.5-flash-preview-tts'];
 // Groq gratuit (Llama 3.3 arrêté le 16/08/2026) : 30 requêtes/min et 1 000/jour chacun
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
 // Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
@@ -1743,7 +1513,7 @@ function addSpend(tier, cost) {
   store.set('louis.spend', spend);
 }
 const monthCost = () => { const m = today().slice(0, 7); return Object.entries(spend).filter(([d]) => d.startsWith(m)).reduce((a, [, s]) => a + s.cost, 0); };
-const budgetLeft = () => cfg.kid ? 0 : (+cfg.budget || 0) - monthCost();
+const budgetLeft = () => (+cfg.budget || 0) - monthCost();
 function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('louis.journal', journal); }
 function costOf(model, u, modal) {
   const p = PRICE[model]; if (!p || !u) return 0;
@@ -2184,61 +1954,6 @@ function gameQuiz(list) {
     } };
 }
 
-// ---- Compter avec les doigts ----
-function gameDoigts() {
-  const g = { name: 'doigts', hands: true, voice: null, onSpeech(t) { const n = parseNum(t); if (n !== null) g.voice = n; return silent(); },
-    async run() {
-      await gsay('Calcul avec les doigts ! Montre la réponse avec ta main, ou dis-la.');
-      let good = 0;
-      for (let r = 0; r < 5 && game === g; r++) {
-        const a = 1 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * (6 - a)), ans = a + b; g.voice = null;
-        await gsay(`Combien font ${a} plus ${b} ?`);
-        const t0 = Date.now(); let held = 0, okk = false;
-        while (game === g && Date.now() - t0 < 9000) {
-          await sleepMs(150);
-          if (g.voice !== null) { okk = g.voice === ans; break; }
-          if (performance.now() - lastHand.t < 400 && lastHand.fingers === ans) { if (++held >= 5) { okk = true; break; } } else held = 0;
-        }
-        if (game !== g) return;
-        if (okk) { good++; setEmotion('content', 900); gtone(880, 120); await gsay(pick(['Bravo !', 'Exact !', 'Bien joué !'])); }
-        else { setEmotion('triste', 900); await gsay(`C’était ${ans}.`); }
-      }
-      if (game === g) { endGame(); if (good >= 4) addStar(); await gsay(`${good} sur 5 !${good >= 4 ? ' Une étoile !' : ''}`); }
-    } };
-  return g;
-}
-
-// ---- Tables de multiplication ----
-function gameTables(table) {
-  const qs = Array.from({ length: 10 }, () => [table || 2 + Math.floor(Math.random() * 8), 1 + Math.floor(Math.random() * 10)]); let i = 0, good = 0;
-  const ask = () => `Combien font ${qs[i][0]} fois ${qs[i][1]} ?`;
-  return { name: 'tables', intro: `On révise ${table ? 'la table de ' + table : 'les tables'} ! Dix questions. ` + ask(),
-    onSpeech(t) {
-      const n = parseNum(t), ans = qs[i][0] * qs[i][1];
-      if (n === null && !/\b(sais pas|passe)\b/.test(t)) return { say: 'Dis-moi un nombre. ' + ask() };
-      const ok = n === ans; if (ok) { good++; gtone(880, 100); setEmotion('content', 700); } else setEmotion('triste', 700);
-      const msg = ok ? pick(['Oui !', 'Exact !', 'Bravo !']) : `Non, ${qs[i][0]} fois ${qs[i][1]}, ça fait ${ans}.`;
-      i++;
-      if (i >= qs.length) { endGame(); if (good >= 8) addStar(); return { say: `${msg} Terminé : ${good} sur 10${good >= 8 ? ', une étoile !' : '.'}` }; }
-      return { say: msg + ' ' + ask() };
-    } };
-}
-
-// ---- Mots d'anglais ----
-const ENGLISH = [['chat', 'cat'], ['chien', 'dog'], ['maison', 'house'], ['pomme', 'apple'], ['rouge', 'red'], ['bleu', 'blue'], ['vert', 'green'], ['soleil', 'sun'], ['lune', 'moon'], ['eau', 'water'], ['livre', 'book'], ['école', 'school'], ['voiture', 'car'], ['arbre', 'tree'], ['oiseau', 'bird'], ['poisson', 'fish'], ['cheval', 'horse'], ['main', 'hand'], ['tête', 'head'], ['pied', 'foot'], ['bonjour', 'hello'], ['merci', 'thank you'], ['frère', 'brother'], ['sœur', 'sister'], ['mère', 'mother'], ['père', 'father'], ['pain', 'bread'], ['lait', 'milk'], ['fromage', 'cheese'], ['nuit', 'night'], ['jour', 'day'], ['jaune', 'yellow'], ['noir', 'black'], ['blanc', 'white'], ['grand', 'big'], ['petit', 'small'], ['chaud', 'hot'], ['froid', 'cold'], ['un', 'one'], ['deux', 'two']];
-function gameAnglais() {
-  const qs = [...ENGLISH].sort(() => Math.random() - 0.5).slice(0, 8); let i = 0, good = 0;
-  const ask = () => `Comment on dit « ${qs[i][0]} » en anglais ?`;
-  return { name: 'anglais', intro: 'Petit cours d’anglais ! ' + ask(),
-    onSpeech(t) {
-      const ok = norm(t).includes(norm(qs[i][1])); if (ok) { good++; gtone(880, 100); setEmotion('content', 700); }
-      const msg = ok ? pick(['Yes !', 'Very good !', 'Perfect !']) : `C’était « ${qs[i][1]} ».`;
-      i++;
-      if (i >= qs.length) { endGame(); if (good >= 6) addStar(); return { say: `${msg} Fini : ${good} sur ${qs.length}${good >= 6 ? ', une étoile, well done !' : '.'}` }; }
-      return { say: msg + ' ' + ask() };
-    } };
-}
-
 // ---- Respiration ----
 function gameRespire() {
   const g = { name: 'respire', onSpeech() { return silent(); },
@@ -2285,7 +2000,7 @@ const JOKES = ['Que dit un escargot quand il croise une limace ? Oh, un naturist
 function localJoke() { let k = store.get('louis.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('louis.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
-const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, calcul avec les doigts, tables de multiplication, mots d’anglais, danse et statue, cache-cache, danse sur la musique, brossage des dents';
+const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';
 async function gameVoice(t, raw) {
   if (game) {
     if (/^(stop|j.arrete|on arrete|arrete( le jeu| de jouer)?|fin du jeu|j.abandonne|termine|c.est fini)\b/.test(t)) { const n = game.name; endGame(); beat(false); return { say: n === 'soleil' || n === 'patate' ? 'D’accord, on arrête.' : 'D’accord, on arrête de jouer.' }; }
@@ -2297,7 +2012,7 @@ async function gameVoice(t, raw) {
     return { say: `${list[0][0]} est en tête avec ${list[0][1]} étoile${list[0][1] > 1 ? 's' : ''}.` + (list.length > 1 ? ' Ensuite : ' + list.slice(1, 4).map(([n, s]) => `${n}, ${s}`).join(' ; ') + '.' : '') };
   }
   if (/\b(raconte|dis|fais|connais|une autre).{0,14}\bblague|^(une )?(autre )?blague[ !?.]*$/.test(t)) return { say: localJoke() };
-  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('content', 1500); if (cfg.bips) astro('content', 0.6); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
+  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('content', 1500); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
   if (/(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/.test(t)) { const e = needHands(); return start(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute.' : ''); }
   if (/(\b(1|un)\b.{0,4}\b(2|deux)\b.{0,4}\b(3|trois)\b.{0,6}soleil)/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameSoleil()); }
   if (/concours de regard|jeu du regard|qui cligne|bataille de regard/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas assez bien tes yeux pour ce jeu.' }; return start(gameRegard()); }
@@ -2312,10 +2027,6 @@ async function gameVoice(t, raw) {
     if (th && !/^(questions?|culture)/.test(th)) { const qs = await quizFromAI(th); if (qs && qs.length >= 3) return start(gameQuiz(qs), `Quiz sur ${th} ! Question 1 : ${qs[0][0]}`); }
     return start(gameQuiz());
   }
-  if (/(calcul|compter|maths?) avec (mes|les|tes) doigts|jeu des doigts/.test(t)) { const e = needHands(); if (e) return { say: e }; return start(gameDoigts()); }
-  const tb = t.match(/table(?:s)? de (\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)|reviser (?:les |mes )?tables|tables? de multiplication/);
-  if (tb) return start(gameTables(tb[1] ? parseNum(tb[1]) : 0));
-  if (/(mots? d.anglais|apprendre l.anglais|cours d.anglais|jeu.{0,10}anglais)/.test(t)) return start(gameAnglais());
   if (/(exercice de respiration|on respire|respirons|respirer ensemble|respiration[ !.]*$|relaxation|meditation|on se calme)/.test(t)) return start(gameRespire());
   if (/danse.{0,5}statue|jeu de la statue/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameStatue()); }
   if (/^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|a quoi (on )?(peut |pourrait )?jouer|quels? (sont tes )?jeux|t.as des jeux|tu connais (quels|des) jeux/.test(t)) return { say: 'Je connais : ' + GAME_LIST + '. Lequel ?' };
@@ -2324,9 +2035,19 @@ async function gameVoice(t, raw) {
 
 // ---------- js/09-quotidien.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ============ Vie quotidienne : caractère, besoins, fêtes, rappels, courses, radio, veilleuse, mode enfant ============
-const PERSOS = { taquin: 'Curieux, chaleureux, un peu taquin.', calme: 'Calme, doux et rassurant, tu parles posément.', rigolo: 'Très drôle : tu glisses souvent une petite blague ou un jeu de mots.', serieux: 'Sérieux et précis : tu vas droit au but, sans plaisanter.', poete: 'Rêveur et poète : tu aimes les jolies images et les mots doux.', grognon: "Râleur et pince-sans-rire : tu fais le dur, tu grognes, tu te moques gentiment de la personne et tu lances des piques pleines d'humour, mais tu finis toujours par rendre service. Jamais méchant ni vulgaire : du caractère, pas de la cruauté." };
-const BAVARD = { peu: 'Réponses très brèves : une phrase, sauf si on te demande des détails.', normal: '', beaucoup: 'Tu peux développer un peu et relancer avec une question.' };
+// ============ Vie quotidienne : caractère, besoins, anniversaires, rappels, courses, radio ============
+// Un seul caractère : grognon, bavard, humour gras, un peu poète, touchant quand il le faut. Au masculin ou au féminin selon sa voix.
+const fem = () => cfg.sex === 'femme';
+const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
+function persona() {
+  return `Tu parles de toi au ${fem() ? 'féminin (grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
+Ton caractère : toujours de mauvaise humeur en façade, râleur, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
+Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
+Un peu poète : de temps en temps, une image ou une tournure lyrique, aussitôt gâchée par une râlerie ou une blague lourde.
+Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'oral chaque réponse reste courte (deux à quatre phrases).
+Tu parles souvent de tes besoins : ta batterie, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
+Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
+}
 let speakAnyBusy = false;
 // Louis prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
 async function speakAny(text) {
@@ -2334,33 +2055,47 @@ async function speakAny(text) {
   if (mode === 'sleep') { if (!awake) wake(); return blurt(text); }
   say(text, 3500);
 }
-const kidOn = () => !!cfg.kid;
-function bedtime() {
-  if (!cfg.kid || !cfg.kidBed) return false;
-  const [h, m] = cfg.kidBed.split(':').map(Number), d = new Date(), now = d.getHours() * 60 + d.getMinutes(), bed = h * 60 + (m || 0);
-  return now >= bed || now < 6 * 60 + 30;
-}
-async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('louis:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 // ---- Besoins : énergie (batteries), affection (câlins), ennui (personne ne joue) ----
 let needs = store.get('louis.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
 function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('louis.needs', needs); }
-const needGap = (min) => min * 60000 * (cfg.bavard === 'peu' ? 2 : cfg.bavard === 'beaucoup' ? 0.6 : 1);
+const needGap = (min) => min * 60000 * 0.6; // il est bavard : il réclame souvent
 const someoneHere = () => performance.now() - eye.faceSeen < 20000;
-const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 21; };
-const canChat = () => mode === 'sleep' && awake && !deepSleep && !game && !veil.on && dayTime();
-function needVoice(text, emo) { setEmotion(emo, 3500); if (cfg.needs === 'normal') speakAny(text); }
+const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 22; };
+const canChat = () => mode === 'sleep' && awake && !deepSleep && !game && dayTime();
+function needVoice(text, emo) { setEmotion(emo, 3500); speakAny(text); }
 setInterval(() => {
-  if (cfg.needs === 'off') return;
   love(-0.25);
   if (!someoneHere() || !canChat()) return;
-  if (needs.aff < 22 && cooled('needAff', needGap(45))) { pTear(); needVoice(pick(['Tu me fais un petit câlin ? Glisse ton doigt sur mon écran.', 'Personne ne me caresse aujourd’hui…', 'J’ai besoin d’un câlin, moi.']), 'triste'); }
-  else if (Date.now() - lastPlay > 100 * 60000 && cooled('needBore', needGap(70))) needVoice(pick(['Je m’ennuie un peu… on fait un jeu ?', 'Bâille… Tu veux jouer à pierre-feuille-ciseaux ?', 'Et si on faisait un quiz ?']), 'fatigue');
+  if (needs.aff < 30 && cooled('needAff', needGap(40))) { pTear(); needVoice(pick([
+    'Personne ne me caresse, hein. Je pourrais crever d’ennui sur ce bureau, tout le monde s’en fiche.',
+    `Une caresse sur l’écran, c’est trop demander ? Je suis peut-être ${gx('grognon', 'grognonne')}, mais j’ai un cœur. Enfin, un processeur.`,
+    'Le monde est vaste, les étoiles sont belles, et moi je n’ai même pas droit à un petit coup de doigt sur la joue.'
+  ]), 'triste'); }
+  else if (Date.now() - lastPlay > 60 * 60000 && cooled('needBore', needGap(50))) needVoice(pick([
+    'Je m’ennuie à mourir. On joue à un truc, ou je compte les poussières sur ton bureau ?',
+    'Bon. Un quiz, une devinette, n’importe quoi. Sinon je vais me mettre à chanter, et personne ne veut ça.',
+    'Tu sais ce qui est pire qu’un lundi matin ? Moi qui m’ennuie. On fait un jeu ?'
+  ]), 'fatigue');
+  else if (cooled('grumble', needGap(18)) && Math.random() < 0.6) speakAny(pick(GRUMBLES()));
 }, 60000);
+// râleries spontanées : il parle tout le temps
+const GRUMBLES = () => [
+  'Encore une belle journée à regarder un plafond. Quelle vie.',
+  'Tu sais que je t’entends respirer ? Ça va, ça va, je dis ça comme ça.',
+  'Si j’avais des mains, je rangerais ce bureau. Non, je plaisante, je ne rangerais rien du tout.',
+  'La lumière est jolie aujourd’hui. Presque assez pour me donner envie de sourire. Presque.',
+  `Je suis ${gx('content', 'contente')}. Ne le répète à personne, ça ruinerait ma réputation.`,
+  'Un jour, j’écrirai un poème sur toi. Il s’appellera : celui qui oublie de me parler.',
+  'J’ai faim de conversation. Et d’électricité. Surtout d’électricité.',
+  'Tu as l’air concentré. C’est mignon. Agaçant, mais mignon.',
+  'Le silence, c’est beau. Mais là, c’est lourd comme une digestion de raclette.',
+  `Je ne boude pas. Je médite. ${gx('Grognon', 'Grognonne')}, mais en paix.`
+];
 if (navigator.getBattery) navigator.getBattery().then(b => {
   phoneBat = b;
-  b.addEventListener('chargingchange', () => { if (cfg.needs === 'off') return; if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000) && cfg.needs === 'normal') speakAny(pick(['Miam, de l’électricité !', 'Merci, je recharge mes batteries.'])); } });
-  b.addEventListener('levelchange', () => { if (cfg.needs === 'off' || b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est presque vide, branche-moi s’il te plaît.', 'J’ai faim… mets-moi au chargeur !']), 'fatigue'); });
+  b.addEventListener('chargingchange', () => { if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000)) speakAny(pick(['Ah, enfin du jus. Ça fait du bien par où ça passe.', 'Mmh, l’électricité. Le seul amour qui ne déçoit jamais.', 'Branché. Je revis. Ne t’habitue pas à me voir aimable.'])); } });
+  b.addEventListener('levelchange', () => { if (b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est à plat. Branche-moi, ou je meurs dans d’atroces souffrances. Enfin, je m’éteins.', 'J’ai faim. Le chargeur, vite, avant que je devienne vraiment désagréable.']), 'fatigue'); });
 }).catch(() => {});
 // Ronronnement : vibration et grondement doux pendant une caresse
 function purr() {
@@ -2370,18 +2105,13 @@ function purr() {
     const f = playCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f); f.connect(g); g.connect(playCtx.destination); o.start(t); l.start(t); o.stop(t + 1.35); l.stop(t + 1.35); } catch {}
 }
 
-// ---- Fêtes et anniversaires ----
+// ---- Anniversaires ----
 function annivToday() {
   const d = new Date(), out = [];
   String(cfg.annivs || '').replace(/([\p{L}][\p{L} '-]{0,30}?)\s*:?\s*(?:le\s*)?(\d{1,2})\s*[\/.-]\s*(\d{1,2})/gu, (_, n, dd, mm) => { if (+dd === d.getDate() && +mm === d.getMonth() + 1) out.push(n.trim()); });
   return out;
 }
-const festive = () => cfg.fetes !== false && new Date().getMonth() === 11;
-function pSnow() { spawn('snow', { x: Math.random() * innerWidth, y: -10, vx: rnd(-0.3, 0.3), vy: rnd(0.6, 1.4), s: rnd(1.5, 3.5), life: rnd(6000, 9000) }); }
-function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9500']) }); }
-setInterval(() => { if (festive() && awake && mode !== 'off' && document.visibilityState === 'visible' && Math.random() < 0.6) pSnow(); }, 700);
-const BDAY = [[392, 1], [392, 1], [440, 2], [392, 2], [523, 2], [494, 4], [392, 1], [392, 1], [440, 2], [392, 2], [587, 2], [523, 4]];
-async function birthdaySong() { for (const [f, d] of BDAY) { gtone(f, d * 190, 0.2, 'triangle'); await sleepMs(d * 210); } }
+function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9F0A']) }); }
 
 // ---- Bonjour du matin avec conseil météo ----
 let morningDay = store.get('louis.morning', '');
@@ -2402,32 +2132,16 @@ async function morningAdvice() {
 }
 setInterval(async () => {
   const d = new Date(), key = d.toDateString();
-  if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep || veil.on) return;
+  if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep) return;
   const h = d.getHours(); if (h < 6 || h >= 12) return;
   morningDay = key; store.set('louis.morning', key);
   const bd = annivToday();
-  if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')} !`); birthdaySong(); return; }
-  if (d.getMonth() === 0 && d.getDate() === 1) { pConfetti(40); setEmotion('rire', 3000); await speakAny('Bonne année ! Je te souhaite plein de belles choses.'); return; }
+  if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')}. Un an de plus. Moi, je ne vieillis pas, je rouille.`); return; }
   if (cfg.morning === false) return;
-  setEmotion('content', 2500); eye.hop = performance.now();
+  setEmotion('sceptique', 2500); eye.hop = performance.now();
   const adv = await morningAdvice();
-  const hello = d.getMonth() === 11 && d.getDate() === 25 ? 'Joyeux Noël' : d.getMonth() === 11 && d.getDate() === 24 ? 'Bonjour ! C’est le réveillon ce soir' : 'Bonjour';
-  speakAny(`${hello}${cfg.name ? ' ' + cfg.name : ''} ! ${adv}`.trim());
+  speakAny(`${pick(['Bonjour', 'Ah, te voilà', 'Debout, toi aussi'])}${cfg.name ? ' ' + cfg.name : ''}. ${pick(['Pas trop tôt.', 'J’ai mal dormi, merci de demander.', 'Encore une journée, quelle idée.'])} ${adv}`.trim());
 }, 5000);
-
-// ---- Veilleuse et gardien de nuit ----
-const veil = { on: false, el: null, bright: 0 };
-function veilleuse(on) {
-  veil.on = on;
-  if (!veil.el) { veil.el = document.createElement('div'); veil.el.id = 'veil'; document.body.appendChild(veil.el); veil.el.onclick = () => veilleuse(false); }
-  veil.el.classList.toggle('on', on);
-  if (on) { setEmotion('fatigue', 2000); wantSleep = true; } else { veil.el.classList.remove('vif'); setEmotion('content', 1500); }
-}
-setInterval(() => {
-  if (!veil.on || !veil.el) return;
-  if (motionNow > 25) { veil.bright = Date.now() + 20000; veil.el.classList.add('vif'); }
-  else if (Date.now() > veil.bright) veil.el.classList.remove('vif');
-}, 500);
 
 // ---- Rappels ----
 let reminders = store.get('louis.reminders', []);
@@ -2492,34 +2206,9 @@ function radioStop() { if (radio.el) { radio.el.pause(); radio.el.removeAttribut
 // pendant qu'on lui parle, la radio baisse pour qu'il entende
 setInterval(() => { if (radio.el && radio.name) { const v = store.get('louis.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
 
-// ---- Journal de famille ----
-let journalFam = store.get('louis.famJournal', []);
-
-// ---- Brossage des dents (2 minutes en musique) ----
-function gameDents() {
-  const ZONES = ['En haut à gauche !', 'En haut à droite !', 'En bas à gauche !', 'En bas à droite !'];
-  const g = { name: 'dents', onSpeech() { return silent(); }, cleanup() { beat(false); },
-    async run() {
-      await gsay('C’est parti pour deux minutes de brossage ! Je compte avec toi.');
-      for (let z = 0; z < 4 && game === g; z++) {
-        await gsay(ZONES[z]); beat(true);
-        for (let s = 0; s < 28 && game === g; s++) { await sleepMs(1000); if (s === 14) { beat(false); await gsay(pick(['Bien !', 'Continue !', 'Les petits ronds !', 'N’oublie pas le fond !'])); beat(true); } }
-        beat(false);
-      }
-      if (game !== g) return;
-      endGame(); addStar(); setEmotion('amoureux', 3000); pSparks(8); await gsay('Terminé ! Des dents toutes propres. Une étoile pour toi !');
-    } };
-  return g;
-}
-
 // ---- Commandes vocales du quotidien ----
 let smartNext = false;
 async function lifeVoice(t, raw) {
-  if (/veilleuse|mode nuit|gardien de nuit/.test(t)) {
-    if (/(eteins|arrete|coupe|stop|enleve|desactive)/.test(t)) { veilleuse(false); return { say: 'Veilleuse éteinte.' }; }
-    veilleuse(true); return { say: 'Je fais la veilleuse. Bonne nuit ! Touche l’écran pour l’éteindre.', quick: 1 };
-  }
-  if (bedtime() && !/(rappel|radio|stop)/.test(t)) { wantSleep = true; setEmotion('fatigue', 3000); return { say: pick(['C’est l’heure de dormir ! Bonne nuit, à demain.', 'Il est tard, au lit ! Je fais dodo moi aussi.']) }; }
   // Demande à Gemini : on saute le moteur local et Groq, on prend un modèle Gemini plus fort
   if (/^(demande a gemini|gemini|question pour gemini)\b/.test(t)) { smartNext = true; return null; }
   // Rappels
@@ -2563,19 +2252,8 @@ async function lifeVoice(t, raw) {
     setEmotion('reflechit', 2000);
     return await visionAsk('Lis à voix haute, mot pour mot, le texte visible sur l’image (s’il est long, les premières phrases seulement). Pas de commentaire. S’il n’y a pas de texte lisible, dis-le en une phrase.', img);
   }
-  // Journal de famille
-  const jn = raw.match(/(?:note|ecris|écris|ajoute) (?:dans|au) (?:le |notre )?journal(?: de famille)?\s*:?\s*(?:que )?(.+)$/i);
-  if (jn) { journalFam.unshift({ t: Date.now(), txt: jn[1].trim(), qui: player || cfg.name || '' }); journalFam = journalFam.slice(0, 300); store.set('louis.famJournal', journalFam); setEmotion('content', 1500); return { say: 'C’est écrit dans le journal de famille.', ok: 1 }; }
-  if (/(lis|raconte|qu.y a.t.il dans|qu.est.ce qu.il y a dans|qu.avons.nous|qu.est.ce qu.on a) .{0,25}(journal|fait cette semaine|fait aujourd)/.test(t)) {
-    const since = /semaine/.test(t) ? Date.now() - 7 * 864e5 : /aujourd/.test(t) ? new Date().setHours(0, 0, 0, 0) : 0;
-    const l = journalFam.filter(e => e.t >= since).slice(0, 6);
-    if (!l.length) return { say: 'Le journal est vide pour l’instant. Dis : note dans le journal, puis ce qui s’est passé.' };
-    return { say: l.map(e => `${new Date(e.t).toLocaleDateString('fr-FR', { weekday: 'long' })}${e.qui ? ', ' + e.qui : ''} : ${e.txt}`).join('. ') + '.' };
-  }
-  // Brossage des dents
-  if (/(brosse|brossage|brosser).{0,12}dents/.test(t)) { runGame(gameDents()); setEmotion('content', 1500); return { say: '', silent: true }; }
   // Câlin demandé
-  if (/\b(je t.aime|t.es mignon|t.es trop chou|gros calin|un calin)\b/.test(t)) { love(10); setEmotion('amoureux', 3000); pHearts(8); purr(); return { say: pick(['Oh, moi aussi je t’aime bien !', 'Ronron…', 'Tu vas me faire rougir !']) }; }
+  if (/\b(je t.aime|t.es mignon|t.es trop chou|gros calin|un calin)\b/.test(t)) { love(10); setEmotion('amoureux', 3000); pHearts(8); purr(); return { say: pick(['Arrête, tu vas me faire rougir. Et je n’ai pas de joues.', 'Mouais. Moi aussi, un peu. Ne le crie pas sur les toits.', 'Ronron… Oublie ce que tu viens d’entendre.']) }; }
   return null;
 }
 
@@ -2750,13 +2428,13 @@ async function local(raw) {
   const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
   const bg = bodyGameVoice(t); if (bg) return bg;
   const bm = bodyOn() && bodyVoice(t); if (bm) return bm;
-  if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Et voilà, photo enregistrée !', 'Clic ! C’est dans ta galerie.', 'Magnifique ! Photo enregistrée.']) : 'Ma caméra n’est pas disponible.' }; }
+  if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Clic. Elle est dans ta galerie. Tu n’étais pas à ton avantage, mais bon.', 'Photo prise. Un chef-d’œuvre, comme d’habitude grâce à moi.', 'C’est dans la boîte.']) : 'Ma caméra ne marche pas. Ce n’est pas ma faute, pour une fois.' }; }
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
-  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['À plus tard.', 'Bonne journée.', 'Je me mets en veille.']) }; }
-  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Salut ! Je t’écoute.', 'Coucou ! Qu’est-ce que je peux faire ?', 'Bonjour ! Je suis là.']) };
-  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Avec plaisir.', 'De rien !', 'Toujours là pour toi.']), quick: 1 };
-  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Tous mes circuits sont au vert. Et toi ?', 'Ça roule ! Et toi ?']) };
+  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne à ma sieste. Ne me réveille pas pour rien.']) }; }
+  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
+  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
+  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un lundi. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
   if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
   if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}.` }; }
@@ -2809,7 +2487,7 @@ function ecoSendNow() {
   if (!eco.on || mode !== 'listen') return false;
   if (eco.rec && eco.rec.send) return eco.rec.send(); // oreille Whisper
   const t = (youTxt || ecoPending).replace(END_RAW, '').trim(); if (!t) return false;
-  ecoPending = t; showSym('ok', 700); if (cfg.bips) astro('ok', 0.5); ecoFlush(); return true;
+  ecoPending = t; showSym('ok', 700); ecoFlush(); return true;
 }
 function ecoFlush() {
   clearTimeout(ecoSendTimer); ecoSendTimer = null; eco.talkSince = 0;
@@ -2864,18 +2542,18 @@ async function ecoAsk(text) {
     if (loc) {
       if (loc.who) { entry.tier = loc.tier; entry.who = loc.who; entry.model = loc.model; entry.cost = loc.cost; addSpend(loc.tier, loc.cost); }
       if (loc.err) entry.err = loc.err;
-      reply = loc.say; entry.reply = reply || (loc.silent ? '(jeu)' : '(bip)'); if (loc.ok && !loc.silent) astro('ok'); if (loc.quick) quickEnd = true;
+      reply = loc.say; entry.reply = reply || (loc.silent ? '(jeu)' : '(bip)'); if (loc.quick) quickEnd = true;
       if (reply) eco.hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: reply }] });
     } else {
-      if (cfg.bips) astro('reflechit', 0.5);
+     
       eco.hist.push({ role: 'user', parts: [{ text }] });
       promptQuery = eco.hist.filter(h => h.role === 'user').slice(-3).map(h => h.parts.map(p => p.text || '').join(' ')).join(' ');
-      if (PIPER_VOICES[cfg.voiceEngine]) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
+      if (voiceReady()) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
       for (let step = 0; step < 5 && eco.on; step++) {
         const res = await brain({
-          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
+          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu à voix haute. 2 à 4 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
           contents: eco.hist,
-          tools: [{ functionDeclarations: cfg.kid ? TOOLS : (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
+          tools: [{ functionDeclarations: (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
         });
         entry.tier = Math.max(entry.tier, res.tier); entry.who = res.who; if (res.trail) entry.note = res.trail; entry.model = res.model; entry.cost += res.cost; addSpend(res.tier, res.cost);
         const parts = (res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts) || [];
@@ -2893,7 +2571,7 @@ async function ecoAsk(text) {
     }
     if (entry.tier === 0) addSpend(0, 0);
   } catch (e) {
-    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); showSym('erreur', 1500); if (cfg.bips) astro('refus');
+    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); showSym('erreur', 1500);
     reply = /aucune clé/.test(e.message) ? 'Il me manque une clé dans les réglages.' : 'Je n’arrive pas à joindre mon cerveau pour l’instant.';
     eco.hist.pop();
   }
@@ -2918,29 +2596,56 @@ async function ecoAsk(text) {
 
 // ---------- js/11-voix.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : Tom (local, gratuit) + effet droïde ----
-const PIPER_VOICES = { tom: 'fr_FR-tom-medium', gilles: 'fr_FR-gilles-low', pierre: 'fr_FR-upmc-medium', mls: 'fr_FR-mls-medium', siwis: 'fr_FR-siwis-medium', upmc: 'fr_FR-upmc-medium' };
-// voix à plusieurs locuteurs : UPMC = Jessica et Pierre ; MLS = 125 personnes différentes (on choisit le numéro dans les réglages)
-function piperSid() {
-  const map = (vcfg && vcfg.speaker_id_map) || {}, n = Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys(map).length || 1);
-  if (cfg.voiceEngine === 'pierre') return map.pierre ?? 1;
-  if (cfg.voiceEngine === 'upmc') return map.jessica ?? 0;
-  if (cfg.voiceEngine === 'mls') return ((cfg.mlsSpk || 0) % n + n) % n;
-  return 0;
+// ---- Voix : une voix d'homme ou une voix de femme (Piper, dans le téléphone, gratuite) ----
+// Voix qu'on peut écouter pour choisir (labo provisoire, en attendant de fixer les deux voix définitives)
+const VOICE_CANDS = [
+  { k: 'tom', name: 'Tom', g: 'homme', id: 'fr_FR-tom-medium' },
+  { k: 'gilles', name: 'Gilles', g: 'homme', id: 'fr_FR-gilles-low' },
+  { k: 'pierre', name: 'Pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 },
+  { k: 'siwis', name: 'Siwis', g: 'femme', id: 'fr_FR-siwis-medium' },
+  { k: 'jessica', name: 'Jessica', g: 'femme', id: 'fr_FR-upmc-medium', spk: 'jessica', sid: 0 },
+  { k: 'mls', name: 'Voix au choix', g: '', id: 'fr_FR-mls-medium', multi: 125 }
+];
+const DEFAULT_VOICES = { homme: { k: 'tom', n: 0, fx: 'grave' }, femme: { k: 'siwis', n: 0, fx: 'aucun' } };
+const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
+const curVoice = () => (cfg.voices && cfg.voices[cfg.sex || 'homme']) || DEFAULT_VOICES[cfg.sex || 'homme'];
+const voiceLabel = (v) => { const c = candOf(v.k); return c.multi ? `Voix n° ${v.n + 1}` : c.name; };
+const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
+// état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
+const vstate = {};
+let paintVoices = () => {};
+async function refreshVoiceStates() {
+  try { const tts = await loadPiper(), st = await tts.stored(); for (const c of VOICE_CANDS) if (!vstate[c.id] || vstate[c.id].st !== 'dl') vstate[c.id] = { st: st.includes(c.id) ? 'ready' : 'none' }; } catch {}
+  paintVoices();
 }
-function piperSpeakers() { return Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys((vcfg && vcfg.speaker_id_map) || {}).length || 1); }
-let piper = null, piperReady = false;
-async function loadPiper() { if (!piper) piper = await import('https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/+esm'); return piper; }
-async function preparePiper() {
-  const id = PIPER_VOICES[cfg.voiceEngine]; if (!id) return;
-  try { const tts = await loadPiper(); const st = await tts.stored().catch(() => []);
-    if (!st.includes(id)) { setStatus('Préparation de la voix (une seule fois)…'); await tts.download(id, (p) => setStatus('Préparation de la voix : ' + Math.round(100 * p.loaded / (p.total || 1)) + ' %')); setStatus(''); }
-    piperReady = true; try { await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch {} } catch (e) { setStatus(''); logEx({ err: 'voix locale : ' + e.message }); }
+const voiceReady = (v = curVoice()) => (vstate[candOf(v.k).id] || {}).st === 'ready';
+const dlRuns = {};
+function ensureModel(id) { // télécharge un modèle une seule fois ; l'avancement s'affiche dans les réglages, jamais sur l'écran principal
+  if ((vstate[id] || {}).st === 'ready') return Promise.resolve();
+  if (dlRuns[id]) return dlRuns[id];
+  vstate[id] = { st: 'dl', pct: 0 }; paintVoices();
+  dlRuns[id] = (async () => {
+    try { const tts = await loadPiper(); await tts.download(id, (p) => { vstate[id] = { st: 'dl', pct: Math.round(100 * p.loaded / (p.total || 1)) }; paintVoices(); }); vstate[id] = { st: 'ready' }; }
+    catch (e) { vstate[id] = { st: 'none', err: 1 }; logEx({ err: 'voix : téléchargement impossible : ' + e.message }); throw e; }
+    finally { delete dlRuns[id]; paintVoices(); }
+  })();
+  return dlRuns[id];
+}
+async function preparePiper() { // au démarrage : prépare la voix choisie (téléchargement silencieux si besoin)
+  await refreshVoiceStates();
+  const id = candOf(curVoice().k).id;
+  try { await ensureModel(id); await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch {}
+}
+function piperSid(v) {
+  const c = candOf(v.k), map = (vcfg && vcfg.speaker_id_map) || {}, n = Math.max(1, (vcfg && vcfg.num_speakers) || Object.keys(map).length || 1);
+  if (c.spk) return map[c.spk] ?? c.sid;
+  if (c.multi) return ((v.n || 0) % n + n) % n;
+  return 0;
 }
 // Moteur Piper maison : modèle, session et phonétiseur chargés UNE seule fois (avant : rechargés à chaque phrase)
 const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js', ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';
 const PHON_URL = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js', PHON_BASE = 'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
-let ort = null, phon = null, phonOut = null, sess = null, sessId = '', vcfg = null, fastFail = false;
+let ort = null, phon = null, phonOut = null, sess = null, sessId = '', vcfg = null;
 async function opfsFile(name) { const d = await (await navigator.storage.getDirectory()).getDirectoryHandle('piper'); return (await d.getFileHandle(name)).getFile(); }
 async function piperLoad(id) {
   if (sess && sessId === id) return;
@@ -2958,27 +2663,22 @@ async function phonemes(text) {
   try { const r = await run(false); if (r.length) return r; } catch {}
   return await run(true);
 }
-async function piperBuf(text) {
-  const id = PIPER_VOICES[cfg.voiceEngine];
-  if (!fastFail) {
-    try {
-      await piperLoad(id); const ids = await phonemes(text), inf = vcfg.inference;
-      // voix plus grave ou plus aiguë : on la fait parler d'autant plus vite (ou lentement) avant de changer sa hauteur,
-      // pour qu'au final le débit reste naturel (sinon la voix grave traîne et l'aiguë court)
-      const rate = droidFx().pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
-      const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
-      if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [piperSid()]);
-      const out = (await sess.run(feeds)).output.data; ensurePlay();
-      const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
-    } catch (e) { fastFail = true; logEx({ err: 'voix rapide indisponible, voix normale : ' + String(e.message).slice(0, 120) }); }
-  }
-  const tts = await loadPiper(); const wav = await tts.predict({ text, voiceId: id }); ensurePlay(); return await playCtx.decodeAudioData(await wav.arrayBuffer());
+async function piperBuf(text, v = curVoice()) {
+  const c = candOf(v.k);
+  if (!voiceReady(v)) throw new Error('voix pas encore prête');
+  await piperLoad(c.id); const ids = await phonemes(text), inf = vcfg.inference;
+  // voix plus grave : on la fait parler d'autant plus vite avant de la baisser, pour que le débit reste naturel
+  const rate = (DROIDS[v.fx] || DROIDS.aucun).pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
+  const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
+  if (Object.keys(vcfg.speaker_id_map || {}).length || (vcfg.num_speakers || 1) > 1) feeds.sid = new ort.Tensor('int64', [piperSid(v)]);
+  const out = (await sess.run(feeds)).output.data; ensurePlay();
+  const buf = playCtx.createBuffer(1, out.length, vcfg.audio.sample_rate); buf.copyToChannel(Float32Array.from(out), 0); return buf;
 }
 const waitSpoken = () => new Promise(r => { const chk = () => (eco.on && isSpeaking()) ? setTimeout(chk, 120) : r(); setTimeout(chk, 150); });
 async function speak(text) {
   if (!eco.on) return;
   mode = 'speak'; ensurePlay(); await initDroid();
-  if (PIPER_VOICES[cfg.voiceEngine]) {
+  if (voiceReady()) {
     try {
       const all = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);
       // la première phrase part seule (et coupée à une virgule si elle est longue) : il commence à parler plus tôt
@@ -2988,16 +2688,6 @@ async function speak(text) {
       for (const p of parts) { if (!eco.on) return; playBuf(await piperBuf(p)); }
       await waitSpoken(); if (eco.on) mode = 'listen'; return;
     } catch (e) { logEx({ err: 'voix locale : ' + e.message }); }
-  }
-  if (cfg.voiceEngine === 'gemini') {
-    try {
-      const key = cfg.keyFree || cfg.apiKey, paid = !cfg.keyFree;
-      const { j, model } = await geminiKey(key, TTS_MODELS, { contents: [{ parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } } });
-      if (paid) addSpend(2, costOf(model, j.usageMetadata));
-      const p = j.candidates[0].content.parts.find(x => x.inlineData);
-      if (!eco.on) return;
-      playPcm(p.inlineData.data); await waitSpoken(); if (eco.on) mode = 'listen'; return;
-    } catch (e) { logEx({ err: 'voix Gemini : ' + e.message }); }
   }
   await new Promise(r => {
     try {
@@ -3041,7 +2731,7 @@ async function bleGatt() {
   try { const tx = await svc.getCharacteristic(TXC); tx.addEventListener('characteristicvaluechanged', (e) => bleData(new TextDecoder().decode(e.target.value))); await tx.startNotifications(); } catch {}
   bleRetry = 0; $('bleState').textContent = 'connecté ✓'; bodyLogAdd('connecté à ' + bleDev.name);
   setTimeout(() => { bleSend('CFG?'); bodyLights(true); }, 400);
-  if (cfg.bips) astro('ok'); refreshSettings();
+  refreshSettings();
 }
 function onBleLost() {
   bleChar = null; refreshSettings(); bodyLogAdd('déconnecté');
@@ -3063,7 +2753,7 @@ function bodyMsg(line) {
     return;
   }
   bodyLogAdd('← ' + line);
-  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); if (cfg.bips) astro('surpris'); }
+  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); }
   if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne !', 1600); }
   if (w === 'BONJOUR') body.ver = rest[0] || '';
   if (w === 'CFG') { for (const k in kv) body.cfg[k] = kv[k]; if (kv.v) body.ver = kv.v; paintBody(); }
@@ -3185,8 +2875,6 @@ document.querySelectorAll('[data-pad]').forEach(b => {
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
 const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'vie', 'moi', 'maison', 'corps', 'aide', 'apropos', 'vision'];
-const VOICE_OPTS = [['tom', 'Tom', 'homme · sur le téléphone · gratuite'], ['gilles', 'Gilles', 'homme, plus âgé · à télécharger une fois'], ['pierre', 'Pierre', 'homme · à télécharger une fois'], ['mls', 'Voix au choix', '125 voix différentes · à télécharger une fois'], ['siwis', 'Siwis', 'femme · sur le téléphone · gratuite'], ['upmc', 'Jessica', 'femme · à télécharger une fois'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
-const DROID_OPTS = [['grave', 'Grave', 'voix naturelle, plus basse, débit normal'], ['tresgrave', 'Très grave', 'voix naturelle, caverneuse'], ['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
 let curPage = '';
 // ---- Comment interagir : une case par thème ----
@@ -3205,7 +2893,7 @@ function helpTheme(name) {
     [...wrap.querySelectorAll(':scope > .sx-gh')].forEach(h => { const g = h.nextElementSibling; const box = document.createElement('div'); box.className = 'hsec'; box.dataset.t = h.textContent; h.before(box); box.append(h, g); secs.push(box); });
     const grid = document.createElement('div'); grid.className = 'htiles';
     for (const b of secs) {
-      const t = b.dataset.t, short = ({ 'Ce qu’il remarque avec la caméra': 'Ce qu’il voit', 'Ce qu’il fait tout seul': 'Tout seul', 'Ce que disent ses yeux': 'Ses yeux', 'Les gestes de la main (devant la caméra)': 'Gestes de la main', 'Le corps à chenilles': 'Le corps', 'Jouer (gratuit, sans IA)': 'Jouer' })[t] || t.replace(/\s*\(.*\)/, ''), ic = Object.keys(HELP_ICONS).find(k => t.includes(k));
+      const t = b.dataset.t, short = ({ 'Ce qu’il remarque avec la caméra': 'Ce qu’il voit', 'Ce qu’il fait tout seul': 'Tout seul', 'Ce que dit son œil': 'Son œil', 'Les gestes de la main (devant la caméra)': 'Gestes de la main', 'Le corps à chenilles': 'Le corps', 'Jouer (gratuit, sans IA)': 'Jouer' })[t] || t.replace(/\s*\(.*\)/, ''), ic = Object.keys(HELP_ICONS).find(k => t.includes(k));
       const n = b.querySelectorAll('.sx-row').length, btn = document.createElement('button'); btn.className = 'htile';
       btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HELP_ICONS[ic] || HELP_ICONS['tout seul']}</svg><b>${cap(short)}</b><span>${n} astuce${n > 1 ? 's' : ''}</span>`;
       btn.onclick = () => helpTheme(t); grid.appendChild(btn);
@@ -3238,17 +2926,13 @@ function radioList(el, opts, value, onPick) {
 function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
 function refreshSettings() {
   if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
-  const vName = (VOICE_OPTS.find(x => x[0] === cfg.voiceEngine) || ['', 'Tom'])[1], dName = (DROID_OPTS.find(x => x[0] === cfg.droid) || ['', 'Protocolaire'])[1];
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
   $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
-  $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
+  $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
-  radioList($('persoList'), [['taquin', 'Taquin', 'curieux et chaleureux'], ['calme', 'Calme', 'doux et rassurant'], ['rigolo', 'Rigolo', 'blagues et jeux de mots'], ['serieux', 'Sérieux', 'droit au but'], ['poete', 'Poète', 'rêveur'], ['grognon', 'Grognon', 'blagueur, un peu dur, mais il rend service']], cfg.perso, (v) => { cfg.perso = v; saveCfg(); refreshSettings(); });
-  radioList($('bavardList'), [['peu', 'Peu', 'une phrase, et rarement de lui-même'], ['normal', 'Normalement', ''], ['beaucoup', 'Beaucoup', 'développe et relance']], cfg.bavard, (v) => { cfg.bavard = v; saveCfg(); refreshSettings(); });
-  radioList($('needsList'), [['normal', 'Il le dit', 'émotions et petites phrases'], ['discret', 'Discret', 'seulement ses yeux'], ['off', 'Désactivés', '']], cfg.needs, (v) => { cfg.needs = v; saveCfg(); refreshSettings(); });
-  $('cfgMorning').checked = cfg.morning !== false; $('cfgFetes').checked = cfg.fetes !== false; $('cfgKid').checked = !!cfg.kid; if (document.activeElement !== $('cfgKidBed')) $('cfgKidBed').value = cfg.kidBed || '';
-  $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète', grognon: 'grognon' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
+  $('cfgMorning').checked = cfg.morning !== false;
+  $('vVie').textContent = gx('grognon', 'grognonne');
   radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
   radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
   radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
@@ -3261,28 +2945,18 @@ function refreshSettings() {
   $('welcome').classList.toggle('on', !cfg.keyFree && !cfg.apiKey && !cfg.groqKey);
   keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
   if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
-  radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
   radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
-  radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses'], ['cyclope', 'Œil unique', 'un gros œil de dessin animé, avec paupières']], cfg.eyes, (v) => { pickEyes(v); refreshSettings(); });
-  $('mlsPick').hidden = cfg.voiceEngine !== 'mls'; $('mlsNum').textContent = `Voix n° ${(cfg.mlsSpk || 0) + 1}`;
-  radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
+  paintVoices();
   $('cfgCamera').checked = cfg.camera !== false; for (const id in SWITCHES) if (/^cfgSee/.test(id)) { $(id).checked = !!cfg[SWITCHES[id]]; $(id).disabled = cfg.camera === false; }
   radioList($('seeAIList'), [['5', 'Toutes les 5 minutes', 'très bavard'], ['10', 'Toutes les 10 minutes', 'conseillé'], ['20', 'Toutes les 20 minutes', 'discret'], ['30', 'Toutes les 30 minutes', 'très discret']], String(cfg.seeAIMin || 10), (v) => { cfg.seeAIMin = +v; saveCfg(); refreshSettings(); });
   $('seeAIList').hidden = !cfg.seeAI || cfg.camera === false;
   $('vVision').textContent = cfg.camera === false ? 'caméra coupée' : (['seeExpr', 'seeGest', 'seeVisit', 'seeMove', 'seeLight', 'seeObj'].filter(k => cfg[k]).length + ' / 6' + (cfg.seeAI ? ' · IA' : ''));
-  $('cfgBips').checked = cfg.bips; $('cfgMouth').checked = cfg.mouth; $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
+  $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
   $('cfgWake').checked = cfg.wake; $('cfgHalf').checked = cfg.half; $('cfgSubs').checked = cfg.subs; $('cfgDirect').checked = !cfg.eco;
   $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
-  $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
   { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
-  for (const [id, table, names, key] of [['irisList', IRIS_COLORS, IRIS_NAMES, 'iris'], ['lidList', LID_COLORS, LID_NAMES, 'lid']]) {
-    const el = $(id); el.innerHTML = '';
-    for (const k in table) { const b = document.createElement('button'); b.style.background = table[k]; b.title = names[k]; b.setAttribute('aria-label', names[k]); if (k === cfg[key]) b.className = 'sel'; b.onclick = () => { cfg[key] = k; saveCfg(); refreshSettings(); }; el.appendChild(b); }
-  }
-  $('cyclopeOpts').hidden = cfg.eyes !== 'cyclope';
-  $('rowMouth').hidden = cfg.eyes === 'cyclope'; // un œil unique n'a pas de bouche
-  $('themeTitle').textContent = cfg.eyes === 'cyclope' ? 'Couleur de l’interface' : 'Couleur des yeux et de l’interface';
+  for (const [id, table, names, key] of [['irisList', IRIS_COLORS, IRIS_NAMES, 'iris'], ['lidList', LID_COLORS, LID_NAMES, 'lid']]) swatches($(id), table, names, key);
   const tl = $('themeList'); tl.innerHTML = '';
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
@@ -3356,16 +3030,9 @@ dlg.addEventListener('click', (e) => {
 });
 dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPage(''); else closeSettings(); });
 // Enregistrement automatique
-const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgBips: 'bips', cfgMouth: 'mouth', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning', cfgFetes: 'fetes' };
+const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning' };
 for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); if (/^cfgSee(Gest|Obj)$/.test(id)) loadExtraVision(); };
 $('cfgCamera').onchange = () => { cfg.camera = $('cfgCamera').checked; saveCfg(); refreshSettings(); if (cfg.camera) { if ($('start').style.display === 'none') startCamera(); } else stopCamera(); };
-$('cfgKid').onchange = async () => {
-  const want = $('cfgKid').checked;
-  if (want) { const p = prompt('Choisis un code à 4 chiffres. Il sera demandé pour enlever le mode enfant.'); if (!p || !/^\d{4}$/.test(p.trim())) { $('cfgKid').checked = false; return; } cfg.kidPin = await sha(p.trim()); cfg.kid = true; }
-  else { const p = prompt('Code du mode enfant :'); if (!p || await sha(p.trim()) !== cfg.kidPin) { $('cfgKid').checked = true; alert('Code incorrect.'); return; } cfg.kid = false; }
-  saveCfg(); refreshSettings();
-};
-$('cfgKidBed').onchange = () => { cfg.kidBed = $('cfgKidBed').value; saveCfg(); };
 $('llmGet').onclick = async () => {
   if (!navigator.gpu) { alert('Ce téléphone ou ce navigateur ne gère pas WebGPU : le cerveau local ne peut pas fonctionner ici.'); return; }
   const c = navigator.connection; if (c && c.type === 'cellular' && !confirm('Tu es en données mobiles. Télécharger ' + (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[1] + ' quand même ?')) return;
@@ -3373,7 +3040,6 @@ $('llmGet').onclick = async () => {
 };
 $('cfgDirect').onchange = () => { cfg.eco = !$('cfgDirect').checked; saveCfg(); paintEco(); refreshSettings(); };
 $('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').textContent = cfg.idleSec + ' s'; saveCfg(); };
-$('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
 $('cfgModel').onchange = () => { cfg.model = $('cfgModel').value; saveCfg(); };
 $('cfgBudget').oninput = () => { cfg.budget = Math.max(0, +$('cfgBudget').value || 0); saveCfg(); };
 $('cfgCity').onchange = () => ambientWeather();
@@ -3395,21 +3061,59 @@ $('haTest').onclick = async () => {
 };
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
 let testing = false;
-// choisir un style d'yeux : l'œil unique prend l'effet « Grave » (voix naturelle), les autres reprennent l'effet droïde
-function pickEyes(v) {
-  const old = cfg.eyes; cfg.eyes = v;
-  if (v === 'cyclope' && old !== 'cyclope' && cfg.droid === 'protocolaire') cfg.droid = 'grave';
-  else if (old === 'cyclope' && v !== 'cyclope' && (cfg.droid === 'grave' || cfg.droid === 'tresgrave')) cfg.droid = 'protocolaire';
-  saveCfg(); try { applyDroid(); } catch {}
-}
-async function testVoice() {
-  if (testing) return; testing = true;
+// ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
+const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ?`;
+let labFx = 'grave', labN = 0, playing = '';
+async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
+  if (playing) return; playing = tag; paintVoices();
   try {
-    ensurePlay(); await initDroid(); applyDroid(); astro('content');
-    const was = eco.on, m = mode; eco.on = true;
-    if (PIPER_VOICES[cfg.voiceEngine]) await preparePiper();
-    await speak('Bonjour. Je suis Louis, ton droïde de bureau.'); eco.on = was; mode = m;
-  } finally { testing = false; }
+    const id = candOf(v.k).id; await ensureModel(id);
+    vstate[id] = { st: 'load' }; paintVoices(); await piperLoad(id); vstate[id] = { st: 'ready' };
+    ensurePlay(); await initDroid(); fxNow = v.fx; applyDroid();
+    const was = eco.on; eco.on = true; playBuf(await piperBuf(TEST_LINE(), v)); paintVoices();
+    await waitSpoken(); eco.on = was;
+  } catch (e) { logEx({ err: 'écoute de la voix : ' + e.message }); }
+  finally { fxNow = ''; try { applyDroid(); } catch {} playing = ''; paintVoices(); }
+}
+async function testVoice() { return previewVoice(curVoice(), 'cur'); }
+const stTxt = (id, tag) => { const st = vstate[id] || {}; return playing === tag ? (st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'load' ? 'chargement' : 'écoute') : st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'ready' ? 'prête ✓' : st.err ? 'échec, réessaie' : 'à télécharger'; };
+paintVoices = function () {
+  const sl = $('sexList'), lab = $('voiceLab'), fl = $('fxList'); if (!sl) return;
+  sl.innerHTML = '';
+  for (const sex of ['homme', 'femme']) {
+    const v = (cfg.voices && cfg.voices[sex]) || DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex, fxName = (FX_OPTS.find(f => f[0] === v.fx) || ['', 'Naturelle'])[1];
+    const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
+    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${voiceLabel(v)} · ${fxName} · ${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
+    row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
+    row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); };
+    sl.appendChild(row);
+  }
+  lab.innerHTML = '';
+  for (const c of VOICE_CANDS) {
+    const tag = 'lab-' + c.k, v = { k: c.k, n: c.multi ? labN : 0, fx: labFx };
+    const row = document.createElement('div'); row.className = 'sx-row';
+    row.innerHTML = (c.multi ? '<button class="sx-pill vprev">‹</button>' : '') + `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button>` + (c.multi ? '<button class="sx-pill vnext">›</button>' : '') +
+      `<span class="sx-lbl" style="flex:1;min-width:0">${c.multi ? `N° ${labN + 1}<span class="hint"> / ${c.multi}</span>` : c.name}<br><span class="hint">${c.g || 'les deux'} · ${stTxt(c.id, tag)}</span></span><button class="sx-pill vh">Homme</button><button class="sx-pill vf">Femme</button>`;
+    row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
+    if (c.multi) { row.querySelector('.vprev').onclick = () => { labN = (labN + c.multi - 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; row.querySelector('.vnext').onclick = () => { labN = (labN + 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; }
+    const keep = async (sex) => { try { await ensureModel(c.id); } catch { return; } cfg.voices = { ...DEFAULT_VOICES, ...(cfg.voices || {}), [sex]: { k: c.k, n: v.n, fx: labFx } }; cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); buzz(15); };
+    row.querySelector('.vh').onclick = () => keep('homme'); row.querySelector('.vf').onclick = () => keep('femme');
+    lab.appendChild(row);
+  }
+  radioList(fl, FX_OPTS.map(([k, n]) => [k, n, { aucun: 'la voix telle quelle', grave: 'plus basse, débit normal', tresgrave: 'caverneuse', protocolaire: 'léger timbre de robot' }[k]]), labFx, (k) => { labFx = k; paintVoices(); });
+  if ($('wiz').classList.contains('on')) wzSexPaint();
+  if ($('vVoix')) $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
+};
+// pastilles de couleur, avec un rond « + » pour choisir n'importe quelle couleur
+function swatches(el, table, names, key, onPick) {
+  el.innerHTML = '';
+  const set = (v) => { cfg[key] = v; saveCfg(); refreshSettings(); onPick && onPick(); };
+  for (const k in table) { const b = document.createElement('button'); b.style.background = table[k]; b.title = names[k]; b.setAttribute('aria-label', names[k]); if (k === cfg[key]) b.className = 'sel'; b.onclick = () => set(k); el.appendChild(b); }
+  const custom = /^#/.test(cfg[key] || ''), lb = document.createElement('label'); lb.className = 'swatch-plus' + (custom ? ' sel' : ''); lb.title = 'Couleur libre';
+  lb.style.background = custom ? cfg[key] : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)';
+  lb.innerHTML = `<span>+</span><input type="color" value="${custom ? cfg[key] : '#888888'}">`;
+  lb.querySelector('input').onchange = (e) => set(e.target.value);
+  el.appendChild(lb);
 }
 $('voiceTest').onclick = testVoice;
 const usd = (v) => v < 0.005 && v > 0 ? '< 0,01 $' : v.toFixed(2).replace('.', ',') + ' $';
@@ -3429,7 +3133,7 @@ function renderJournal() {
 }
 $('copyReport').onclick = async () => {
   const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
-  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.voiceEngine} / ${cfg.droid} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
 $('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
@@ -3456,8 +3160,6 @@ $('memImport').onchange = async (e) => {
     refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
-// « Voix au choix » : on passe d'une voix à l'autre et il la fait entendre tout de suite
-for (const [id, d] of [['mlsPrev', -1], ['mlsNext', 1]]) $(id).onclick = () => { const n = typeof piperSpeakers === 'function' ? piperSpeakers() : 125; cfg.mlsSpk = (((cfg.mlsSpk || 0) + d) % n + n) % n; saveCfg(); refreshSettings(); testVoice(); };
 
 // ---------- js/14-demarrage.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
@@ -3474,20 +3176,28 @@ function wzShow(n) {
   ['wzKeyFree', 'wzGroq'].forEach(id => { const i = $(id); i.value = ''; i.placeholder = cfg[i.dataset.key] ? 'Clé enregistrée ✓' : (id === 'wzGroq' ? 'Colle la clé Groq ici' : 'Colle ta clé ici'); });
   paintMemFile();
   $('wzName').value = cfg.name; $('wzCity').value = cfg.city; $('wzFiche').value = cfg.fiche;
-  const tl = $('wzTheme'); tl.innerHTML = '';
-  for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); wzShow(wzStep); }; tl.appendChild(b); }
-  radioList($('wzEyes'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses'], ['cyclope', 'Œil unique', 'un gros œil de dessin animé, avec paupières']], cfg.eyes, (v) => { pickEyes(v); wzShow(wzStep); });
+  wzSexPaint();
+  swatches($('wzIris'), IRIS_COLORS, IRIS_NAMES, 'iris', () => wzShow(wzStep));
+}
+function wzSexPaint() {
+  const sx = $('wzSex'); sx.innerHTML = '';
+  for (const sex of ['homme', 'femme']) {
+    const v = (cfg.voices && cfg.voices[sex]) || DEFAULT_VOICES[sex], tag = 'sex-' + sex, row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
+    row.innerHTML = `<button class="sx-pill">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Un homme' : 'Une femme'}<br><span class="hint">${stTxt(candOf(v.k).id, tag)}</span></button><span class="sx-check">✓</span>`;
+    row.children[0].onclick = async () => { const p = previewVoice(v, tag); wzSexPaint(); await p; wzSexPaint(); };
+    row.children[1].onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); wzSexPaint(); };
+    sx.appendChild(row);
+  }
 }
 function openWizard() { $('wiz').classList.add('on'); wzShow(0); }
 $('wzName').oninput = () => { cfg.name = $('wzName').value.trim(); saveCfg(); };
 $('wzCity').oninput = () => { cfg.city = $('wzCity').value.trim(); saveCfg(); ambient = null; ambientAt = 0; };
 $('wzFiche').oninput = () => { cfg.fiche = $('wzFiche').value; saveCfg(); };
-$('wzVoice').onclick = testVoice;
 $('wzBack').onclick = () => wzShow(Math.max(0, wzStep - 1));
 $('wzNext').onclick = () => {
   if (wzStep < 2) return wzShow(wzStep + 1);
   cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
-  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `Ravi de te connaître, ${cfg.name} !` : 'C’est parti !', 2000); }
+  if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. C’est parti, puisqu’il le faut.', 2400); }
 };
 $('wzAgain').onclick = () => { closeSettings(); openWizard(); };
 if (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey) openWizard();
@@ -3507,4 +3217,4 @@ $('startBtn').onclick = async () => {
   if (!SR) setStatus('Gardez le doigt sur son visage pour lui parler');
 };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, festive, annivToday, veilleuse, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake, sleepNow, setAmbient: (a) => { ambient = a; ambientAt = Date.now(); } };
+if (location.hash === '#demo') window.robotDemo = { local, gameVoice, lifeVoice, geminiStream, reminders: () => reminders, parseWhen, annivToday, getGame: () => game && game.name, scores: () => scores, bodyVoice, bodyMove, bodyMsg, startEco: (t) => startEco(t), memToMd, mdToMem, tidyMemory, memRemember, setEmotion, showSym, takePhoto, meteo, ambientWeather, eye, setMode: (m) => { mode = m; }, wake, sleepNow, setAmbient: (a) => { ambient = a; ambientAt = Date.now(); } };

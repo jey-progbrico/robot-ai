@@ -2,7 +2,6 @@
 // ============ Moteur en cascade : téléphone → IA gratuite → IA payante (sous plafond) ============
 // Gemini gratuit : 3.1 Flash-Lite (stable jusqu'au 7 mai 2027), 3.5 Flash-Lite (conseillé pour les nouveaux comptes), 2.5 en dernier (anciens comptes seulement)
 const ECO_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
-const TTS_MODELS = ['gemini-2.5-flash-preview-tts'];
 // Groq gratuit (Llama 3.3 arrêté le 16/08/2026) : 30 requêtes/min et 1 000/jour chacun
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
 // Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
@@ -28,7 +27,7 @@ function addSpend(tier, cost) {
   store.set('louis.spend', spend);
 }
 const monthCost = () => { const m = today().slice(0, 7); return Object.entries(spend).filter(([d]) => d.startsWith(m)).reduce((a, [, s]) => a + s.cost, 0); };
-const budgetLeft = () => cfg.kid ? 0 : (+cfg.budget || 0) - monthCost();
+const budgetLeft = () => (+cfg.budget || 0) - monthCost();
 function logEx(e) { journal.unshift({ t: new Date().toISOString(), ...e }); journal = journal.slice(0, 80); store.set('louis.journal', journal); }
 function costOf(model, u, modal) {
   const p = PRICE[model]; if (!p || !u) return 0;

@@ -76,7 +76,9 @@
   .sw:checked { background: #34C759; } .sw:checked::after { left: 22px; }
   .sx-check { color: var(--eye); font-size: 18px; visibility: hidden; } .sx-row.sel .sx-check { visibility: visible; }
   .sx-swatches { display: flex; gap: 14px; padding: 14px; flex-wrap: wrap; }
-  .sx-swatches button { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; } .sx-swatches button.sel { border-color: #fff; }
+  .sx-swatches button, .swatch-plus { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; } .sx-swatches button.sel, .swatch-plus.sel { border-color: #fff; }
+  #voiceLab .sx-pill { padding: 7px 10px; font-size: 13px; } #voiceLab .sx-row { gap: 6px; }
+  .swatch-plus { position: relative; display: grid; place-items: center; box-sizing: border-box; } .swatch-plus span { color: #fff; font-weight: 700; font-size: 20px; text-shadow: 0 0 3px #000; } .swatch-plus input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .sx-welcome { background: #2A2112; border: 1px solid #6B4E1A; color: #FFD9A0; border-radius: 12px; padding: 12px 14px; margin: 0 0 18px; font-size: 14.5px; line-height: 1.45; display: none; }
   .sx-welcome.on { display: block; }
   .spend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
@@ -128,8 +130,6 @@
   video { display: none; }
   #ecoBtn { position: fixed; left: calc(env(safe-area-inset-left) + 10px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   #ecoBtn.on { color: var(--eye); border-color: var(--eye); opacity: 0.55; }
-  #veil { position: fixed; inset: 0; z-index: 4; opacity: 0; pointer-events: none; transition: opacity 2.5s; background: radial-gradient(ellipse at 50% 62%, rgba(255,150,60,.55), rgba(255,105,30,.18) 55%, rgba(0,0,0,0) 78%); }
-  #veil.on { opacity: .55; pointer-events: auto; } #veil.on.vif { opacity: 1; }
 </style>
 </head>
 <body>
@@ -152,7 +152,7 @@
   <div class="wz-top"><span class="wz-dot on"></span><span class="wz-dot"></span><span class="wz-dot"></span></div>
   <section class="wz-step on" data-step="0">
     <h1>Bonjour !</h1>
-    <p class="lead">Je suis ton droïde de bureau. Pour réfléchir, j’ai besoin d’une clé gratuite de Google. Ça prend une minute, et ça ne coûte rien.</p>
+    <p class="lead">Bon. Je suis Louis. Pour réfléchir, j’ai besoin d’une clé gratuite de Google. Ça prend une minute, et ça ne coûte rien.</p>
     <div class="sx-gh">1 · Crée la clé (gratuit, sans carte)</div>
     <div class="sx-group"><a class="sx-row sx-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Ouvrir Google AI Studio ↗<span class="sx-val">« Create API key »</span></a></div>
     <div class="sx-gh">2 · Copie-la, reviens ici, puis colle</div>
@@ -177,13 +177,11 @@
     <div class="sx-group"><textarea class="sx-area" id="wzFiche" style="min-height:80px" placeholder="Ex. : j’aime l’électronique et l’impression 3D"></textarea></div>
   </section>
   <section class="wz-step" data-step="2">
-    <h1>À quoi je ressemble</h1>
-    <p class="lead">Choisis mes yeux et écoute ma voix. Le premier essai télécharge la voix une seule fois (quelques secondes).</p>
-    <div class="sx-gh">Couleur des yeux</div>
-    <div class="sx-group sx-swatches" id="wzTheme"></div>
-    <div class="sx-gh">Style des yeux</div>
-    <div class="sx-group" id="wzEyes"></div>
-    <div class="sx-group"><button class="sx-row sx-link" id="wzVoice">▶︎ Écouter ma voix<span class="sx-val">Tom · protocolaire</span></button></div>
+    <h1>Qui je suis</h1>
+    <p class="lead">Un homme ou une femme ? Ça change ma voix, et je parle de moi au masculin ou au féminin. Touche ▶ pour m’entendre (la voix se télécharge une seule fois).</p>
+    <div class="sx-group" id="wzSex"></div>
+    <div class="sx-gh">Couleur de mon iris</div>
+    <div class="sx-group sx-swatches" id="wzIris"></div>
   </section>
   <div class="wz-nav"><button class="big wz-ghost" id="wzBack">Retour</button><button class="big" id="wzNext">Continuer</button></div>
 </div>
@@ -204,7 +202,7 @@
       <button class="sx-row sx-chev" data-go="voix"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/></svg></span><span class="sx-lbl">Voix</span><span class="sx-val" id="vVoix"></span></button>
       <button class="sx-row sx-chev" data-go="apparence"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Apparence</span><span class="sx-val" id="vApparence"></span></button>
       <button class="sx-row sx-chev" data-go="comportement"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></span><span class="sx-lbl">Comportement</span><span class="sx-val" id="vComportement"></span></button>
-      <button class="sx-row sx-chev" data-go="vie"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="sx-lbl">Caractère et quotidien</span><span class="sx-val" id="vVie"></span></button>
+      <button class="sx-row sx-chev" data-go="vie"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="sx-lbl">Caractère</span><span class="sx-val" id="vVie"></span></button>
       <button class="sx-row sx-chev" data-go="vision"><span class="sx-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="sx-lbl">Vision</span><span class="sx-val" id="vVision"></span></button>
     </div>
     <div class="sx-group">
@@ -285,7 +283,7 @@
   <!-- Version de test -->
   <section class="sx-page sx-sub help" id="pg-apropos"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Version de test</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
-      <div class="sx-row"><h3>Merci de tester !</h3><p>Louis est un petit droïde de bureau en cours de développement. Des choses peuvent encore mal marcher : c’est justement ce qu’on cherche.</p></div>
+      <div class="sx-row"><h3>Merci de tester !</h3><p>Louis est un compagnon de bureau grognon en cours de développement. Des choses peuvent encore mal marcher : c’est justement ce qu’on cherche.</p></div>
     </div>
     <div class="sx-gh">Sur quel appareil</div>
     <div class="sx-group">
@@ -323,8 +321,8 @@
     </div>
     <div class="sx-gh">Jouer (gratuit, sans IA)</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>« On joue ? »</h3><p>Il te donne la liste. Avec la caméra et la main : pierre-feuille-ciseaux, calcul avec les doigts. Avec la caméra : un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache.</p></div>
-      <div class="sx-row"><h3>À la voix</h3><p>Simon (couleurs dans ses yeux), patate chaude, plus ou moins, ni oui ni non, devinettes, blagues, quiz (« un quiz sur les dinosaures » : il invente les questions), tables de multiplication (« révise la table de 7 »), mots d’anglais, respiration.</p></div>
+      <div class="sx-row"><h3>« On joue ? »</h3><p>Il te donne la liste. Avec la caméra et la main : pierre-feuille-ciseaux (son choix s’affiche dans sa pupille). Avec la caméra : un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache.</p></div>
+      <div class="sx-row"><h3>À la voix</h3><p>Simon (couleurs dans ses yeux), patate chaude, plus ou moins, ni oui ni non, devinettes, blagues, quiz (« un quiz sur les dinosaures » : il invente les questions), respiration.</p></div>
       <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Emma qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
       <div class="sx-row"><h3>Avec le corps</h3><p>« Danse sur la musique » : il bouge en rythme (touche l’écran pour arrêter). « Suis la ligne » : il suit une ligne de ruban noir sur une table claire.</p></div>
     </div>
@@ -334,9 +332,6 @@
       <div class="sx-row"><h3>Courses</h3><p>« Ajoute du lait à la liste de courses », « il faut acheter du beurre », « qu’est-ce qu’il y a sur la liste de courses ? », « enlève le lait de la liste ». Si Home Assistant a une liste de courses, il l’utilise.</p></div>
       <div class="sx-row"><h3>Radio</h3><p>« Mets la radio », « mets France Inter », FIP, France Info, France Culture, France Musique, Mouv. « Plus fort », « moins fort », « coupe la radio ».</p></div>
       <div class="sx-row"><h3>Lire un texte</h3><p>Montre une page ou une étiquette : « lis ce texte ».</p></div>
-      <div class="sx-row"><h3>Journal de famille</h3><p>« Note dans le journal qu’Emma a perdu une dent », puis « qu’est-ce qu’on a fait cette semaine ? ».</p></div>
-      <div class="sx-row"><h3>Veilleuse</h3><p>« Allume la veilleuse » : une douce lumière orange, plus vive si quelqu’un bouge dans la nuit. Touche l’écran pour l’éteindre.</p></div>
-      <div class="sx-row"><h3>Brossage des dents</h3><p>« On se brosse les dents » : deux minutes en musique, zone par zone.</p></div>
       <div class="sx-row"><h3>Demande à Gemini</h3><p>Commence par « demande à Gemini… » pour une question difficile : il prend un modèle plus fort.</p></div>
     </div>
     <div class="sx-gh">Le toucher</div>
@@ -380,14 +375,13 @@
     <div class="sx-gh">Ce qu’il fait tout seul</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Il te regarde</h3><p>Avec la caméra, ses yeux suivent ton visage. Pars au moins 20 secondes hors de son champ de vision : à ton retour, il dit coucou (pas pendant une conversation, ni si tu l’as endormi d’un double appui).</p></div>
-      <div class="sx-row"><h3>Il dit bonjour le matin</h3><p>La première fois qu’il te voit le matin, avec un conseil météo : parapluie, bonnet. Le jour d’un anniversaire noté dans Moi et souvenirs : confettis et chanson.</p></div>
-      <div class="sx-row"><h3>Ses besoins</h3><p>Batterie faible : il réclame le chargeur. Pas de câlin depuis longtemps : il en demande un. Pas de jeu depuis longtemps : il en propose un. Réglable dans Caractère et quotidien.</p></div>
-      <div class="sx-row"><h3>Les fêtes</h3><p>En décembre, il porte un bonnet et il neige sur l’écran.</p></div>
-      <div class="sx-row"><h3>Il s’endort</h3><p>Après 4 minutes sans personne (1 min 30 la nuit). L’heure s’affiche en grands pixels, avec la météo de ta ville si tu l’as indiquée.</p></div>
+      <div class="sx-row"><h3>Il dit bonjour le matin</h3><p>La première fois qu’il te voit le matin, en râlant, avec la météo du jour. Le jour d’un anniversaire noté dans Moi et souvenirs : il le souhaite, avec des confettis.</p></div>
+      <div class="sx-row"><h3>Ses besoins</h3><p>Batterie faible : il réclame le chargeur. Pas de caresse depuis longtemps : il se plaint. Pas de jeu depuis longtemps : il en réclame un. Et quand quelqu’un est là, il râle de temps en temps, pour le plaisir.</p></div>
+      <div class="sx-row"><h3>Il s’endort</h3><p>Après 4 minutes sans personne (1 min 30 la nuit). L’heure s’affiche à côté de son œil, avec la météo de ta ville si tu l’as indiquée.</p></div>
     </div>
-    <div class="sx-gh">Ce que disent ses yeux</div>
+    <div class="sx-gh">Ce que dit son œil</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Trois points qui ondulent</h3><p>Il réfléchit. Si ça dure, un anneau tourne dans ses yeux : il attend la réponse de l’IA.</p></div>
+      <div class="sx-row"><h3>Trois points qui ondulent</h3><p>Il réfléchit. Si ça dure, un anneau tourne dans sa pupille : il attend la réponse de l’IA.</p></div>
       <div class="sx-row"><h3>Une coche</h3><p>C’est fait (par exemple une lampe allumée).</p></div>
       <div class="sx-row"><h3>Une croix</h3><p>Quelque chose n’a pas marché. Le détail est dans Dépenses et journal.</p></div>
       <div class="sx-row"><h3>La bouche qui danse (ou l’œil qui sautille)</h3><p>Il parle. Touche-le pour l’interrompre.</p></div>
@@ -407,32 +401,26 @@
 
   <!-- Voix -->
   <section class="sx-page sx-sub" id="pg-voix"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Voix</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-gh">Voix de Louis</div>
-    <div class="sx-group" id="voiceList"></div>
-    <div class="sx-group" id="mlsPick" hidden><div class="sx-row"><button class="sx-pill" id="mlsPrev">‹ Avant</button><span class="sx-lbl" id="mlsNum" style="text-align:center">Voix n° 1</span><button class="sx-pill" id="mlsNext">Suivante ›</button></div></div>
-    <p class="sx-foot">Une voix à télécharger se prépare une seule fois (60 à 80 Mo, mieux en Wi-Fi), puis marche sans internet.</p>
-    <div class="sx-gh">Effet sur la voix</div>
-    <div class="sx-group" id="droidList"></div>
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Bips de droïde</span><input type="checkbox" class="sw" id="cfgBips"></label>
-    </div>
-    <p class="sx-foot">Touche une voix ou un effet pour l’entendre.</p>
+    <div class="sx-gh">Sa voix</div>
+    <div class="sx-group" id="sexList"></div>
+    <p class="sx-foot">Il parle de lui au masculin ou au féminin selon la voix choisie.</p>
+    <div class="sx-gh">Écouter et choisir (provisoire) · effet</div>
+    <div class="sx-group" id="fxList"></div>
+    <div class="sx-gh">Les voix</div>
+    <div class="sx-group" id="voiceLab"></div>
+    <p class="sx-foot">Touche ▶ pour écouter. Une voix se télécharge une seule fois (60 à 80 Mo, mieux en Wi-Fi), puis marche sans internet ; l’avancement s’affiche ici. Quand une voix te plaît, touche « Homme » ou « Femme » pour la garder, avec l’effet choisi.</p>
   </div></section>
 
   <!-- Apparence -->
   <section class="sx-page sx-sub" id="pg-apparence"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Apparence</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
-    <div class="sx-gh">Style des yeux</div>
-    <div class="sx-group" id="eyesList"></div>
-    <div id="cyclopeOpts">
-      <div class="sx-gh">Couleur de l’iris</div>
-      <div class="sx-group sx-swatches" id="irisList"></div>
-      <div class="sx-gh">Couleur de la paupière</div>
-      <div class="sx-group sx-swatches" id="lidList"></div>
-    </div>
-    <div class="sx-gh" id="themeTitle">Couleur des yeux et de l’interface</div>
+    <div class="sx-gh">Couleur de l’iris</div>
+    <div class="sx-group sx-swatches" id="irisList"></div>
+    <div class="sx-gh">Couleur de la peau (paupières et contour)</div>
+    <div class="sx-group sx-swatches" id="lidList"></div>
+    <div class="sx-gh">Couleur de l’interface</div>
     <div class="sx-group sx-swatches" id="themeList"></div>
+    <p class="sx-foot">Le rond avec un + permet de choisir n’importe quelle couleur.</p>
     <div class="sx-group">
-      <label class="sx-row" id="rowMouth"><span class="sx-lbl">Bouche</span><input type="checkbox" class="sw" id="cfgMouth"></label>
       <label class="sx-row"><span class="sx-lbl">Heure et météo quand il dort<br><span class="hint">la météo utilise ta ville (Moi et souvenirs)</span></span><input type="checkbox" class="sw" id="cfgClock"></label>
       <label class="sx-row"><span class="sx-lbl">Inverser le regard</span><input type="checkbox" class="sw" id="cfgMirror"></label>
     </div>
@@ -441,23 +429,11 @@
   <!-- Comportement -->
   <section class="sx-page sx-sub" id="pg-vie"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Caractère</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-gh">Son caractère</div>
-    <div class="sx-group" id="persoList"></div>
-    <div class="sx-gh">Il parle</div>
-    <div class="sx-group" id="bavardList"></div>
-    <div class="sx-gh">Ses besoins</div>
-    <div class="sx-group" id="needsList"></div>
-    <p class="sx-foot">Énergie : il réclame le chargeur quand la batterie est faible. Affection : sans câlin depuis longtemps, il en demande un. Ennui : s’il n’a pas joué depuis longtemps, il propose un jeu. Seulement de 8 h à 21 h, quand quelqu’un est devant lui.</p>
+    <div class="sx-group"><div class="sx-row"><p style="margin:0">Toujours de mauvaise humeur, râleur et taquin, avec un humour bien gras. Un peu poète quand ça le prend. Il parle beaucoup, réclame sans arrêt ce dont il a besoin (batterie, attention, jeux), et sait être touchant quand ça ne va pas. Il rend toujours service, en grognant.</p></div></div>
     <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Bonjour du matin<br><span class="hint">avec un conseil météo : parapluie, bonnet</span></span><input type="checkbox" class="sw" id="cfgMorning"></label>
-      <label class="sx-row"><span class="sx-lbl">Fêtes<br><span class="hint">neige et bonnet en décembre, anniversaires</span></span><input type="checkbox" class="sw" id="cfgFetes"></label>
+      <label class="sx-row"><span class="sx-lbl">Bonjour du matin<br><span class="hint">avec la météo du jour</span></span><input type="checkbox" class="sw" id="cfgMorning"></label>
     </div>
-    <p class="sx-foot">Les dates d’anniversaire se notent dans Moi et souvenirs.</p>
-    <div class="sx-gh">Mode enfant</div>
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Mode enfant<br><span class="hint">mots simples, sans recherche web, sans clé payante, sans la maison</span></span><input type="checkbox" class="sw" id="cfgKid"></label>
-      <label class="sx-row"><span class="sx-lbl">Heure du coucher</span><input type="time" id="cfgKidBed"></label>
-    </div>
-    <p class="sx-foot">Pour l’activer, tu choisis un code à 4 chiffres : il sera demandé pour l’enlever. Après l’heure du coucher, Louis envoie au lit et ne fait plus que la veilleuse, les rappels et la radio.</p>
+    <p class="sx-foot">Les dates d’anniversaire se notent dans Moi et souvenirs : il les souhaite le jour venu.</p>
   </div></section>
   <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Comportement</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
@@ -466,7 +442,7 @@
     </div>
     <div class="sx-gh">Son oreille</div>
     <div class="sx-group" id="earList"></div>
-    <p class="sx-foot">Whisper comprend mieux les enfants, les noms propres et les phrases dans le bruit. Il utilise ta clé Groq gratuite (environ 2 000 phrases par jour).</p>
+    <p class="sx-foot">Whisper comprend mieux les noms propres et les phrases dans le bruit. Il utilise ta clé Groq gratuite (environ 2 000 phrases par jour).</p>
     <div class="sx-gh">Il te laisse finir ta phrase</div>
     <div class="sx-group" id="pauseList"></div>
     <p class="sx-foot">S’il te coupe la parole, choisis « Patient ». S’il met trop de temps à répondre, choisis « Rapide ».</p>
@@ -476,13 +452,12 @@
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Conversation en direct</span><input type="checkbox" class="sw" id="cfgDirect"></label>
       <label class="sx-row"><span class="sx-lbl">Ne pas écouter pendant qu’il parle<br><span class="hint">en mode économique, c’est toujours le cas</span></span><input type="checkbox" class="sw" id="cfgHalf"></label>
-      <label class="sx-row"><span class="sx-lbl">Timbre</span><select id="cfgVoice"></select></label>
       <label class="sx-row"><span class="sx-lbl">Modèle</span><select id="cfgModel">
         <option value="gemini-3.1-flash-live-preview">3.1 Flash Live</option>
         <option value="gemini-2.5-flash-native-audio-preview-12-2025">2.5 Flash Audio</option>
       </select></label>
     </div>
-    <p class="sx-foot">Le mode direct est plus naturel (on peut lui couper la parole, il cherche sur le web) mais il passe toujours par Gemini, avec sa propre voix. Désactivé, Louis utilise le moteur économique et sa voix de droïde.</p>
+    <p class="sx-foot">Le mode direct est plus naturel (on peut lui couper la parole, il cherche sur le web) mais il passe toujours par Gemini, avec une voix de Gemini (grave d’homme ou de femme selon son sexe). Désactivé, Louis utilise le moteur économique et sa propre voix.</p>
   </div></section>
 
   <!-- Moi -->
@@ -529,7 +504,7 @@
       <label class="sx-row sx-link" for="allImport">Restaurer une sauvegarde complète</label>
       <input id="allImport" type="file" accept=".json,application/json" hidden>
     </div>
-    <p class="sx-foot">Réglages, clés, souvenirs, étoiles des jeux, rappels, courses, journal de famille et dépenses. Garde ce fichier pour toi : il contient tes clés.</p>
+    <p class="sx-foot">Réglages, clés, souvenirs, étoiles des jeux, rappels, courses et dépenses. Garde ce fichier pour toi : il contient tes clés.</p>
   </div></section>
 
   <!-- Maison -->

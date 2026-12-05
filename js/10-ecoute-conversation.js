@@ -168,13 +168,13 @@ async function local(raw) {
   const lv = await lifeVoice(t, raw); if (lv) return lv; if (smartNext) return null;
   const bg = bodyGameVoice(t); if (bg) return bg;
   const bm = bodyOn() && bodyVoice(t); if (bm) return bm;
-  if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Et voilà, photo enregistrée !', 'Clic ! C’est dans ta galerie.', 'Magnifique ! Photo enregistrée.']) : 'Ma caméra n’est pas disponible.' }; }
+  if (PHOTO_RE.test(t)) { const ok = await takePhoto(); return { say: ok ? pick(['Clic. Elle est dans ta galerie. Tu n’étais pas à ton avantage, mais bon.', 'Photo prise. Un chef-d’œuvre, comme d’habitude grâce à moi.', 'C’est dans la boîte.']) : 'Ma caméra ne marche pas. Ce n’est pas ma faute, pour une fois.' }; }
   if (VISION_RE.test(t) && !/\b(meteo|temps qu|heure|minuteur|allume|eteins|photo)\b/.test(t)) { const img = grabFrame(); if (!img) return { say: 'Ma caméra n’est pas active. Autorise-la, puis réessaie.' }; setEmotion('reflechit', 1500); return await visionAsk(raw, img); }
   if (!t) return null;
-  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['À plus tard.', 'Bonne journée.', 'Je me mets en veille.']) }; }
-  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Salut ! Je t’écoute.', 'Coucou ! Qu’est-ce que je peux faire ?', 'Bonjour ! Je suis là.']) };
-  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Avec plaisir.', 'De rien !', 'Toujours là pour toi.']), quick: 1 };
-  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Tous mes circuits sont au vert. Et toi ?', 'Ça roule ! Et toi ?']) };
+  if (/^(au revoir|bonne nuit|dors|va dormir|merci c.est tout|c.est tout|tais.toi|a plus|a tout a l.heure)\b/.test(t)) { wantSleep = true; return { say: pick(['Enfin la paix.', 'C’est ça, file. Je ne vais pas pleurer.', 'Je retourne à ma sieste. Ne me réveille pas pour rien.']) }; }
+  if (/^(salut|bonjour|coucou|hello|bonsoir|hey)( louis)?[ !.,]*$/.test(t)) return { say: pick(['Ouais, ouais, salut. Qu’est-ce que tu veux ?', 'Ah, c’est toi. Vas-y, je t’écoute, j’ai que ça à faire.', 'Bonjour. Enfin, on verra si c’est un bon jour.']) };
+  if (/^(merci|merci beaucoup|super merci|cool merci|parfait merci)( louis)?[ !.]*$/.test(t)) return { say: pick(['Mouais. De rien.', 'Note-le quelque part, ça n’arrivera pas tous les jours.', 'C’est ça, c’est ça.']), quick: 1 };
+  if (/^(ca va|comment ca va|tu vas bien|ca va louis)[ ?!.]*$/.test(t)) return { say: pick(['Comme un lundi. Et toi ?', 'On fait aller. Ma batterie râle, moi aussi. Et toi ?', `Je suis ${gx('grognon', 'grognonne')}, donc normal. Et toi ?`]) };
   if (/^(ok|okay|d.accord|ca marche|oui|tres bien|parfait|super|cool|ah ok|ok merci)[ !.]*$/.test(t)) return { say: '', ok: 1 };
   if (haReady() && /(qu.est.ce qui est allume|quoi d.allume|ce qui est allume|qu.est.ce qui est en marche|tout ce qui est allume|etat de la maison)/.test(t)) { const l = await haOn(); return { say: l.length ? (l.length === 1 ? `Seul ${l[0]} est allumé.` : `Il y a ${l.length} choses allumées : ${l.slice(0, 8).join(', ')}.`) : 'Tout est éteint.' }; }
   if (/(quelle heure|l.heure qu.il est|il est quelle heure)/.test(t)) { const d = new Date(); return { say: `Il est ${d.getHours()} heures${d.getMinutes() ? ' ' + d.getMinutes() : ''}.` }; }
@@ -227,7 +227,7 @@ function ecoSendNow() {
   if (!eco.on || mode !== 'listen') return false;
   if (eco.rec && eco.rec.send) return eco.rec.send(); // oreille Whisper
   const t = (youTxt || ecoPending).replace(END_RAW, '').trim(); if (!t) return false;
-  ecoPending = t; showSym('ok', 700); if (cfg.bips) astro('ok', 0.5); ecoFlush(); return true;
+  ecoPending = t; showSym('ok', 700); ecoFlush(); return true;
 }
 function ecoFlush() {
   clearTimeout(ecoSendTimer); ecoSendTimer = null; eco.talkSince = 0;
@@ -282,18 +282,18 @@ async function ecoAsk(text) {
     if (loc) {
       if (loc.who) { entry.tier = loc.tier; entry.who = loc.who; entry.model = loc.model; entry.cost = loc.cost; addSpend(loc.tier, loc.cost); }
       if (loc.err) entry.err = loc.err;
-      reply = loc.say; entry.reply = reply || (loc.silent ? '(jeu)' : '(bip)'); if (loc.ok && !loc.silent) astro('ok'); if (loc.quick) quickEnd = true;
+      reply = loc.say; entry.reply = reply || (loc.silent ? '(jeu)' : '(bip)'); if (loc.quick) quickEnd = true;
       if (reply) eco.hist.push({ role: 'user', parts: [{ text }] }, { role: 'model', parts: [{ text: reply }] });
     } else {
-      if (cfg.bips) astro('reflechit', 0.5);
+     
       eco.hist.push({ role: 'user', parts: [{ text }] });
       promptQuery = eco.hist.filter(h => h.role === 'user').slice(-3).map(h => h.parts.map(p => p.text || '').join(' ')).join(' ');
-      if (PIPER_VOICES[cfg.voiceEngine]) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
+      if (voiceReady()) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
       for (let step = 0; step < 5 && eco.on; step++) {
         const res = await brain({
-          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu par ta voix de droïde. 1 à 3 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
+          systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu à voix haute. 2 à 4 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
           contents: eco.hist,
-          tools: [{ functionDeclarations: cfg.kid ? TOOLS : (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
+          tools: [{ functionDeclarations: (haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS).concat([WEB_TOOL]) }]
         });
         entry.tier = Math.max(entry.tier, res.tier); entry.who = res.who; if (res.trail) entry.note = res.trail; entry.model = res.model; entry.cost += res.cost; addSpend(res.tier, res.cost);
         const parts = (res.j.candidates && res.j.candidates[0] && res.j.candidates[0].content && res.j.candidates[0].content.parts) || [];
@@ -311,7 +311,7 @@ async function ecoAsk(text) {
     }
     if (entry.tier === 0) addSpend(0, 0);
   } catch (e) {
-    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); showSym('erreur', 1500); if (cfg.bips) astro('refus');
+    entry.err = String(e.message).slice(0, 300); setEmotion('triste', 2500); showSym('erreur', 1500);
     reply = /aucune clé/.test(e.message) ? 'Il me manque une clé dans les réglages.' : 'Je n’arrive pas à joindre mon cerveau pour l’instant.';
     eco.hist.pop();
   }

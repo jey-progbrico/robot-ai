@@ -2,7 +2,7 @@
 
 Interface du robot de bureau open source français.
 
-Un smartphone posé sur un petit corps à roues imprimé en 3D devient un droïde de bureau : yeux animés à l'écran, conversation à la voix, maison connectée, caméra, déplacements. Tout tient dans une page web ouverte dans Chrome sur Android.
+Un smartphone posé devant un corps imprimé en 3D devient un compagnon de bureau grognon : un gros œil de dessin animé à l'écran, conversation à la voix, maison connectée, caméra. Tout tient dans une page web ouverte dans Chrome sur Android.
 
 ## Ce qu'il sait faire
 
@@ -11,15 +11,15 @@ Un smartphone posé sur un petit corps à roues imprimé en 3D devient un droïd
   1. le téléphone seul, sans IA (heure, date, minuteur, météo, commandes simples de la maison, salutations) : gratuit et instantané ;
   2. une IA gratuite (clé Gemini d'un projet sans facturation, puis Groq en secours) ;
   3. une clé Gemini payante en dernier recours, sous un plafond mensuel choisi.
-- **Voix de droïde** : voix française calculée sur le téléphone (Piper : Tom, Siwis, UPMC), gratuite et hors ligne, passée dans un effet droïde réglable (Protocolaire, Petit droïde, Unité lourde, Rétro 8 bits, Talkie), avec un langage de bips.
+- **Voix** : une voix d'homme ou une voix de femme, calculée sur le téléphone (Piper), gratuite et hors ligne ; effet naturel, grave, très grave ou protocolaire.
 - **Transparence** : écran Dépenses (jour, mois, plafond) et journal de chaque échange (qui a répondu, temps, coût), copiable en un appui.
 - **Maison** : Home Assistant (lumières, prises, volets, chauffage, médias, capteurs). Serrures et alarme bloquées.
-- **Écran** : cartes (recettes, listes, étapes), météo animée sur 7 jours, minuteur, horloge.
+- **Écran** : un œil unique (iris et peau aux couleurs au choix), cartes (recettes, listes, étapes), météo animée sur 7 jours, minuteur, horloge.
 - **Caméra** : suivi du visage sur le téléphone, photo décrite par l'IA.
 - **Corps** : commandes Bluetooth (service UART Nordic) vers un ESP32.
-- **Jeux sans IA** : pierre-feuille-ciseaux à la main, un deux trois soleil, concours de regard et de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, tables de multiplication, anglais, cache-cache, danse sur la musique, avec un tableau d'étoiles par joueur.
-- **Quotidien** : rappels à heure fixe, liste de courses (Home Assistant ou téléphone), radio (Radio France), lecture d'un texte montré à la caméra, journal de famille, veilleuse, brossage des dents, bonjour du matin avec conseil météo, fêtes et anniversaires.
-- **Caractère** : cinq personnalités, niveau de bavardage, besoins (énergie, affection, ennui), mode enfant protégé par un code avec heure du coucher.
+- **Jeux sans IA** : pierre-feuille-ciseaux à la main, un deux trois soleil, concours de regard et de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, cache-cache, danse sur la musique, avec un tableau d'étoiles par joueur.
+- **Quotidien** : rappels à heure fixe, liste de courses (Home Assistant ou téléphone), radio (Radio France), lecture d'un texte montré à la caméra, bonjour du matin avec la météo, anniversaires.
+- **Caractère** : un seul personnage, au masculin ou au féminin : toujours grognon, humour gras, un peu poète, bavard, qui réclame ses besoins (énergie, attention, jeux) et sait être touchant. Application pour adultes.
 - **Options** : oreille Whisper (Groq, gratuit) et petit cerveau local dans le téléphone (WebGPU, expérimental).
 
 ## Installation

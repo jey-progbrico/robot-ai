@@ -89,8 +89,9 @@ function systemPrompt() {
     const free = it.filter(m => !m.qui).map(m => m.fait), people = [...new Set(it.filter(m => m.qui).map(m => m.qui))].map(p => `${p} : ${it.filter(m => m.qui === p).map(m => m.fait).join(', ')}`);
     return `[${lab}] ${free.concat(people).join(' ; ')}`; }).filter(Boolean).join('\n') : '(rien)';
   const fiche = PROFILE.filter(([k]) => cfg[k]).map(([k, lab]) => `${lab} : ${cfg[k]}`).join(' ; ') || '(vide)';
-  return `Tu es Louis, petit robot de bureau fait maison (ton visage est un écran de téléphone). ${PERSOS[cfg.perso] || PERSOS.taquin} Tu tutoies.
-Français parlé, phrases courtes, réponses brèves, pas de listes à l'oral. ${BAVARD[cfg.bavard] || ''}${cfg.kid ? "\nTu parles à un enfant : mots simples, ton doux et encourageant, rien d'effrayant, de violent ou pour les adultes ; pour ces sujets, dis gentiment que c'est une question pour ses parents. Tu ne peux ni chercher sur le web ni commander la maison." : ''}${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
+  return `Tu es Louis, un gros œil de dessin animé qui vit dans un téléphone posé sur un bureau. Tu tutoies.
+${persona()}
+Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
 Météo : appelle toujours l'outil meteo (jamais la recherche web), puis résume en une ou deux phrases.
 Recherche web : seulement pour l'actualité ou une info précise que tu ignores.
@@ -106,7 +107,7 @@ ${mem}`;
 async function startSession(firstText = '') {
   if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('louis.llmReady', false))) { openSettings(); setStatus('Ajoute une clé dans les réglages'); return; }
   if (ws || eco.on) return;
-  if (cfg.bips) astro('surpris', 0.6);
+ 
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);
   liveKey = cfg.keyFree || cfg.apiKey; livePaid = !cfg.keyFree; liveUse = { inT: 0, inA: 0, outT: 0, outA: 0 };
   stopWake(); hideSubs(); mode = 'connecting'; setStatus(''); wantSleep = false; quickEnd = false; endAt = 0; ensurePlay();
@@ -116,7 +117,7 @@ async function startSession(firstText = '') {
   ws.onopen = () => {
     ws.send(JSON.stringify({ setup: {
       model: `models/${cfg.model}`,
-      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: cfg.voice } } } },
+      generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: liveVoice() } } } },
       systemInstruction: { parts: [{ text: systemPrompt() }] },
       tools: [{ googleSearch: {} }, { functionDeclarations: haReady() ? TOOLS.concat(HA_TOOLS) : TOOLS }],
       inputAudioTranscription: {}, outputAudioTranscription: {}

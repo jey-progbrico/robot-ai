@@ -51,7 +51,7 @@ function trackLoop(now = performance.now()) {
     if (f) {
       eye.tx = clamp((0.5 - f.cx) * 2.2 * (cfg.mirror ? -1 : 1), -1, 1); eye.ty = clamp((f.cy - 0.45) * 2, -1, 1);
       const away = now - eye.faceSeen, back = eye.faceSeen > 0 && away > HELLO_AWAY && now - helloAt > 45000;
-      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); if (cfg.bips) astro('content'); }
+      if (back && mode === 'sleep' && !deepSleep) { awake = true; stim(); helloAt = now; setEmotion('content', 1800); eye.hop = now; say(pick(['Coucou !', 'Te revoilà !', 'Salut toi !']), 1600); }
       else if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
       else stim();
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
@@ -84,9 +84,9 @@ function reactExpression(b, now) {
   const frown = ((b.browDownLeft || 0) + (b.browDownRight || 0)) / 2, bl = b.eyeBlinkLeft || 0, br = b.eyeBlinkRight || 0;
   if (jaw > 0.55) { if (!jawSince) jawSince = now; } else jawSince = 0;
   winkFrames = (Math.abs(bl - br) > 0.45 && Math.max(bl, br) > 0.6) ? winkFrames + 1 : 0;
-  if (winkFrames >= 2 && cooled('wink', 4000)) { eye.winkSide = bl > br ? 'L' : 'R'; eye.winkUntil = now + 600; setEmotion('malicieux', 1500); if (cfg.bips) astro('content', 0.5); return; }
+  if (winkFrames >= 2 && cooled('wink', 4000)) { eye.winkSide = bl > br ? 'L' : 'R'; eye.winkUntil = now + 600; setEmotion('malicieux', 1500); return; }
   if (jawSince && now - jawSince > 1400 && cooled('yawn', 30000)) { jawSince = 0; setEmotion('fatigue', 3500); say(pick(['Aaaah… ça donne envie…', 'Contagieux, ce bâillement…']), 1800); return; }
-  if (jaw > 0.45 && brow > 0.45 && cooled('surp', 8000)) { setEmotion('surpris', 1500); eye.hop = now; if (cfg.bips) astro('surpris', 0.5); return; }
+  if (jaw > 0.45 && brow > 0.45 && cooled('surp', 8000)) { setEmotion('surpris', 1500); eye.hop = now; return; }
   if (smile > 0.55 && cooled('smile', 7000)) { setEmotion('content', 2200); if (Math.random() < 0.3) pSparks(3); return; }
   if (frown > 0.55 && cooled('frown', 15000)) { setEmotion('confus', 2200); }
 }
@@ -118,15 +118,15 @@ function reactGesture(r, now) {
   if (name === 'Open_Palm') {
     if (mode === 'speak' && held > 500 && cooled('palm', 2500)) { stopPlayback(); try { speechSynthesis.cancel(); } catch {} setEmotion('surpris', 900); if (eco.on) setTimeout(() => { if (eco.on) ecoListen(); }, 300); return; }
     let turns = 0; for (let i = 2; i < palmX.length; i++) if ((palmX[i] - palmX[i - 1]) * (palmX[i - 1] - palmX[i - 2]) < 0 && Math.abs(palmX[i] - palmX[i - 1]) > 0.015) turns++;
-    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); if (cfg.bips) astro('content'); }
+    if (turns >= 2 && !busy() && cooled('wave', 15000)) { palmX = []; setEmotion('content', 2000); eye.hop = now; say(pick(['Coucou !', 'Salut !', 'Hello !']), 1500); }
     return;
   }
   if (busy() || held < (name === 'Closed_Fist' ? 350 : 600)) return;
   if (name === 'Thumb_Up' && eco.on && mode === 'listen' && held > 400 && cooled('thumbSend', 3000) && ecoSendNow()) return;
-  if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); if (cfg.bips) astro('ok'); }
-  else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); if (cfg.bips) astro('triste', 0.6); }
+  if (name === 'Thumb_Up' && cooled('thumb', 8000)) { setEmotion('content', 2000); showSym('ok', 1200); }
+  else if (name === 'Thumb_Down' && cooled('thumbd', 8000)) { setEmotion('triste', 2000); }
   else if (name === 'ILoveYou' && cooled('love', 10000)) { setEmotion('amoureux', 2500); pHearts && pHearts(4); }
-  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say('Check !', 1200); if (cfg.bips) astro('ok'); }, 500); }
+  else if (name === 'Closed_Fist' && cooled('fist', 10000)) { setEmotion('surpris', 500); eye.hop = now; setTimeout(() => { setEmotion('malicieux', 1500); say('Check !', 1200); }, 500); }
   else if (name === 'Pointing_Up' && cooled('point', 10000)) { setEmotion('reflechit', 1800); eye.ty = -0.9; }
   else if (name === 'Victory' && held > 1000 && cooled('victory', 25000) && mode === 'sleep') { say('Une photo ? Souris !', 1500); takePhoto(); }
 }
@@ -138,7 +138,7 @@ function seePeople(n, now) {
   if (n >= 1 && !presentSince) presentSince = now;
   if (!stable) return;
   if (n <= 1) alone = alone || now;
-  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Oh, de la visite !', 'Bonjour bonjour !', 'Salut tout le monde !']), 1800); if (cfg.bips) astro('content'); }, 800); }
+  if (cfg.seeVisit && n >= 2 && alone && now - alone > 20000 && !busy() && cooled('visit', 180000)) { alone = 0; setEmotion('surpris', 900); eye.hop = now; setTimeout(() => { setEmotion('content', 2000); say(pick(['Oh, de la visite !', 'Bonjour bonjour !', 'Salut tout le monde !']), 1800); }, 800); }
   if (n >= 2) alone = 0;
   if (cfg.seeVisit && n === 0 && presentSince && now - presentSince > 15000 && !busy() && cooled('leave', 120000)) { presentSince = 0; setTimeout(() => { if (faceCount === 0 && !busy()) setEmotion('triste', 1800); }, 1500); }
   if (n === 0) presentSince = 0;
@@ -151,7 +151,7 @@ function reactObjects(r) {
   const c = seen.find(x => cooled('obj_' + x.categoryName, 600000));
   if (!c) { cool.objAny = 0; return; }
   const animal = ['cat', 'dog', 'bird'].includes(c.categoryName);
-  setEmotion(animal ? 'amoureux' : 'surpris', 1800); eye.hop = performance.now(); say(pick(OBJ_FR[c.categoryName]), 1800); if (cfg.bips) astro(animal ? 'content' : 'surpris', 0.6);
+  setEmotion(animal ? 'amoureux' : 'surpris', 1800); eye.hop = performance.now(); say(pick(OBJ_FR[c.categoryName]), 1800);
 }
 // ---- Mouvement et lumière : une vignette de 32 × 24 pixels, 4 fois par seconde (très léger) ----
 const tiny = document.createElement('canvas'); tiny.width = 32; tiny.height = 24; const tctx = tiny.getContext('2d', { willReadFrequently: true });
@@ -179,7 +179,7 @@ let lastAiLook = Date.now();
 async function blurt(text) {
   if (mode !== 'sleep' || !awake) return;
   ensurePlay(); await initDroid(); mode = 'speak'; moodFrom(text);
-  try { if (PIPER_VOICES[cfg.voiceEngine]) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
+  try { if (voiceReady()) { playBuf(await piperBuf(text)); await waitSpoken(); } else say(text, 3000); } catch { say(text, 3000); }
   if (mode === 'speak') mode = 'sleep';
 }
 setInterval(async () => {
@@ -210,7 +210,7 @@ async function takePhoto() {
   const track = camStream && camStream.getVideoTracks()[0];
   if (!track || track.readyState !== 'live') return false;
   setEmotion('content', 4000);
-  for (const n of [3, 2, 1]) { showSym('n' + n, 700); if (cfg.bips) astro('ok', 0.35); await wait(700); }
+  for (const n of [3, 2, 1]) { showSym('n' + n, 700); await wait(700); }
   let blob = null;
   try { if ('ImageCapture' in window) blob = await Promise.race([new ImageCapture(track).takePhoto(), wait(2500).then(() => null)]); } catch {}
   if (!blob && video.videoWidth) { const c = document.createElement('canvas'); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext('2d').drawImage(video, 0, 0); blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }

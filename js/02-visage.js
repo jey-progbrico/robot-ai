@@ -9,9 +9,11 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
-function mix(hex, to, k) { // mélange une couleur vers le blanc (to=255) ou le noir (to=0)
-  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return `rgb(${Math.round(lerp(r, to, k))},${Math.round(lerp(g, to, k))},${Math.round(lerp(b, to, k))})`;
+function mix(c, to, k) { // mélange une couleur (#rrggbb ou rgb(...)) vers le blanc (to=255) ou le noir (to=0)
+  let r, g, b; const m = /^rgb/.test(c) ? c.match(/\d+/g).map(Number) : null;
+  if (m) [r, g, b] = m; else { const n = parseInt(c.slice(1), 16); r = n >> 16; g = (n >> 8) & 255; b = n & 255; }
+  const h = (v) => Math.round(lerp(v, to, k)).toString(16).padStart(2, '0');
+  return '#' + h(r) + h(g) + h(b);
 }
 
 // ============ Le visage ============
@@ -57,185 +59,6 @@ function starPath(x, y, r, rot) {
   for (let i = 0; i < 10; i++) { const a = rot + i * Math.PI / 5 - Math.PI / 2, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
   ctx.closePath();
 }
-function drawEye(x, y, W, H, side, blinkK, color, now) {
-  const c = eye.cur, glow = c.dim ? 8 : (mode === 'listen' ? 34 : 20);
-  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = glow;
-  if (c.spiral) {
-    ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, W * 0.08); ctx.lineCap = 'round'; ctx.beginPath();
-    const rot = now / 150 * (side === 'L' ? 1 : -1);
-    for (let a = 0; a < Math.PI * 6; a += 0.15) { const r = (a / (Math.PI * 6)) * W * 0.52, px = x + Math.cos(a + rot) * r, py = y + Math.sin(a + rot) * r; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.stroke(); ctx.restore(); return;
-  }
-  if (c.heart) {
-    const k = 1 + Math.sin(now / 150) * 0.07;
-    const g = ctx.createRadialGradient(x - W * 0.15, y - W * 0.2, 0, x, y, W * 0.8);
-    g.addColorStop(0, mix(color, 255, 0.5)); g.addColorStop(1, color);
-    ctx.fillStyle = g; heartPath(x, y, W * 0.6 * k * (1 - blinkK * 0.8)); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.beginPath(); ctx.arc(x - W * 0.22, y - W * 0.22, W * 0.07, 0, Math.PI * 2); ctx.fill();
-    ctx.restore(); return;
-  }
-  const winking = now < eye.winkUntil && side === eye.winkSide;
-  const happy = winking ? 1 : c.happy;
-  const open = c.open * (1 - blinkK);
-  ctx.strokeStyle = color; ctx.lineCap = 'round';
-  if (happy > 0.5) { // yeux qui sourient « ^ »
-    ctx.lineWidth = W * 0.16; ctx.beginPath();
-    ctx.moveTo(x - W * 0.42, y + H * 0.12); ctx.quadraticCurveTo(x, y - H * 0.5, x + W * 0.42, y + H * 0.12); ctx.stroke();
-    ctx.restore(); return;
-  }
-  if (open < 0.09) { // yeux fermés
-    ctx.lineWidth = W * 0.1; ctx.globalAlpha = c.dim ? 0.55 : 1; ctx.beginPath();
-    ctx.moveTo(x - W * 0.42, y); ctx.quadraticCurveTo(x, y + H * 0.14, x + W * 0.42, y); ctx.stroke();
-    ctx.restore(); return;
-  }
-  const w = W * (1 + Math.max(0, c.open - 1) * 0.35), h = H * open, r = Math.min(w, h) * 0.44;
-  const g = ctx.createRadialGradient(x - w * 0.18, y - h * 0.25, 0, x, y, Math.max(w, h) * 0.75);
-  g.addColorStop(0, mix(color, 255, 0.55)); g.addColorStop(0.55, color); g.addColorStop(1, mix(color, 0, 0.25));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, r); ctx.fill();
-  ctx.shadowBlur = 0; ctx.clip();
-  // pupille + reflets
-  const px = x + eye.lookX * w * 0.2 + (c.lookUp ? w * 0.12 : 0), py = y + eye.lookY * h * 0.16 - (c.lookUp ? h * 0.18 : 0);
-  const pr = Math.min(w * 0.3, H * 0.34) * c.pupil;
-  ctx.fillStyle = 'rgba(8,12,18,0.82)'; ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.arc(px - pr * 0.38, py - pr * 0.42, pr * 0.3, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(px + pr * 0.36, py + pr * 0.32, pr * 0.13, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-function drawBrow(x, y, W, H, side, color) {
-  const c = eye.cur; if (c.heart || c.spiral) return;
-  let by = y - H * 0.74 + c.browY * H - Math.max(0, c.open - 1) * H * 0.45, ang = c.brow * 0.42 * (side === 'L' ? 1 : -1);
-  if (c.asym && side === 'R') { by -= H * 0.16; ang = -ang * 0.4; }
-  ctx.save(); ctx.translate(x, by); ctx.rotate(ang);
-  ctx.strokeStyle = color; ctx.globalAlpha = c.dim ? 0.35 : 0.9; ctx.lineWidth = W * 0.085; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(-W * 0.36, 0); ctx.lineTo(W * 0.36, 0); ctx.stroke(); ctx.restore();
-}
-function drawMouth(x, y, W, color, now) {
-  const c = eye.cur; if (!cfg.mouth || c.dim) return;
-  const mw = W * 0.62, s = c.mouth, mo = clamp(c.mo + eye.level * 0.9, 0, 1.2);
-  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = W * 0.075; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.shadowColor = color; ctx.shadowBlur = 12;
-  const sm = c.smirk ? mw * 0.12 : 0;
-  if (c.wavy) {
-    ctx.beginPath(); for (let i = 0; i <= 20; i++) { const t = i / 20, px = x - mw / 2 + t * mw, py = y + Math.sin(t * Math.PI * 4 + now / 120) * W * 0.05; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke();
-  } else if (mo < 0.06) {
-    ctx.beginPath(); ctx.moveTo(x - mw / 2, y - s * mw * 0.12); ctx.quadraticCurveTo(x + sm, y + s * mw * 0.45, x + mw / 2, y - s * mw * 0.12 - sm); ctx.stroke();
-  } else {
-    const top = y - s * mw * 0.1;
-    ctx.beginPath(); ctx.moveTo(x - mw / 2, top); ctx.quadraticCurveTo(x, y + s * mw * 0.3, x + mw / 2, top);
-    ctx.quadraticCurveTo(x, y + s * mw * 0.3 + mo * mw * 0.85, x - mw / 2, top); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(x, y + s * mw * 0.2 + mo * mw * 0.25, mw * 0.22, mo * mw * 0.16, 0, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
-}
-
-// ============ Yeux en matrice LED (rendu par défaut) ============
-// Chaque œil est une grille de LED rondes ; la forme est calculée à partir des mêmes paramètres d'émotion
-// (ouverture, sourcils, sourire, cœur, spirale…), donc toutes les expressions et transitions existantes marchent.
-const LED_ROWS = 15;
-const sdBox = (x, y, hw, hh, r) => { const qx = Math.abs(x) - hw + r, qy = Math.abs(y) - hh + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
-const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy), 0, 1); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
-let ledAspect = 1;
-const EYE_ICONS = {
-  pierre: ['0011100', '0111110', '1111111', '1111111', '1111111', '0111110', '0011100'],
-  feuille: ['1111110', '1000011', '1011101', '1000001', '1011101', '1000001', '1111111'],
-  ciseaux: ['1100011', '1100110', '0011100', '0001000', '0011100', '1100110', '1100011']
-};
-function ledSymbol(sym, px, py, now) {
-  px *= ledAspect;
-  if (sym === 'plein') return Math.hypot(px * 0.9, py) < 1 ? 1 : 0;
-  const ic = EYE_ICONS[sym]; if (ic) { const c = Math.floor((px + 1.05) / 2.1 * 7), r = Math.floor((py + 1.05) / 2.1 * 7); return c >= 0 && c < 7 && r >= 0 && r < 7 && ic[r][c] === '1' ? 1 : 0; }
-  if (sym[0] === 'n') { const g = LED_FONT[sym[1]]; const col = Math.floor((px + 0.75) / 0.5), row = Math.floor((py + 1.05) / 0.42); return col >= 0 && col < 3 && row >= 0 && row < 5 && g[row * 3 + col] === '1' ? 1 : 0; }
-  if (sym === 'ok') return Math.min(segDist(px, py, -0.62, 0.02, -0.18, 0.45), segDist(px, py, -0.18, 0.45, 0.62, -0.5)) < 0.17 ? 1 : 0;
-  if (sym === 'erreur') return Math.abs(px) < 0.7 && Math.abs(py) < 0.7 && Math.min(Math.abs(px - py), Math.abs(px + py)) < 0.2 ? 1 : 0;
-  if (sym === 'charge') { const r = Math.hypot(px, py); if (r < 0.55 || r > 0.98) return 0; let a = Math.atan2(py, px) - now / 150; a = ((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return a < 2.2 ? 1 - a / 3 : 0.18; }
-  return 0;
-}
-function ledEyeValue(px, py, side, blinkK, now) {
-  const c = eye.cur, inner = side === 'L' ? 1 : -1;
-  const sym = now < eye.symUntil ? eye.sym : (mode === 'think' && eye.thinkAt && now - eye.thinkAt > 900 ? 'charge' : '');
-  if (sym) return ledSymbol(sym, px, py, now);
-  const winking = now < eye.winkUntil && side === eye.winkSide;
-  if (c.heart) { const k = 1 + Math.sin(now / 150) * 0.08, x = px * 1.45 / k, y = -py * 1.45 / k + 0.12; const f = Math.pow(x * x + y * y - 1, 3) - x * x * y * y * y; return f <= 0 ? 1 : clamp(1 - f * 6, 0, 1); }
-  if (c.spiral) { const r = Math.hypot(px, py); if (r > 0.95) return 0; const a = Math.atan2(py, px) * inner; const v = Math.sin(a * 2 + r * 11 - now / 120); return v > 0.2 ? 1 : 0; }
-  const happy = winking ? 1 : c.happy, open = c.open * (1 - blinkK);
-  if (happy > 0.5) { if (Math.abs(px) > 0.85) return 0; const yc = -0.3 + 0.6 * px * px; return clamp(1 - (Math.abs(py - yc) - 0.2) / 0.12, 0, 1); }
-  if (open < 0.1) { if (Math.abs(px) > 0.85) return 0; const yc = 0.1 + 0.12 * px * px; return clamp(1 - (Math.abs(py - yc) - 0.07) / 0.1, 0, 1) * (c.dim ? 0.55 : 1); }
-  let hh = 0.82 * open, hw = 0.78 * (1 + Math.max(0, c.open - 1) * 0.3);
-  if (c.asym && side === 'R') hh *= 0.72;
-  let d = sdBox(px, py, hw, hh, Math.min(hw, hh) * 0.55);
-  const b = c.brow; // fâché : coin intérieur abaissé ; triste : coin extérieur abaissé
-  if (Math.abs(b) > 0.04) { const yt = -hh + Math.abs(b) * 0.75 * (b > 0 ? (1 + inner * px) : (1 - inner * px)) / 2; d = Math.max(d, yt - py); }
-  let v = clamp(1 - d / 0.14, 0, 1);
-  if (v > 0) { // pupille sombre + reflet
-    const ppx = eye.lookX * 0.34 + (c.lookUp ? 0.12 : 0), ppy = eye.lookY * 0.28 - (c.lookUp ? 0.3 : 0), pr = 0.33 * c.pupil * Math.min(1, hh / 0.6 + 0.2);
-    const dp = Math.hypot(px - ppx, py - ppy);
-    if (dp < pr) { v = Math.hypot(px - ppx + pr * 0.45, py - ppy + pr * 0.45) < pr * 0.36 ? 2 : 0.06; }
-  }
-  return v * (c.dim ? 0.55 : 1);
-}
-function drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now) {
-  const s = (H * 1.15) / LED_ROWS, cols = Math.round((W * 1.25) / s) | 1, rows = LED_ROWS, rLed = s * 0.36;
-  ledAspect = (cols - 1) / (rows - 1);
-  const levels = [[], [], [], [], [], []], white = [], off = new Path2D();
-  const browUp = eye.cur.browY < -0.2 && !eye.cur.heart && !eye.cur.spiral && eye.cur.happy < 0.5;
-  for (const [ex, side] of [[lx, 'L'], [rx, 'R']]) {
-    const x0 = ex - (cols - 1) * s / 2, y0 = cy - (rows - 1) * s / 2;
-    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
-      const x = x0 + i * s, y = y0 + j * s, px = (i - (cols - 1) / 2) / ((cols - 1) / 2), py = (j - (rows - 1) / 2) / ((rows - 1) / 2);
-      const v = ledEyeValue(px, py, side, blinkK, now);
-      if (v >= 2) white.push([x, y]); else if (v > 0.05) levels[Math.min(5, Math.floor(v * 5.99))].push([x, y]); else off.moveTo(x + rLed, y), off.arc(x, y, rLed, 0, Math.PI * 2);
-    }
-    if (browUp) { const yb = y0 - s * 1.6; for (let i = 2; i < cols - 2; i++) levels[3].push([x0 + i * s, yb + Math.abs(i - (cols - 1) / 2) * s * 0.18]); }
-  }
-  // bouche LED : égaliseur quand il parle, sinon petit sourire
-  if (cfg.mouth && !eye.cur.dim) {
-    const n = 11, mx0 = cx - (n - 1) * s / 2, my = cy + H * 0.95;
-    if (mode === 'think' || mode === 'connecting') {
-      for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); levels[ph > 0.2 ? 5 : 2].push([cx + (k - 1) * s * 2, my - Math.max(0, ph) * s * 0.8]); }
-    } else if (eye.level > 0.04 || mode === 'speak') {
-      for (let k = 0; k < n; k++) { const h = Math.max(1, Math.round(eye.level * 4 * (0.35 + 0.65 * Math.abs(Math.sin(now / 95 + k * 1.7))) * (1 - Math.abs(k - 5) / 7))); for (let q = 0; q < h; q++) { levels[5].push([mx0 + k * s, my - q * s + (h - 1) * s / 2]); } }
-    } else {
-      const m = eye.cur.mouth, mo = eye.cur.mo;
-      for (let k = 0; k < n; k++) { const u = (k - (n - 1) / 2) / ((n - 1) / 2); const dy = Math.round(m * 1.6 * (1 - u * u)); if (Math.abs(u) <= 0.8 || Math.abs(m) > 0.3) levels[4].push([mx0 + k * s, my + dy * s]); if (mo > 0.3 && Math.abs(u) < 0.5) levels[2].push([mx0 + k * s, my + (dy + 1) * s]); }
-    }
-  }
-  ctx.save();
-  for (let l = 0; l < 6; l++) {
-    if (!levels[l].length) continue; const a = (l + 1) / 6;
-    const glow = new Path2D(), dot = new Path2D();
-    for (const [x, y] of levels[l]) { glow.moveTo(x + rLed * 1.6, y); glow.arc(x, y, rLed * 1.6, 0, Math.PI * 2); dot.moveTo(x + rLed, y); dot.arc(x, y, rLed, 0, Math.PI * 2); }
-    ctx.globalAlpha = 0.16 * a; ctx.fillStyle = color; ctx.fill(glow);
-    ctx.globalAlpha = 0.25 + 0.75 * a; ctx.fillStyle = mix(color, 255, 0.12 * a); ctx.fill(dot);
-  }
-  if (white.length) { const p = new Path2D(); for (const [x, y] of white) { p.moveTo(x + rLed, y); p.arc(x, y, rLed, 0, Math.PI * 2); } ctx.globalAlpha = 1; ctx.fillStyle = '#FFFFFF'; ctx.fill(p); }
-  ctx.restore();
-}
-
-const LED_ICONS = {
-  soleil: ['1000001', '0011100', '0111110', '0111110', '0111110', '0011100', '1000001'],
-  nuit_claire: ['0011100', '0110000', '1100000', '1100000', '1100000', '0110000', '0011100'],
-  nuageux: ['0000101', '0000010', '0011101', '0111100', '1111110', '1111111', '0111110'],
-  couvert: ['0000000', '0011000', '0111100', '1111110', '1111111', '0111110', '0000000'],
-  pluie: ['0011000', '0111100', '1111110', '1111111', '0000000', '0101010', '1010100'],
-  neige: ['0011000', '0111100', '1111110', '1111111', '0000000', '1010101', '0101010'],
-  orage: ['0011000', '0111100', '1111110', '1111111', '0001100', '0011000', '0010000'],
-  brouillard: ['0000000', '1111110', '0000000', '0111111', '0000000', '1111110', '0000000']
-};
-function drawLedIcon(name, cx, cy, s, color) {
-  const g = LED_ICONS[name] || LED_ICONS.couvert, p = new Path2D(), r = s * 0.38;
-  g.forEach((row, j) => [...row].forEach((v, i) => { if (v === '1') { const x = cx + (i - 3) * s, y = cy + (j - 3) * s; p.moveTo(x + r, y); p.arc(x, y, r, 0, Math.PI * 2); } }));
-  ctx.save(); ctx.fillStyle = color; ctx.fill(p); ctx.restore();
-}
-const ledTextCols = (str) => [...str].reduce((a, ch) => a + ((LED_FONT[ch] || LED_FONT[' ']).length === 15 ? 3 : 1) + 1, -1);
-const LED_FONT = { '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', ':': '0101', ' ': '00000', '-': '000000111000000', '°': '111101111000000' };
-function drawLedText(str, cx, cy, s, color) {
-  const glyphs = [...str].map(ch => LED_FONT[ch] || LED_FONT[' ']); const widths = glyphs.map(g => g.length === 15 ? 3 : 1);
-  const total = widths.reduce((a, w) => a + w + 1, -1); let x = cx - (total - 1) * s / 2; const p = new Path2D(), r = s * 0.38;
-  glyphs.forEach((g, k) => { const w = widths[k];
-    for (let row = 0; row < 5; row++) for (let col = 0; col < w; col++) { const on = w === 3 ? g[row * 3 + col] === '1' : (row === 1 || row === 3); if (on) { const px = x + col * s, py = cy + (row - 2) * s; p.moveTo(px + r, py); p.arc(px, py, r, 0, Math.PI * 2); } }
-    x += (w + 1) * s; });
-  ctx.save(); ctx.fillStyle = color; ctx.fill(p); ctx.restore();
-}
 // ============ Particules (cœurs, étoiles, zzz, vapeur, bulles…) ============
 let parts = [];
 function spawn(type, o = {}) { parts.push({ type, born: performance.now(), life: 1500, x: 0, y: 0, vx: 0, vy: 0, s: 1, ...o }); }
@@ -248,24 +71,14 @@ function pZ() { const f = fx(); spawn('z', { x: f.x + f.gap / 2 + f.W * 0.9, y: 
 function pNote() { const f = fx(); spawn('note', { x: f.x + f.gap / 2 + f.W, y: f.y + f.H * 0.6, vx: rnd(0.3, 0.8), vy: rnd(0.7, 1.1), s: f.W * 0.22, life: 1800, txt: pick(['♪', '♫']) }); }
 function pBang(txt) { const f = fx(); spawn('bang', { x: f.x + f.gap / 2 + f.W * 0.9, y: f.y - f.H * 0.95, s: f.W * 0.5, life: 900, txt }); }
 function pTear() { const f = fx(); spawn('drop', { x: f.x - f.gap / 2 - f.W / 2 - f.W * 0.2, y: f.y + f.H * 0.35, vy: 0, s: f.W * 0.08, life: 1100 }); }
-function drawHat(f) {
-  const cx = f.x + f.gap / 2 + f.W / 2, top = f.y - f.H / 2 - f.H * 0.06, w = f.W * 0.62;
-  ctx.save(); ctx.globalAlpha = 0.9;
-  ctx.fillStyle = '#D7263D'; ctx.beginPath(); ctx.moveTo(cx - w, top); ctx.quadraticCurveTo(cx, top - f.H * 0.55, cx + w * 1.5, top - f.H * 0.62); ctx.lineTo(cx + w, top); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = '#F4F4F4'; ctx.fillRect(cx - w * 1.08, top - f.H * 0.06, w * 2.16, f.H * 0.12);
-  ctx.beginPath(); ctx.arc(cx + w * 1.5, top - f.H * 0.62, f.W * 0.11, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
 function say(txt, ms = 1900) { parts = parts.filter(p => p.type !== 'bubble'); spawn('bubble', { txt, life: ms }); }
 function drawParts(now) {
   const f = fx();
-  if (festive() && awake && mode !== 'off') drawHat(f);
   parts = parts.filter(p => now - p.born < p.life);
   for (const p of parts) {
     const t = (now - p.born) / p.life; if (t < 0) continue;
     ctx.save();
     switch (p.type) {
-      case 'snow': p.y += p.vy; p.x += p.vx + Math.sin(now / 900 + p.s * 3) * 0.4; ctx.globalAlpha = 0.75 * Math.min(1, (1 - t) * 4); ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI * 2); ctx.fill(); break;
       case 'confetti': p.y += p.vy; p.x += p.vx + Math.sin(now / 160 + p.s) * 0.8; ctx.globalAlpha = Math.min(1, (1 - t) * 3); ctx.fillStyle = p.c; ctx.translate(p.x, p.y); ctx.rotate(now / 180 + p.s); ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); break;
       case 'heart': p.y -= p.vy; p.x += p.vx + Math.sin(now / 200 + p.s) * 0.6; ctx.globalAlpha = 1 - t; ctx.fillStyle = '#FF4F8B'; heartPath(p.x, p.y, p.s); ctx.fill(); break;
       case 'star': { const a = p.a + now / 260, rx = f.gap / 2 + f.W * 1.3, x = f.x + Math.cos(a) * rx, y = f.y - f.H * 0.75 + Math.sin(a) * f.H * 0.22;
@@ -297,10 +110,10 @@ let zAt = 0;
 let lastFrame = 0;
 
 // ============ Œil unique « cyclope » (dessin animé, rond, paupières texturées) ============
-const IRIS_COLORS = { turquoise: '#2BB3A3', ambre: '#E59A2B', bleu: '#3557C8', vert: '#4CAF50', violet: '#8E5BD8', rose: '#E0567A', acier: '#6F8496', or: '#D8B43A' };
-const LID_COLORS = { olive: '#7F9A4A', anthracite: '#3A3D40', perle: '#B9BEB6', kaki: '#6F7442', bordeaux: '#7A2E3A', sable: '#C8A878', nuit: '#2C3E66', prune: '#5E4A7A' };
-const IRIS_NAMES = { turquoise: 'Turquoise', ambre: 'Ambre', bleu: 'Bleu', vert: 'Vert', violet: 'Violet', rose: 'Rose', acier: 'Acier', or: 'Or' };
-const LID_NAMES = { olive: 'Olive', anthracite: 'Anthracite', perle: 'Perle', kaki: 'Kaki', bordeaux: 'Bordeaux', sable: 'Sable', nuit: 'Bleu nuit', prune: 'Prune' };
+const IRIS_COLORS = { turquoise: '#2BB3A3', ambre: '#E59A2B', bleu: '#3557C8', ciel: '#4FA3E0', vert: '#4CAF50', jade: '#2E8B6E', violet: '#8E5BD8', rose: '#E0567A', rouge: '#C8322B', orange: '#F07A1E', or: '#D8B43A', noisette: '#8A5A2B', acier: '#6F8496', glace: '#A9D6E5', citron: '#C9D42A', nuit: '#1E2A6B' };
+const LID_COLORS = { olive: '#7F9A4A', kaki: '#6F7442', mousse: '#4F6B3A', anthracite: '#3A3D40', perle: '#B9BEB6', sable: '#C8A878', cuivre: '#A8623A', brique: '#8E3B2E', bordeaux: '#7A2E3A', prune: '#5E4A7A', nuit: '#2C3E66', petrole: '#245A63', ardoise: '#56606B', rosepeau: '#C98E84', or: '#A98A3C', noir: '#222222' };
+const IRIS_NAMES = { turquoise: 'Turquoise', ambre: 'Ambre', bleu: 'Bleu', ciel: 'Ciel', vert: 'Vert', jade: 'Jade', violet: 'Violet', rose: 'Rose', rouge: 'Rouge', orange: 'Orange', or: 'Or', noisette: 'Noisette', acier: 'Acier', glace: 'Glace', citron: 'Citron', nuit: 'Nuit' };
+const LID_NAMES = { olive: 'Olive', kaki: 'Kaki', mousse: 'Mousse', anthracite: 'Anthracite', perle: 'Perle', sable: 'Sable', cuivre: 'Cuivre', brique: 'Brique', bordeaux: 'Bordeaux', prune: 'Prune', nuit: 'Bleu nuit', petrole: 'Pétrole', ardoise: 'Ardoise', rosepeau: 'Rose', or: 'Vieil or', noir: 'Noir' };
 // position des paupières par humeur : up = paupière du haut (0 ouvert → 1 fermé), lo = paupière du bas, sl = biais, hap = bas en sourire
 const CYC = {
   neutre: { up: 0.20, lo: 0.06, sl: 0, hap: 0 }, content: { up: 0.22, lo: 0.40, sl: 0, hap: 1 }, rire: { up: 0.30, lo: 0.50, sl: 0, hap: 1 },
@@ -451,6 +264,7 @@ function drawLid(R, lid, edge, dir, now) {
   ctx.closePath(); ctx.fill();
 }
 function drawCyclops(cx, cy, R, blinkK, now) {
+  if (now < eye.winkUntil) blinkK = Math.max(blinkK, 0.9); // clin d'œil : avec un seul œil, c'est un clignement appuyé
   const dt = Math.min(4, Math.max(0.5, (now - (cyc.t || now)) / 16.7)); cyc.t = now;
   const t = CYC[eye.emo] || CYC.neutre, c = eye.cur;
   // changement d'humeur : petit « pop » (l'œil gonfle puis rebondit), plus fort quand il est surpris
@@ -465,7 +279,7 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   // clignement : la paupière tombe d'un coup puis se rouvre avec un petit rebond (le ressort part de « fermé »)
   if (blinkK > 0) { const b = Math.min(1, cyc.sp.up.x + blinkK * (1 - cyc.sp.up.x)); if (b > cyc.sp.up.x) { cyc.sp.up.x = b; cyc.sp.up.v = 0; } }
   const up = clamp(cyc.sp.up.x, -0.05, 1.02), lo = clamp(cyc.sp.lo.x + blinkK * 0.12, -0.04, 0.9), sl = cyc.sp.sl.x, hap = cyc.sp.hap.x;
-  const iris = IRIS_COLORS[cfg.iris] || IRIS_COLORS.turquoise, lid = LID_COLORS[cfg.lid] || LID_COLORS.olive;
+  const iris = /^#/.test(cfg.iris || '') ? cfg.iris : IRIS_COLORS[cfg.iris] || IRIS_COLORS.turquoise, lid = /^#/.test(cfg.lid || '') ? cfg.lid : LID_COLORS[cfg.lid] || LID_COLORS.olive;
   const tint = (now < eyeTintUntil && eyeTint) || (eye.emo === 'colere' ? '#D8402F' : eye.emo === 'amoureux' ? '#E0567A' : '');
   const irisC = tint || iris;
   // écrasement / étirement : il « parle » avec tout l'œil, se tasse quand il cligne, gonfle quand il change d'humeur
@@ -506,12 +320,23 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = ca; ctx.beginPath(); ctx.arc(0, 0, ir, 0, Math.PI * 2); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
   ctx.lineWidth = R * 0.045; ctx.strokeStyle = '#141414'; ctx.beginPath(); ctx.arc(0, 0, ir * 0.985, 0, Math.PI * 2); ctx.stroke();
   // pupille (respire un peu)
-  const pr = ir * 0.44 * c.pupil * (1 + Math.sin(now / 900) * 0.025);
+  // symbole des jeux (pierre, feuille, ciseaux, chiffres, ok…) : la pupille s'ouvre en grand et le montre
+  const sym = now < eye.symUntil ? eye.sym : (mode === 'think' && eye.thinkAt && now - eye.thinkAt > 900 ? 'charge' : '');
+  cyc.symK = lerp(cyc.symK || 0, sym && sym !== 'plein' ? 1 : 0, 0.25);
+  const pr = lerp(ir * 0.44 * c.pupil * (1 + Math.sin(now / 900) * 0.025), ir * 0.8, cyc.symK);
   ctx.fillStyle = '#08090A';
   if (c.heart) { heartPath(0, 0, pr * 1.6); ctx.fill(); }
   else if (c.spiral) { ctx.strokeStyle = '#08090A'; ctx.lineWidth = R * 0.05; ctx.beginPath(); for (let a = 0; a < Math.PI * 6; a += 0.15) { const rr = a / (Math.PI * 6) * ir * 0.8, px = Math.cos(a + now / 150) * rr, py = Math.sin(a + now / 150) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); }
   else { const pg = ctx.createRadialGradient(0, 0, pr * 0.6, 0, 0, pr * 1.15); pg.addColorStop(0, '#08090A'); pg.addColorStop(0.85, '#08090A'); pg.addColorStop(1, 'rgba(8,9,10,0)'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, pr * 1.15, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
+  if (sym && sym !== 'plein' && cyc.symK > 0.6) {
+    ctx.save(); ctx.translate(ix, iy); ctx.globalAlpha = (cyc.symK - 0.6) / 0.4;
+    const GLY = { pierre: '✊', feuille: '✋', ciseaux: '✌️', ok: '✓', erreur: '✕' };
+    if (sym === 'charge') { ctx.strokeStyle = '#F2EEE4'; ctx.lineWidth = ir * 0.1; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0, 0, ir * 0.42, now / 160, now / 160 + 4.2); ctx.stroke(); }
+    else { const g = GLY[sym] || (sym[0] === 'n' ? sym.slice(1) : ''); ctx.fillStyle = '#F2EEE4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `${/^\d$/.test(g) || g === '✓' || g === '✕' ? 700 : 400} ${Math.round(ir * (/^\d$/.test(g) ? 1.05 : 0.95))}px system-ui`; ctx.fillText(g, 0, ir * 0.04); }
+    ctx.restore();
+  }
   // reflets « dessin animé » : une grosse fenêtre, un petit rond, et un trait courbe sur le globe
   ctx.fillStyle = 'rgba(255,255,255,0.96)';
   ctx.beginPath(); ctx.ellipse(ix + ir * 0.32, iy - ir * 0.36, ir * 0.22, ir * 0.16, -0.5, 0, Math.PI * 2); ctx.fill();
@@ -535,35 +360,16 @@ function drawCyclops(cx, cy, R, blinkK, now) {
   const rim = rimSprite(R, lid); ctx.drawImage(rim.cv, -rim.S / 2, -rim.S / 2, rim.S, rim.S);
   ctx.restore();
 }
-// ============ Heure, météo et date quand il dort : le style suit l'apparence ============
-// LED : chiffres en pixels · Classique : texte fin sous les yeux · Œil unique : texte à côté de l'œil, jamais par-dessus
+// ============ Heure, météo et date quand il dort : à côté de l'œil, jamais par-dessus ============
 function drawClock(now, Wv, Hv, portrait) {
   const d = new Date(), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
   const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), wTxt = ambient ? `${ambient.temp}°` : '';
-  ctx.save(); ctx.textAlign = 'center';
-  if (cfg.eyes === 'led') {
-    const col = mix(themeColor(), 0, 0.35), wcol = mix(themeColor(), 0, 0.5);
-    if (portrait) {
-      const s = Math.min(Wv * 0.82 / 17, Hv * 0.13 / 5);
-      drawLedText(hm, Wv / 2, Hv * 0.53, s, col);
-      if (ambient) { const s2 = s * 0.55, wcols = 7 + 2 + ledTextCols(wTxt), x = Wv / 2 - (wcols - 1) * s2 / 2; drawLedIcon(ambient.cond, x + 3 * s2, Hv * 0.70, s2, wcol); drawLedText(wTxt, x + 9 * s2 + (ledTextCols(wTxt) - 1) * s2 / 2, Hv * 0.70, s2, wcol); }
-      ctx.font = `400 ${Math.round(Math.min(Wv * 0.05, 22))}px system-ui`; ctx.fillStyle = wcol; ctx.fillText(date, Wv / 2, Hv * 0.82);
-    } else {
-      const s = Math.min(Wv * 0.42 / 17, Hv * 0.2 / 5), cyc = Hv * 0.62, cx0 = ambient ? Wv * 0.42 : Wv / 2;
-      drawLedText(hm, cx0, cyc, s, col);
-      if (ambient) { const s2 = s * 0.6, x = cx0 + 8.5 * s + 2 * s; drawLedIcon(ambient.cond, x + 3 * s2, cyc, s2, wcol); drawLedText(wTxt, x + 9 * s2 + (ledTextCols(wTxt) - 1) * s2 / 2, cyc, s2, wcol); }
-      ctx.font = `400 ${Math.round(Math.min(Hv * 0.05, 22))}px system-ui`; ctx.fillStyle = wcol; ctx.fillText(date, Wv / 2, Hv * 0.88);
-    }
-    ctx.restore(); return;
-  }
-  // styles dessinés : vraie typo, icône météo dessinée (la même que la carte météo), couleurs douces la nuit
-  const cyclo = cfg.eyes === 'cyclope', ink = cyclo ? '#E9E3D3' : mix(themeColor(), 0, 0.3), soft = cyclo ? 'rgba(233,227,211,0.55)' : mix(themeColor(), 0, 0.5);
+  const ink = '#E9E3D3', soft = 'rgba(233,227,211,0.55)';
   let x, yT, yW, yD, big, mid, small;
-  if (cyclo && !portrait) { x = Wv * 0.7; big = Math.min(Hv * 0.3, Wv * 0.13); mid = big * 0.36; small = Math.min(Hv * 0.06, 22); yT = Hv * 0.42; yW = Hv * 0.66; yD = Hv * 0.8; }
-  else if (cyclo) { x = Wv / 2; big = Math.min(Wv * 0.24, Hv * 0.12); mid = big * 0.38; small = Math.min(Wv * 0.05, 22); yT = Hv * 0.6; yW = Hv * 0.72; yD = Hv * 0.81; }
-  else if (portrait) { x = Wv / 2; big = Math.min(Wv * 0.82 / 17, Hv * 0.13 / 5) * 7; mid = big * 0.34; small = Math.min(Wv * 0.05, 22); yT = Hv * 0.53; yW = Hv * 0.68; yD = Hv * 0.8; }
-  else { x = Wv / 2; big = Math.min(Wv * 0.42 / 17, Hv * 0.2 / 5) * 7; mid = big * 0.3; small = Math.min(Hv * 0.05, 22); yT = Hv * 0.53; yW = Hv * 0.75; yD = Hv * 0.89; }
-  ctx.textBaseline = 'middle'; ctx.fillStyle = ink; ctx.font = `${cyclo ? 300 : 200} ${Math.round(big)}px system-ui`; ctx.fillText(hm, x, yT);
+  if (!portrait) { x = Wv * 0.7; big = Math.min(Hv * 0.3, Wv * 0.13); mid = big * 0.36; small = Math.min(Hv * 0.06, 22); yT = Hv * 0.42; yW = Hv * 0.66; yD = Hv * 0.8; }
+  else { x = Wv / 2; big = Math.min(Wv * 0.24, Hv * 0.12); mid = big * 0.38; small = Math.min(Wv * 0.05, 22); yT = Hv * 0.6; yW = Hv * 0.72; yD = Hv * 0.81; }
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = ink; ctx.font = `300 ${Math.round(big)}px system-ui`; ctx.fillText(hm, x, yT);
   if (ambient) {
     ctx.font = `300 ${Math.round(mid)}px system-ui`; const tw = ctx.measureText(wTxt).width, ir = mid * 0.55, gap = mid * 0.35, x0 = x - (ir * 2 + gap + tw) / 2;
     ctx.save(); ctx.globalAlpha = 0.85; wIcon(ambient.cond, x0 + ir, yW, ir, now / 1000); ctx.restore();
@@ -573,8 +379,8 @@ function drawClock(now, Wv, Hv, portrait) {
   ctx.restore();
 }
 function draw(now) {
-  // endormi ou en veilleuse : 20 images par seconde suffisent (moins de chauffe et de batterie)
-  if ((!awake || (typeof veil !== 'undefined' && veil.on)) && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
+  // endormi : 20 images par seconde suffisent (moins de chauffe et de batterie)
+  if (!awake && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
   lastFrame = now;
   const Wv = innerWidth, Hv = innerHeight;
   ctx.clearRect(0, 0, Wv, Hv);
@@ -610,9 +416,7 @@ function draw(now) {
   eye.face = { x: cx, y: cy, W, H, gap };
   const color = (now < eyeTintUntil && eyeTint) || eye.cur.color || themeColor();
   if (weatherOn) drawWeather(now, Wv, Hv, portrait);
-  const lx = cx - gap / 2 - W / 2, rx = cx + gap / 2 + W / 2;
-  if (eye.cur.blush) { ctx.save(); ctx.fillStyle = 'rgba(255,90,140,0.32)'; for (const x of [lx - W * 0.1, rx + W * 0.1]) { ctx.beginPath(); ctx.ellipse(x, cy + H * 0.48, W * 0.26, W * 0.11, 0, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  if (cfg.eyes === 'cyclope') {
+  {
     // l'œil prend toute la hauteur ; endormi avec l'heure, il se range à gauche (ou en haut) et l'heure se met à côté
     const side = !panel && sleeping && cfg.clock;
     let R;
@@ -622,15 +426,10 @@ function draw(now) {
     eye.face = { x: cx, y: cy, W: R * 0.8, H: R, gap: R * 0.5, R };
     drawCyclops(cx, cy, R, blinkK, now);
     if (mode === 'think' || mode === 'connecting') { ctx.save(); ctx.fillStyle = color; for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); ctx.globalAlpha = ph > 0.2 ? 1 : 0.35; ctx.beginPath(); ctx.arc(cx + R * 1.45 + k * R * 0.16, cy + R * 0.9 - Math.max(0, ph) * R * 0.04, R * 0.04, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  } else if (cfg.eyes === 'classique') {
-    drawBrow(lx, cy, W, H, 'L', color); drawBrow(rx, cy, W, H, 'R', color);
-    drawEye(lx, cy, W, H, 'L', blinkK, color, now); drawEye(rx, cy, W, H, 'R', blinkK, color, now);
-    drawMouth(cx, cy + H * 0.86, W, color, now);
-    if (mode === 'think' || mode === 'connecting') { ctx.save(); ctx.fillStyle = color; for (let k = 0; k < 3; k++) { const ph = Math.sin(now / 160 - k * 0.9); ctx.globalAlpha = ph > 0.2 ? 1 : 0.35; ctx.beginPath(); ctx.arc(cx + (k - 1) * W * 0.16, cy + H * 1.25 - Math.max(0, ph) * W * 0.05, W * 0.045, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); }
-  } else drawLedFace(lx, rx, cx, cy, W, H, blinkK, color, now);
+  }
   if (mode === 'listen') { // petites barres qui montrent qu'il entend
     ctx.save(); ctx.fillStyle = color; ctx.globalAlpha = 0.8;
-    const cyc1 = cfg.eyes === 'cyclope' && !panel, by = cyc1 ? cy + eye.face.R * 0.95 : cy + H * 1.25, bx = cyc1 ? cx + eye.face.R * 1.6 : cx;
+    const cyc1 = !panel, by = cyc1 ? cy + eye.face.R * 0.95 : cy + H * 1.25, bx = cyc1 ? cx + eye.face.R * 1.6 : cx;
     for (let i = -1; i <= 1; i++) { const bh = W * (0.06 + eye.mic * 0.35 * (1 - Math.abs(i) * 0.35) + Math.abs(Math.sin(now / 180 + i)) * 0.04); ctx.beginPath(); ctx.roundRect(bx + i * W * 0.14 - W * 0.04, by - bh / 2, W * 0.08, bh, W * 0.04); ctx.fill(); }
     ctx.restore();
   }

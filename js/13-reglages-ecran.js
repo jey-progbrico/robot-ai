@@ -2,8 +2,6 @@
 // ============ Réglages (façon iOS / Android) ============
 const dlg = $('settings');
 const SUBPAGES = ['cerveau', 'depenses', 'voix', 'apparence', 'comportement', 'vie', 'moi', 'maison', 'corps', 'aide', 'apropos', 'vision'];
-const VOICE_OPTS = [['tom', 'Tom', 'homme · sur le téléphone · gratuite'], ['gilles', 'Gilles', 'homme, plus âgé · à télécharger une fois'], ['pierre', 'Pierre', 'homme · à télécharger une fois'], ['mls', 'Voix au choix', '125 voix différentes · à télécharger une fois'], ['siwis', 'Siwis', 'femme · sur le téléphone · gratuite'], ['upmc', 'Jessica', 'femme · à télécharger une fois'], ['gemini', 'Gemini', 'en ligne · quota gratuit limité'], ['telephone', 'Voix d’Android', 'sans effet droïde']];
-const DROID_OPTS = [['grave', 'Grave', 'voix naturelle, plus basse, débit normal'], ['tresgrave', 'Très grave', 'voix naturelle, caverneuse'], ['protocolaire', 'Protocolaire', 'clair et poli'], ['petit', 'Petit droïde', 'aigu, nerveux'], ['lourd', 'Unité lourde', 'grave, sourd'], ['retro', 'Rétro 8 bits', 'vieille console'], ['talkie', 'Talkie', 'transmission radio'], ['aucun', 'Aucun', 'voix brute']];
 const THEME_NAMES = { ambre: 'Ambre', cyan: 'Cyan', menthe: 'Menthe', lilas: 'Lilas', corail: 'Corail', blanc: 'Blanc lunaire' };
 let curPage = '';
 // ---- Comment interagir : une case par thème ----
@@ -22,7 +20,7 @@ function helpTheme(name) {
     [...wrap.querySelectorAll(':scope > .sx-gh')].forEach(h => { const g = h.nextElementSibling; const box = document.createElement('div'); box.className = 'hsec'; box.dataset.t = h.textContent; h.before(box); box.append(h, g); secs.push(box); });
     const grid = document.createElement('div'); grid.className = 'htiles';
     for (const b of secs) {
-      const t = b.dataset.t, short = ({ 'Ce qu’il remarque avec la caméra': 'Ce qu’il voit', 'Ce qu’il fait tout seul': 'Tout seul', 'Ce que disent ses yeux': 'Ses yeux', 'Les gestes de la main (devant la caméra)': 'Gestes de la main', 'Le corps à chenilles': 'Le corps', 'Jouer (gratuit, sans IA)': 'Jouer' })[t] || t.replace(/\s*\(.*\)/, ''), ic = Object.keys(HELP_ICONS).find(k => t.includes(k));
+      const t = b.dataset.t, short = ({ 'Ce qu’il remarque avec la caméra': 'Ce qu’il voit', 'Ce qu’il fait tout seul': 'Tout seul', 'Ce que dit son œil': 'Son œil', 'Les gestes de la main (devant la caméra)': 'Gestes de la main', 'Le corps à chenilles': 'Le corps', 'Jouer (gratuit, sans IA)': 'Jouer' })[t] || t.replace(/\s*\(.*\)/, ''), ic = Object.keys(HELP_ICONS).find(k => t.includes(k));
       const n = b.querySelectorAll('.sx-row').length, btn = document.createElement('button'); btn.className = 'htile';
       btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${HELP_ICONS[ic] || HELP_ICONS['tout seul']}</svg><b>${cap(short)}</b><span>${n} astuce${n > 1 ? 's' : ''}</span>`;
       btn.onclick = () => helpTheme(t); grid.appendChild(btn);
@@ -55,17 +53,13 @@ function radioList(el, opts, value, onPick) {
 function keyPlaceholder(id, k, what) { $(id).value = ''; $(id).placeholder = cfg[k] ? `${what} enregistré${what.endsWith('e') ? 'e' : ''} ✓ · colle pour remplacer` : `Colle ${what.startsWith('j') ? 'ton' : 'ta'} ${what} ici`; }
 function refreshSettings() {
   if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
-  const vName = (VOICE_OPTS.find(x => x[0] === cfg.voiceEngine) || ['', 'Tom'])[1], dName = (DROID_OPTS.find(x => x[0] === cfg.droid) || ['', 'Protocolaire'])[1];
   const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
   $('vCerveau').textContent = brain; $('vDepenses').textContent = usd(mcost) + ' ce mois';
-  $('vVoix').textContent = cfg.voiceEngine === 'telephone' || cfg.voiceEngine === 'gemini' ? vName : `${vName} · ${dName}`;
+  $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
   $('vApparence').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${THEME_NAMES[cfg.theme] || ''}`;
-  radioList($('persoList'), [['taquin', 'Taquin', 'curieux et chaleureux'], ['calme', 'Calme', 'doux et rassurant'], ['rigolo', 'Rigolo', 'blagues et jeux de mots'], ['serieux', 'Sérieux', 'droit au but'], ['poete', 'Poète', 'rêveur'], ['grognon', 'Grognon', 'blagueur, un peu dur, mais il rend service']], cfg.perso, (v) => { cfg.perso = v; saveCfg(); refreshSettings(); });
-  radioList($('bavardList'), [['peu', 'Peu', 'une phrase, et rarement de lui-même'], ['normal', 'Normalement', ''], ['beaucoup', 'Beaucoup', 'développe et relance']], cfg.bavard, (v) => { cfg.bavard = v; saveCfg(); refreshSettings(); });
-  radioList($('needsList'), [['normal', 'Il le dit', 'émotions et petites phrases'], ['discret', 'Discret', 'seulement ses yeux'], ['off', 'Désactivés', '']], cfg.needs, (v) => { cfg.needs = v; saveCfg(); refreshSettings(); });
-  $('cfgMorning').checked = cfg.morning !== false; $('cfgFetes').checked = cfg.fetes !== false; $('cfgKid').checked = !!cfg.kid; if (document.activeElement !== $('cfgKidBed')) $('cfgKidBed').value = cfg.kidBed || '';
-  $('vVie').textContent = ({ taquin: 'taquin', calme: 'calme', rigolo: 'rigolo', serieux: 'sérieux', poete: 'poète', grognon: 'grognon' }[cfg.perso] || 'taquin') + (cfg.kid ? ' · enfant' : '');
+  $('cfgMorning').checked = cfg.morning !== false;
+  $('vVie').textContent = gx('grognon', 'grognonne');
   radioList($('earList'), [['navigateur', 'Navigateur', 'gratuit, immédiat'], ['whisper', 'Whisper', cfg.groqKey ? 'plus fiable, avec la clé Groq' : 'il faut d’abord une clé Groq']], cfg.ear || 'navigateur', (v) => { cfg.ear = v; saveCfg(); refreshSettings(); });
   radioList($('llmList'), [['off', 'Désactivé', ''], ['secours', 'En secours', 'quand Internet ou les clés ne répondent pas'], ['priorite', 'En premier', 'gratuit et privé, mais moins malin']], cfg.llm || 'off', (v) => { cfg.llm = v; saveCfg(); refreshSettings(); });
   radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('louis.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
@@ -78,28 +72,18 @@ function refreshSettings() {
   $('welcome').classList.toggle('on', !cfg.keyFree && !cfg.apiKey && !cfg.groqKey);
   keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
   if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
-  radioList($('voiceList'), VOICE_OPTS, cfg.voiceEngine, (v) => { const old = cfg.voiceEngine; cfg.voiceEngine = v; saveCfg(); refreshSettings(); if (v !== old && PIPER_VOICES[v]) preparePiper(); testVoice(); });
   radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
-  radioList($('eyesList'), [['led', 'Matrice LED', 'pixels lumineux, façon droïde'], ['classique', 'Classique', 'yeux dessinés lisses'], ['cyclope', 'Œil unique', 'un gros œil de dessin animé, avec paupières']], cfg.eyes, (v) => { pickEyes(v); refreshSettings(); });
-  $('mlsPick').hidden = cfg.voiceEngine !== 'mls'; $('mlsNum').textContent = `Voix n° ${(cfg.mlsSpk || 0) + 1}`;
-  radioList($('droidList'), DROID_OPTS, cfg.droid, (v) => { cfg.droid = v; saveCfg(); applyDroid(); refreshSettings(); testVoice(); });
+  paintVoices();
   $('cfgCamera').checked = cfg.camera !== false; for (const id in SWITCHES) if (/^cfgSee/.test(id)) { $(id).checked = !!cfg[SWITCHES[id]]; $(id).disabled = cfg.camera === false; }
   radioList($('seeAIList'), [['5', 'Toutes les 5 minutes', 'très bavard'], ['10', 'Toutes les 10 minutes', 'conseillé'], ['20', 'Toutes les 20 minutes', 'discret'], ['30', 'Toutes les 30 minutes', 'très discret']], String(cfg.seeAIMin || 10), (v) => { cfg.seeAIMin = +v; saveCfg(); refreshSettings(); });
   $('seeAIList').hidden = !cfg.seeAI || cfg.camera === false;
   $('vVision').textContent = cfg.camera === false ? 'caméra coupée' : (['seeExpr', 'seeGest', 'seeVisit', 'seeMove', 'seeLight', 'seeObj'].filter(k => cfg[k]).length + ' / 6' + (cfg.seeAI ? ' · IA' : ''));
-  $('cfgBips').checked = cfg.bips; $('cfgMouth').checked = cfg.mouth; $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
+  $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
   $('cfgWake').checked = cfg.wake; $('cfgHalf').checked = cfg.half; $('cfgSubs').checked = cfg.subs; $('cfgDirect').checked = !cfg.eco;
   $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
-  $('cfgVoice').innerHTML = VOICES.concat(VOICES.includes(cfg.voice) ? [] : [cfg.voice]).map(v => `<option ${v === cfg.voice ? 'selected' : ''}>${v}</option>`).join('');
   { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
-  for (const [id, table, names, key] of [['irisList', IRIS_COLORS, IRIS_NAMES, 'iris'], ['lidList', LID_COLORS, LID_NAMES, 'lid']]) {
-    const el = $(id); el.innerHTML = '';
-    for (const k in table) { const b = document.createElement('button'); b.style.background = table[k]; b.title = names[k]; b.setAttribute('aria-label', names[k]); if (k === cfg[key]) b.className = 'sel'; b.onclick = () => { cfg[key] = k; saveCfg(); refreshSettings(); }; el.appendChild(b); }
-  }
-  $('cyclopeOpts').hidden = cfg.eyes !== 'cyclope';
-  $('rowMouth').hidden = cfg.eyes === 'cyclope'; // un œil unique n'a pas de bouche
-  $('themeTitle').textContent = cfg.eyes === 'cyclope' ? 'Couleur de l’interface' : 'Couleur des yeux et de l’interface';
+  for (const [id, table, names, key] of [['irisList', IRIS_COLORS, IRIS_NAMES, 'iris'], ['lidList', LID_COLORS, LID_NAMES, 'lid']]) swatches($(id), table, names, key);
   const tl = $('themeList'); tl.innerHTML = '';
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
@@ -173,16 +157,9 @@ dlg.addEventListener('click', (e) => {
 });
 dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPage(''); else closeSettings(); });
 // Enregistrement automatique
-const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgBips: 'bips', cfgMouth: 'mouth', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning', cfgFetes: 'fetes' };
+const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning' };
 for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); if (/^cfgSee(Gest|Obj)$/.test(id)) loadExtraVision(); };
 $('cfgCamera').onchange = () => { cfg.camera = $('cfgCamera').checked; saveCfg(); refreshSettings(); if (cfg.camera) { if ($('start').style.display === 'none') startCamera(); } else stopCamera(); };
-$('cfgKid').onchange = async () => {
-  const want = $('cfgKid').checked;
-  if (want) { const p = prompt('Choisis un code à 4 chiffres. Il sera demandé pour enlever le mode enfant.'); if (!p || !/^\d{4}$/.test(p.trim())) { $('cfgKid').checked = false; return; } cfg.kidPin = await sha(p.trim()); cfg.kid = true; }
-  else { const p = prompt('Code du mode enfant :'); if (!p || await sha(p.trim()) !== cfg.kidPin) { $('cfgKid').checked = true; alert('Code incorrect.'); return; } cfg.kid = false; }
-  saveCfg(); refreshSettings();
-};
-$('cfgKidBed').onchange = () => { cfg.kidBed = $('cfgKidBed').value; saveCfg(); };
 $('llmGet').onclick = async () => {
   if (!navigator.gpu) { alert('Ce téléphone ou ce navigateur ne gère pas WebGPU : le cerveau local ne peut pas fonctionner ici.'); return; }
   const c = navigator.connection; if (c && c.type === 'cellular' && !confirm('Tu es en données mobiles. Télécharger ' + (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[1] + ' quand même ?')) return;
@@ -190,7 +167,6 @@ $('llmGet').onclick = async () => {
 };
 $('cfgDirect').onchange = () => { cfg.eco = !$('cfgDirect').checked; saveCfg(); paintEco(); refreshSettings(); };
 $('cfgIdle').oninput = () => { cfg.idleSec = +$('cfgIdle').value; $('idleOut').textContent = cfg.idleSec + ' s'; saveCfg(); };
-$('cfgVoice').onchange = () => { cfg.voice = $('cfgVoice').value; saveCfg(); };
 $('cfgModel').onchange = () => { cfg.model = $('cfgModel').value; saveCfg(); };
 $('cfgBudget').oninput = () => { cfg.budget = Math.max(0, +$('cfgBudget').value || 0); saveCfg(); };
 $('cfgCity').onchange = () => ambientWeather();
@@ -212,21 +188,59 @@ $('haTest').onclick = async () => {
 };
 $('bleBtn').onclick = async () => { await bleConnect(); refreshSettings(); };
 let testing = false;
-// choisir un style d'yeux : l'œil unique prend l'effet « Grave » (voix naturelle), les autres reprennent l'effet droïde
-function pickEyes(v) {
-  const old = cfg.eyes; cfg.eyes = v;
-  if (v === 'cyclope' && old !== 'cyclope' && cfg.droid === 'protocolaire') cfg.droid = 'grave';
-  else if (old === 'cyclope' && v !== 'cyclope' && (cfg.droid === 'grave' || cfg.droid === 'tresgrave')) cfg.droid = 'protocolaire';
-  saveCfg(); try { applyDroid(); } catch {}
-}
-async function testVoice() {
-  if (testing) return; testing = true;
+// ---- Voix : homme ou femme, et labo d'écoute avec l'état de chaque voix ----
+const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que tu veux, que je sois ${gx('aimable', 'aimable')} en plus ?`;
+let labFx = 'grave', labN = 0, playing = '';
+async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
+  if (playing) return; playing = tag; paintVoices();
   try {
-    ensurePlay(); await initDroid(); applyDroid(); astro('content');
-    const was = eco.on, m = mode; eco.on = true;
-    if (PIPER_VOICES[cfg.voiceEngine]) await preparePiper();
-    await speak('Bonjour. Je suis Louis, ton droïde de bureau.'); eco.on = was; mode = m;
-  } finally { testing = false; }
+    const id = candOf(v.k).id; await ensureModel(id);
+    vstate[id] = { st: 'load' }; paintVoices(); await piperLoad(id); vstate[id] = { st: 'ready' };
+    ensurePlay(); await initDroid(); fxNow = v.fx; applyDroid();
+    const was = eco.on; eco.on = true; playBuf(await piperBuf(TEST_LINE(), v)); paintVoices();
+    await waitSpoken(); eco.on = was;
+  } catch (e) { logEx({ err: 'écoute de la voix : ' + e.message }); }
+  finally { fxNow = ''; try { applyDroid(); } catch {} playing = ''; paintVoices(); }
+}
+async function testVoice() { return previewVoice(curVoice(), 'cur'); }
+const stTxt = (id, tag) => { const st = vstate[id] || {}; return playing === tag ? (st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'load' ? 'chargement' : 'écoute') : st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'ready' ? 'prête ✓' : st.err ? 'échec, réessaie' : 'à télécharger'; };
+paintVoices = function () {
+  const sl = $('sexList'), lab = $('voiceLab'), fl = $('fxList'); if (!sl) return;
+  sl.innerHTML = '';
+  for (const sex of ['homme', 'femme']) {
+    const v = (cfg.voices && cfg.voices[sex]) || DEFAULT_VOICES[sex], c = candOf(v.k), tag = 'sex-' + sex, fxName = (FX_OPTS.find(f => f[0] === v.fx) || ['', 'Naturelle'])[1];
+    const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
+    row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${voiceLabel(v)} · ${fxName} · ${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
+    row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
+    row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); };
+    sl.appendChild(row);
+  }
+  lab.innerHTML = '';
+  for (const c of VOICE_CANDS) {
+    const tag = 'lab-' + c.k, v = { k: c.k, n: c.multi ? labN : 0, fx: labFx };
+    const row = document.createElement('div'); row.className = 'sx-row';
+    row.innerHTML = (c.multi ? '<button class="sx-pill vprev">‹</button>' : '') + `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button>` + (c.multi ? '<button class="sx-pill vnext">›</button>' : '') +
+      `<span class="sx-lbl" style="flex:1;min-width:0">${c.multi ? `N° ${labN + 1}<span class="hint"> / ${c.multi}</span>` : c.name}<br><span class="hint">${c.g || 'les deux'} · ${stTxt(c.id, tag)}</span></span><button class="sx-pill vh">Homme</button><button class="sx-pill vf">Femme</button>`;
+    row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
+    if (c.multi) { row.querySelector('.vprev').onclick = () => { labN = (labN + c.multi - 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; row.querySelector('.vnext').onclick = () => { labN = (labN + 1) % c.multi; paintVoices(); previewVoice({ ...v, n: labN }, tag); }; }
+    const keep = async (sex) => { try { await ensureModel(c.id); } catch { return; } cfg.voices = { ...DEFAULT_VOICES, ...(cfg.voices || {}), [sex]: { k: c.k, n: v.n, fx: labFx } }; cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); buzz(15); };
+    row.querySelector('.vh').onclick = () => keep('homme'); row.querySelector('.vf').onclick = () => keep('femme');
+    lab.appendChild(row);
+  }
+  radioList(fl, FX_OPTS.map(([k, n]) => [k, n, { aucun: 'la voix telle quelle', grave: 'plus basse, débit normal', tresgrave: 'caverneuse', protocolaire: 'léger timbre de robot' }[k]]), labFx, (k) => { labFx = k; paintVoices(); });
+  if ($('wiz').classList.contains('on')) wzSexPaint();
+  if ($('vVoix')) $('vVoix').textContent = `${cfg.sex === 'femme' ? 'femme' : 'homme'} · ${voiceLabel(curVoice())}`;
+};
+// pastilles de couleur, avec un rond « + » pour choisir n'importe quelle couleur
+function swatches(el, table, names, key, onPick) {
+  el.innerHTML = '';
+  const set = (v) => { cfg[key] = v; saveCfg(); refreshSettings(); onPick && onPick(); };
+  for (const k in table) { const b = document.createElement('button'); b.style.background = table[k]; b.title = names[k]; b.setAttribute('aria-label', names[k]); if (k === cfg[key]) b.className = 'sel'; b.onclick = () => set(k); el.appendChild(b); }
+  const custom = /^#/.test(cfg[key] || ''), lb = document.createElement('label'); lb.className = 'swatch-plus' + (custom ? ' sel' : ''); lb.title = 'Couleur libre';
+  lb.style.background = custom ? cfg[key] : 'conic-gradient(red, yellow, lime, cyan, blue, magenta, red)';
+  lb.innerHTML = `<span>+</span><input type="color" value="${custom ? cfg[key] : '#888888'}">`;
+  lb.querySelector('input').onchange = (e) => set(e.target.value);
+  el.appendChild(lb);
 }
 $('voiceTest').onclick = testVoice;
 const usd = (v) => v < 0.005 && v > 0 ? '< 0,01 $' : v.toFixed(2).replace('.', ',') + ' $';
@@ -246,7 +260,7 @@ function renderJournal() {
 }
 $('copyReport').onclick = async () => {
   const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
-  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.voiceEngine} / ${cfg.droid} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
 $('clearJournal').onclick = () => { journal = []; store.set('louis.journal', journal); renderJournal(); };
@@ -273,5 +287,3 @@ $('memImport').onchange = async (e) => {
     refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
-// « Voix au choix » : on passe d'une voix à l'autre et il la fait entendre tout de suite
-for (const [id, d] of [['mlsPrev', -1], ['mlsNext', 1]]) $(id).onclick = () => { const n = typeof piperSpeakers === 'function' ? piperSpeakers() : 125; cfg.mlsSpk = (((cfg.mlsSpk || 0) + d) % n + n) % n; saveCfg(); refreshSettings(); testVoice(); };

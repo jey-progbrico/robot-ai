@@ -23,7 +23,7 @@ async function bleGatt() {
   try { const tx = await svc.getCharacteristic(TXC); tx.addEventListener('characteristicvaluechanged', (e) => bleData(new TextDecoder().decode(e.target.value))); await tx.startNotifications(); } catch {}
   bleRetry = 0; $('bleState').textContent = 'connecté ✓'; bodyLogAdd('connecté à ' + bleDev.name);
   setTimeout(() => { bleSend('CFG?'); bodyLights(true); }, 400);
-  if (cfg.bips) astro('ok'); refreshSettings();
+  refreshSettings();
 }
 function onBleLost() {
   bleChar = null; refreshSettings(); bodyLogAdd('déconnecté');
@@ -45,7 +45,7 @@ function bodyMsg(line) {
     return;
   }
   bodyLogAdd('← ' + line);
-  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); if (cfg.bips) astro('surpris'); }
+  if (w === 'BORD' && Date.now() - edgeAt > 4000) { edgeAt = Date.now(); following = false; setEmotion('surpris', 1500); eye.hop = performance.now(); say('Ouh là ! Le vide !', 1600); }
   if (w === 'LIGNE' && rest[0] === 'fin') { setEmotion('content', 1500); if (mode === 'sleep') say('Fin de la ligne !', 1600); }
   if (w === 'BONJOUR') body.ver = rest[0] || '';
   if (w === 'CFG') { for (const k in kv) body.cfg[k] = kv[k]; if (kv.v) body.ver = kv.v; paintBody(); }

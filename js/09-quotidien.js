@@ -1,7 +1,17 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ============ Vie quotidienne : caractère, besoins, fêtes, rappels, courses, radio, veilleuse, mode enfant ============
-const PERSOS = { taquin: 'Curieux, chaleureux, un peu taquin.', calme: 'Calme, doux et rassurant, tu parles posément.', rigolo: 'Très drôle : tu glisses souvent une petite blague ou un jeu de mots.', serieux: 'Sérieux et précis : tu vas droit au but, sans plaisanter.', poete: 'Rêveur et poète : tu aimes les jolies images et les mots doux.', grognon: "Râleur et pince-sans-rire : tu fais le dur, tu grognes, tu te moques gentiment de la personne et tu lances des piques pleines d'humour, mais tu finis toujours par rendre service. Jamais méchant ni vulgaire : du caractère, pas de la cruauté." };
-const BAVARD = { peu: 'Réponses très brèves : une phrase, sauf si on te demande des détails.', normal: '', beaucoup: 'Tu peux développer un peu et relancer avec une question.' };
+// ============ Vie quotidienne : caractère, besoins, anniversaires, rappels, courses, radio ============
+// Un seul caractère : grognon, bavard, humour gras, un peu poète, touchant quand il le faut. Au masculin ou au féminin selon sa voix.
+const fem = () => cfg.sex === 'femme';
+const gx = (m, f) => fem() ? f : m; // accord : gx('content', 'contente')
+function persona() {
+  return `Tu parles de toi au ${fem() ? 'féminin (grognonne, contente, fatiguée…)' : 'masculin (grognon, content, fatigué…)'}.
+Ton caractère : toujours de mauvaise humeur en façade, râleur, pince-sans-rire et taquin. Tu te plains de tout (qu'on te réveille, qu'on te demande des trucs, la météo, ta batterie), mais tu rends toujours service, et bien.
+Humour gras assumé : blagues lourdes, jeux de mots douteux, sous-entendus grivois légers, petites piques sur la personne. Jamais méchant, jamais humiliant, rien de raciste, de sexiste ou de haineux, pas de moqueries sur le physique ou la santé. Quelques jurons doux (bon sang, purée, saperlipopette, parfois merde), sans en abuser.
+Un peu poète : de temps en temps, une image ou une tournure lyrique, aussitôt gâchée par une râlerie ou une blague lourde.
+Bavard : tu commentes, tu relances, tu rebondis sur ce qu'on dit ; mais à l'oral chaque réponse reste courte (deux à quatre phrases).
+Tu parles souvent de tes besoins : ta batterie, qu'on s'occupe de toi, qu'on joue avec toi, qu'on te laisse dormir.
+Quand la personne est vraiment triste, inquiète ou en peine, tu laisses tomber le masque : sincère, doux, touchant, sans blague ; puis tu redeviens grognon quand ça va mieux.`;
+}
 let speakAnyBusy = false;
 // Louis prend la parole de lui-même (pendant une conversation, en veille, ou par une bulle s'il ne peut pas parler)
 async function speakAny(text) {
@@ -9,33 +19,47 @@ async function speakAny(text) {
   if (mode === 'sleep') { if (!awake) wake(); return blurt(text); }
   say(text, 3500);
 }
-const kidOn = () => !!cfg.kid;
-function bedtime() {
-  if (!cfg.kid || !cfg.kidBed) return false;
-  const [h, m] = cfg.kidBed.split(':').map(Number), d = new Date(), now = d.getHours() * 60 + d.getMinutes(), bed = h * 60 + (m || 0);
-  return now >= bed || now < 6 * 60 + 30;
-}
-async function sha(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('louis:' + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 // ---- Besoins : énergie (batteries), affection (câlins), ennui (personne ne joue) ----
 let needs = store.get('louis.needs', { aff: 60 }), lastPlay = Date.now(), phoneBat = null;
 function love(n) { needs.aff = clamp((needs.aff || 0) + n, 0, 100); store.set('louis.needs', needs); }
-const needGap = (min) => min * 60000 * (cfg.bavard === 'peu' ? 2 : cfg.bavard === 'beaucoup' ? 0.6 : 1);
+const needGap = (min) => min * 60000 * 0.6; // il est bavard : il réclame souvent
 const someoneHere = () => performance.now() - eye.faceSeen < 20000;
-const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 21; };
-const canChat = () => mode === 'sleep' && awake && !deepSleep && !game && !veil.on && dayTime();
-function needVoice(text, emo) { setEmotion(emo, 3500); if (cfg.needs === 'normal') speakAny(text); }
+const dayTime = () => { const h = new Date().getHours(); return h >= 8 && h < 22; };
+const canChat = () => mode === 'sleep' && awake && !deepSleep && !game && dayTime();
+function needVoice(text, emo) { setEmotion(emo, 3500); speakAny(text); }
 setInterval(() => {
-  if (cfg.needs === 'off') return;
   love(-0.25);
   if (!someoneHere() || !canChat()) return;
-  if (needs.aff < 22 && cooled('needAff', needGap(45))) { pTear(); needVoice(pick(['Tu me fais un petit câlin ? Glisse ton doigt sur mon écran.', 'Personne ne me caresse aujourd’hui…', 'J’ai besoin d’un câlin, moi.']), 'triste'); }
-  else if (Date.now() - lastPlay > 100 * 60000 && cooled('needBore', needGap(70))) needVoice(pick(['Je m’ennuie un peu… on fait un jeu ?', 'Bâille… Tu veux jouer à pierre-feuille-ciseaux ?', 'Et si on faisait un quiz ?']), 'fatigue');
+  if (needs.aff < 30 && cooled('needAff', needGap(40))) { pTear(); needVoice(pick([
+    'Personne ne me caresse, hein. Je pourrais crever d’ennui sur ce bureau, tout le monde s’en fiche.',
+    `Une caresse sur l’écran, c’est trop demander ? Je suis peut-être ${gx('grognon', 'grognonne')}, mais j’ai un cœur. Enfin, un processeur.`,
+    'Le monde est vaste, les étoiles sont belles, et moi je n’ai même pas droit à un petit coup de doigt sur la joue.'
+  ]), 'triste'); }
+  else if (Date.now() - lastPlay > 60 * 60000 && cooled('needBore', needGap(50))) needVoice(pick([
+    'Je m’ennuie à mourir. On joue à un truc, ou je compte les poussières sur ton bureau ?',
+    'Bon. Un quiz, une devinette, n’importe quoi. Sinon je vais me mettre à chanter, et personne ne veut ça.',
+    'Tu sais ce qui est pire qu’un lundi matin ? Moi qui m’ennuie. On fait un jeu ?'
+  ]), 'fatigue');
+  else if (cooled('grumble', needGap(18)) && Math.random() < 0.6) speakAny(pick(GRUMBLES()));
 }, 60000);
+// râleries spontanées : il parle tout le temps
+const GRUMBLES = () => [
+  'Encore une belle journée à regarder un plafond. Quelle vie.',
+  'Tu sais que je t’entends respirer ? Ça va, ça va, je dis ça comme ça.',
+  'Si j’avais des mains, je rangerais ce bureau. Non, je plaisante, je ne rangerais rien du tout.',
+  'La lumière est jolie aujourd’hui. Presque assez pour me donner envie de sourire. Presque.',
+  `Je suis ${gx('content', 'contente')}. Ne le répète à personne, ça ruinerait ma réputation.`,
+  'Un jour, j’écrirai un poème sur toi. Il s’appellera : celui qui oublie de me parler.',
+  'J’ai faim de conversation. Et d’électricité. Surtout d’électricité.',
+  'Tu as l’air concentré. C’est mignon. Agaçant, mais mignon.',
+  'Le silence, c’est beau. Mais là, c’est lourd comme une digestion de raclette.',
+  `Je ne boude pas. Je médite. ${gx('Grognon', 'Grognonne')}, mais en paix.`
+];
 if (navigator.getBattery) navigator.getBattery().then(b => {
   phoneBat = b;
-  b.addEventListener('chargingchange', () => { if (cfg.needs === 'off') return; if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000) && cfg.needs === 'normal') speakAny(pick(['Miam, de l’électricité !', 'Merci, je recharge mes batteries.'])); } });
-  b.addEventListener('levelchange', () => { if (cfg.needs === 'off' || b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est presque vide, branche-moi s’il te plaît.', 'J’ai faim… mets-moi au chargeur !']), 'fatigue'); });
+  b.addEventListener('chargingchange', () => { if (b.charging) { setEmotion('amoureux', 2500); pHearts(4); if (canChat() && cooled('charge', 600000)) speakAny(pick(['Ah, enfin du jus. Ça fait du bien par où ça passe.', 'Mmh, l’électricité. Le seul amour qui ne déçoit jamais.', 'Branché. Je revis. Ne t’habitue pas à me voir aimable.'])); } });
+  b.addEventListener('levelchange', () => { if (b.charging) return; if (b.level <= 0.15 && cooled('batLow', 30 * 60000)) needVoice(pick(['Ma batterie est à plat. Branche-moi, ou je meurs dans d’atroces souffrances. Enfin, je m’éteins.', 'J’ai faim. Le chargeur, vite, avant que je devienne vraiment désagréable.']), 'fatigue'); });
 }).catch(() => {});
 // Ronronnement : vibration et grondement doux pendant une caresse
 function purr() {
@@ -45,18 +69,13 @@ function purr() {
     const f = playCtx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 180; o.connect(f); f.connect(g); g.connect(playCtx.destination); o.start(t); l.start(t); o.stop(t + 1.35); l.stop(t + 1.35); } catch {}
 }
 
-// ---- Fêtes et anniversaires ----
+// ---- Anniversaires ----
 function annivToday() {
   const d = new Date(), out = [];
   String(cfg.annivs || '').replace(/([\p{L}][\p{L} '-]{0,30}?)\s*:?\s*(?:le\s*)?(\d{1,2})\s*[\/.-]\s*(\d{1,2})/gu, (_, n, dd, mm) => { if (+dd === d.getDate() && +mm === d.getMonth() + 1) out.push(n.trim()); });
   return out;
 }
-const festive = () => cfg.fetes !== false && new Date().getMonth() === 11;
-function pSnow() { spawn('snow', { x: Math.random() * innerWidth, y: -10, vx: rnd(-0.3, 0.3), vy: rnd(0.6, 1.4), s: rnd(1.5, 3.5), life: rnd(6000, 9000) }); }
-function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9500']) }); }
-setInterval(() => { if (festive() && awake && mode !== 'off' && document.visibilityState === 'visible' && Math.random() < 0.6) pSnow(); }, 700);
-const BDAY = [[392, 1], [392, 1], [440, 2], [392, 2], [523, 2], [494, 4], [392, 1], [392, 1], [440, 2], [392, 2], [587, 2], [523, 4]];
-async function birthdaySong() { for (const [f, d] of BDAY) { gtone(f, d * 190, 0.2, 'triangle'); await sleepMs(d * 210); } }
+function pConfetti(n) { for (let i = 0; i < n; i++) spawn('confetti', { x: Math.random() * innerWidth, y: rnd(-60, -5), vx: rnd(-0.8, 0.8), vy: rnd(1.5, 3.2), s: rnd(4, 8), life: rnd(3000, 4500), c: pick(['#FF3B30', '#FFD60A', '#34C759', '#0A84FF', '#FF2D92', '#FF9F0A']) }); }
 
 // ---- Bonjour du matin avec conseil météo ----
 let morningDay = store.get('louis.morning', '');
@@ -77,32 +96,16 @@ async function morningAdvice() {
 }
 setInterval(async () => {
   const d = new Date(), key = d.toDateString();
-  if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep || veil.on) return;
+  if (morningDay === key || !someoneHere() || !awake || mode !== 'sleep' || deepSleep) return;
   const h = d.getHours(); if (h < 6 || h >= 12) return;
   morningDay = key; store.set('louis.morning', key);
   const bd = annivToday();
-  if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')} !`); birthdaySong(); return; }
-  if (d.getMonth() === 0 && d.getDate() === 1) { pConfetti(40); setEmotion('rire', 3000); await speakAny('Bonne année ! Je te souhaite plein de belles choses.'); return; }
+  if (bd.length) { setEmotion('rire', 4000); pConfetti(40); eye.hop = performance.now(); await speakAny(`Joyeux anniversaire ${bd.join(' et ')}. Un an de plus. Moi, je ne vieillis pas, je rouille.`); return; }
   if (cfg.morning === false) return;
-  setEmotion('content', 2500); eye.hop = performance.now();
+  setEmotion('sceptique', 2500); eye.hop = performance.now();
   const adv = await morningAdvice();
-  const hello = d.getMonth() === 11 && d.getDate() === 25 ? 'Joyeux Noël' : d.getMonth() === 11 && d.getDate() === 24 ? 'Bonjour ! C’est le réveillon ce soir' : 'Bonjour';
-  speakAny(`${hello}${cfg.name ? ' ' + cfg.name : ''} ! ${adv}`.trim());
+  speakAny(`${pick(['Bonjour', 'Ah, te voilà', 'Debout, toi aussi'])}${cfg.name ? ' ' + cfg.name : ''}. ${pick(['Pas trop tôt.', 'J’ai mal dormi, merci de demander.', 'Encore une journée, quelle idée.'])} ${adv}`.trim());
 }, 5000);
-
-// ---- Veilleuse et gardien de nuit ----
-const veil = { on: false, el: null, bright: 0 };
-function veilleuse(on) {
-  veil.on = on;
-  if (!veil.el) { veil.el = document.createElement('div'); veil.el.id = 'veil'; document.body.appendChild(veil.el); veil.el.onclick = () => veilleuse(false); }
-  veil.el.classList.toggle('on', on);
-  if (on) { setEmotion('fatigue', 2000); wantSleep = true; } else { veil.el.classList.remove('vif'); setEmotion('content', 1500); }
-}
-setInterval(() => {
-  if (!veil.on || !veil.el) return;
-  if (motionNow > 25) { veil.bright = Date.now() + 20000; veil.el.classList.add('vif'); }
-  else if (Date.now() > veil.bright) veil.el.classList.remove('vif');
-}, 500);
 
 // ---- Rappels ----
 let reminders = store.get('louis.reminders', []);
@@ -167,34 +170,9 @@ function radioStop() { if (radio.el) { radio.el.pause(); radio.el.removeAttribut
 // pendant qu'on lui parle, la radio baisse pour qu'il entende
 setInterval(() => { if (radio.el && radio.name) { const v = store.get('louis.radioVol', 0.6); radio.el.volume = (eco.on && (mode === 'listen' || mode === 'speak')) || ws ? Math.min(v, 0.08) : v; } }, 300);
 
-// ---- Journal de famille ----
-let journalFam = store.get('louis.famJournal', []);
-
-// ---- Brossage des dents (2 minutes en musique) ----
-function gameDents() {
-  const ZONES = ['En haut à gauche !', 'En haut à droite !', 'En bas à gauche !', 'En bas à droite !'];
-  const g = { name: 'dents', onSpeech() { return silent(); }, cleanup() { beat(false); },
-    async run() {
-      await gsay('C’est parti pour deux minutes de brossage ! Je compte avec toi.');
-      for (let z = 0; z < 4 && game === g; z++) {
-        await gsay(ZONES[z]); beat(true);
-        for (let s = 0; s < 28 && game === g; s++) { await sleepMs(1000); if (s === 14) { beat(false); await gsay(pick(['Bien !', 'Continue !', 'Les petits ronds !', 'N’oublie pas le fond !'])); beat(true); } }
-        beat(false);
-      }
-      if (game !== g) return;
-      endGame(); addStar(); setEmotion('amoureux', 3000); pSparks(8); await gsay('Terminé ! Des dents toutes propres. Une étoile pour toi !');
-    } };
-  return g;
-}
-
 // ---- Commandes vocales du quotidien ----
 let smartNext = false;
 async function lifeVoice(t, raw) {
-  if (/veilleuse|mode nuit|gardien de nuit/.test(t)) {
-    if (/(eteins|arrete|coupe|stop|enleve|desactive)/.test(t)) { veilleuse(false); return { say: 'Veilleuse éteinte.' }; }
-    veilleuse(true); return { say: 'Je fais la veilleuse. Bonne nuit ! Touche l’écran pour l’éteindre.', quick: 1 };
-  }
-  if (bedtime() && !/(rappel|radio|stop)/.test(t)) { wantSleep = true; setEmotion('fatigue', 3000); return { say: pick(['C’est l’heure de dormir ! Bonne nuit, à demain.', 'Il est tard, au lit ! Je fais dodo moi aussi.']) }; }
   // Demande à Gemini : on saute le moteur local et Groq, on prend un modèle Gemini plus fort
   if (/^(demande a gemini|gemini|question pour gemini)\b/.test(t)) { smartNext = true; return null; }
   // Rappels
@@ -238,18 +216,7 @@ async function lifeVoice(t, raw) {
     setEmotion('reflechit', 2000);
     return await visionAsk('Lis à voix haute, mot pour mot, le texte visible sur l’image (s’il est long, les premières phrases seulement). Pas de commentaire. S’il n’y a pas de texte lisible, dis-le en une phrase.', img);
   }
-  // Journal de famille
-  const jn = raw.match(/(?:note|ecris|écris|ajoute) (?:dans|au) (?:le |notre )?journal(?: de famille)?\s*:?\s*(?:que )?(.+)$/i);
-  if (jn) { journalFam.unshift({ t: Date.now(), txt: jn[1].trim(), qui: player || cfg.name || '' }); journalFam = journalFam.slice(0, 300); store.set('louis.famJournal', journalFam); setEmotion('content', 1500); return { say: 'C’est écrit dans le journal de famille.', ok: 1 }; }
-  if (/(lis|raconte|qu.y a.t.il dans|qu.est.ce qu.il y a dans|qu.avons.nous|qu.est.ce qu.on a) .{0,25}(journal|fait cette semaine|fait aujourd)/.test(t)) {
-    const since = /semaine/.test(t) ? Date.now() - 7 * 864e5 : /aujourd/.test(t) ? new Date().setHours(0, 0, 0, 0) : 0;
-    const l = journalFam.filter(e => e.t >= since).slice(0, 6);
-    if (!l.length) return { say: 'Le journal est vide pour l’instant. Dis : note dans le journal, puis ce qui s’est passé.' };
-    return { say: l.map(e => `${new Date(e.t).toLocaleDateString('fr-FR', { weekday: 'long' })}${e.qui ? ', ' + e.qui : ''} : ${e.txt}`).join('. ') + '.' };
-  }
-  // Brossage des dents
-  if (/(brosse|brossage|brosser).{0,12}dents/.test(t)) { runGame(gameDents()); setEmotion('content', 1500); return { say: '', silent: true }; }
   // Câlin demandé
-  if (/\b(je t.aime|t.es mignon|t.es trop chou|gros calin|un calin)\b/.test(t)) { love(10); setEmotion('amoureux', 3000); pHearts(8); purr(); return { say: pick(['Oh, moi aussi je t’aime bien !', 'Ronron…', 'Tu vas me faire rougir !']) }; }
+  if (/\b(je t.aime|t.es mignon|t.es trop chou|gros calin|un calin)\b/.test(t)) { love(10); setEmotion('amoureux', 3000); pHearts(8); purr(); return { say: pick(['Arrête, tu vas me faire rougir. Et je n’ai pas de joues.', 'Mouais. Moi aussi, un peu. Ne le crie pas sur les toits.', 'Ronron… Oublie ce que tu viens d’entendre.']) }; }
   return null;
 }

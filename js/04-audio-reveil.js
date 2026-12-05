@@ -74,16 +74,14 @@ function ensurePlay() {
 }
 // ---- Effet droïde (Web Audio) : toute la voix de Louis passe par ici ----
 const DROIDS = {
-  // grave / très grave : voix naturelle (aucun effet robot), plus basse, débit normal, un peu de coffre
+  // effets possibles sur la voix : naturelle, grave et très grave (débit compensé dans Piper), protocolaire (léger timbre de robot)
+  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
   grave:        { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
   tresgrave:    { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 },
-  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 },
-  petit:        { wet: 80, pitch: 122, metal: 45, ring: 40, crush: 15, radio: 10 },
-  lourd:        { wet: 85, pitch: 80, metal: 60, ring: 55, crush: 10, radio: 40 },
-  retro:        { wet: 90, pitch: 108, metal: 20, ring: 15, crush: 75, radio: 0 },
-  talkie:       { wet: 80, pitch: 100, metal: 15, ring: 10, crush: 20, radio: 90 },
-  aucun:        { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 }
+  protocolaire: { wet: 65, pitch: 103, metal: 40, ring: 18, crush: 0, radio: 15 }
 };
+const FX_OPTS = [['aucun', 'Naturelle'], ['grave', 'Grave'], ['tresgrave', 'Très grave'], ['protocolaire', 'Protocolaire']];
+let fxNow = ''; // effet imposé pendant une écoute dans les réglages
 const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}
 constructor(){super();this.h=0;this.c=0}process(i,o,p){const a=i[0][0],b=o[0][0];if(!a)return true;const bits=p.bits[0],st=Math.max(1,Math.round(p.step[0])),q=Math.pow(2,bits-1);
 for(let k=0;k<a.length;k++){if(this.c++%st===0)this.h=Math.round(a[k]*q)/q;b[k]=this.h}return true}}registerProcessor('crush',C)`;
@@ -99,10 +97,6 @@ function initDroid() {
     n.osc = ac.createOscillator(); n.osc.frequency.value = 60; n.oscAmt = ac.createGain(); n.osc.connect(n.oscAmt); n.oscAmt.connect(n.ringMod.gain); n.osc.start();
     n.combIn = ac.createGain(); n.delay = ac.createDelay(0.05); n.fb = ac.createGain(); n.combOut = ac.createGain(); n.combDry = ac.createGain();
     n.crush = new AudioWorkletNode(ac, 'crush'); n.drive = ac.createWaveShaper();
-    // grain « éraillé » : un bruit filtré très grave fait trembler le volume de façon irrégulière (comme des cordes vocales fatiguées)
-    { const nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      n.noise = ac.createBufferSource(); n.noise.buffer = nb; n.noise.loop = true; n.noiseLp = ac.createBiquadFilter(); n.noiseLp.type = 'bandpass'; n.noiseLp.frequency.value = 55; n.noiseLp.Q.value = 0.8;
-      n.noiseAmt = ac.createGain(); n.noiseAmt.gain.value = 0; n.noise.connect(n.noiseLp); n.noiseLp.connect(n.noiseAmt); n.noiseAmt.connect(n.ringMod.gain); n.noise.start(); }
     n.chest = ac.createBiquadFilter(); n.chest.type = 'lowshelf'; n.chest.frequency.value = 220; n.chest.gain.value = 0;
     n.comp = ac.createDynamicsCompressor(); n.comp.threshold.value = -20; n.comp.ratio.value = 4; n.master = ac.createGain(); n.master.gain.value = 1.15;
     n.input.connect(n.dry); n.dry.connect(n.comp); n.input.connect(n.hp); n.hp.connect(n.ringIn);
@@ -114,11 +108,11 @@ function initDroid() {
   }).catch(e => { logEx({ err: 'effet droïde : ' + e.message }); });
   return droidP;
 }
-const droidFx = () => DROIDS[cfg.droid] || DROIDS.protocolaire;
+const droidFx = () => DROIDS[fxNow || curVoice().fx] || DROIDS.aucun;
 function applyDroid() {
   if (!droid) return; const f = droidFx(), n = droid, t = playCtx.currentTime, s = (p, v) => p.setTargetAtTime(v, t, 0.03);
   const w = f.wet / 100; s(n.dry.gain, 1 - w); s(n.wet.gain, w);
-  const r = f.ring / 100, rp = (f.rasp || 0) / 100; s(n.ringClean.gain, 1 - r * 0.85 - rp * 0.25); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90); s(n.noiseAmt.gain, rp * 8);
+  const r = f.ring / 100; s(n.ringClean.gain, 1 - r * 0.85); s(n.oscAmt.gain, r * 1.2); s(n.osc.frequency, 30 + r * 90);
   s(n.chest.gain, f.chest || 0);
   const m = f.metal / 100; s(n.fb.gain, m * 0.82); s(n.combOut.gain, f.clean ? 0 : 0.25 + m * 0.75); s(n.combDry.gain, 1 - m * 0.4); s(n.delay.delayTime, 0.012 - m * 0.006);
   const c = f.crush / 100; n.crush.parameters.get('bits').setValueAtTime(c > 0 ? 16 - c * 12 : 16, t); n.crush.parameters.get('step').setValueAtTime(1 + Math.round(c * 7), t);
@@ -136,28 +130,6 @@ function playPcm(b64) {
   const bin = atob(b64), n = bin.length >> 1, buf = playCtx.createBuffer(1, n, 24000), ch = buf.getChannelData(0);
   for (let i = 0; i < n; i++) { let v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8); if (v >= 32768) v -= 65536; ch[i] = v / 32768; }
   playBuf(buf);
-}
-// ---- Langage astromech : bips originaux fabriqués à la volée ----
-function tone(f0, f1, d, type = 'sine', vib = 0) { return { f0, f1, d, type, vib }; }
-function bseq(k, lo, hi, up, d) { const o = []; for (let i = 0; i < k; i++) { const a = up ? lo + (hi - lo) * i / k : lo + Math.random() * (hi - lo); o.push(tone(a, up ? a * 1.25 : lo + Math.random() * (hi - lo), d * (0.7 + Math.random() * 0.8), 'sine', Math.random() < 0.3 ? 12 : 0)); if (Math.random() < 0.25) o.push(tone(0, 0, 0.03)); } return o; }
-const ASTRO = {
-  content: () => bseq(5, 900, 2400, true, 0.07),
-  ok: () => [tone(1200, 1500, 0.07), tone(0, 0, 0.04), tone(1800, 2200, 0.09)],
-  surpris: () => [tone(700, 3200, 0.28, 'sine', 6)],
-  triste: () => [tone(1400, 500, 0.55, 'sine', 4), tone(0, 0, 0.08), tone(700, 350, 0.4, 'sine', 3)],
-  refus: () => [tone(260, 200, 0.16, 'square'), tone(0, 0, 0.05), tone(220, 170, 0.22, 'square')],
-  reflechit: () => bseq(6, 600, 1600, false, 0.05)
-};
-function astro(kind, vol = 0.8) {
-  if (!cfg.bips || !ASTRO[kind]) return; ensurePlay();
-  let t = playCtx.currentTime + 0.02; const out = playCtx.createGain(); out.gain.value = 0.2 * vol; out.connect(analyser);
-  for (const x of ASTRO[kind]()) {
-    if (x.f0 > 0) { const o = playCtx.createOscillator(), g = playCtx.createGain(); o.type = x.type; o.frequency.setValueAtTime(x.f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(40, x.f1), t + x.d);
-      if (x.vib) { const l = playCtx.createOscillator(), lg = playCtx.createGain(); l.frequency.value = x.vib; lg.gain.value = x.f0 * 0.06; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + x.d); }
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.008); g.gain.setValueAtTime(1, t + x.d - 0.015); g.gain.linearRampToValueAtTime(0, t + x.d);
-      o.connect(g); g.connect(out); o.start(t); o.stop(t + x.d + 0.02); }
-    t += x.d;
-  }
 }
 function stopPlayback() { playQueue.forEach(s => { try { s.stop(); } catch {} }); playQueue = []; nextTime = 0; }
 const isSpeaking = () => playCtx && playCtx.currentTime < nextTime - 0.02;

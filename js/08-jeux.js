@@ -285,61 +285,6 @@ function gameQuiz(list) {
     } };
 }
 
-// ---- Compter avec les doigts ----
-function gameDoigts() {
-  const g = { name: 'doigts', hands: true, voice: null, onSpeech(t) { const n = parseNum(t); if (n !== null) g.voice = n; return silent(); },
-    async run() {
-      await gsay('Calcul avec les doigts ! Montre la réponse avec ta main, ou dis-la.');
-      let good = 0;
-      for (let r = 0; r < 5 && game === g; r++) {
-        const a = 1 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * (6 - a)), ans = a + b; g.voice = null;
-        await gsay(`Combien font ${a} plus ${b} ?`);
-        const t0 = Date.now(); let held = 0, okk = false;
-        while (game === g && Date.now() - t0 < 9000) {
-          await sleepMs(150);
-          if (g.voice !== null) { okk = g.voice === ans; break; }
-          if (performance.now() - lastHand.t < 400 && lastHand.fingers === ans) { if (++held >= 5) { okk = true; break; } } else held = 0;
-        }
-        if (game !== g) return;
-        if (okk) { good++; setEmotion('content', 900); gtone(880, 120); await gsay(pick(['Bravo !', 'Exact !', 'Bien joué !'])); }
-        else { setEmotion('triste', 900); await gsay(`C’était ${ans}.`); }
-      }
-      if (game === g) { endGame(); if (good >= 4) addStar(); await gsay(`${good} sur 5 !${good >= 4 ? ' Une étoile !' : ''}`); }
-    } };
-  return g;
-}
-
-// ---- Tables de multiplication ----
-function gameTables(table) {
-  const qs = Array.from({ length: 10 }, () => [table || 2 + Math.floor(Math.random() * 8), 1 + Math.floor(Math.random() * 10)]); let i = 0, good = 0;
-  const ask = () => `Combien font ${qs[i][0]} fois ${qs[i][1]} ?`;
-  return { name: 'tables', intro: `On révise ${table ? 'la table de ' + table : 'les tables'} ! Dix questions. ` + ask(),
-    onSpeech(t) {
-      const n = parseNum(t), ans = qs[i][0] * qs[i][1];
-      if (n === null && !/\b(sais pas|passe)\b/.test(t)) return { say: 'Dis-moi un nombre. ' + ask() };
-      const ok = n === ans; if (ok) { good++; gtone(880, 100); setEmotion('content', 700); } else setEmotion('triste', 700);
-      const msg = ok ? pick(['Oui !', 'Exact !', 'Bravo !']) : `Non, ${qs[i][0]} fois ${qs[i][1]}, ça fait ${ans}.`;
-      i++;
-      if (i >= qs.length) { endGame(); if (good >= 8) addStar(); return { say: `${msg} Terminé : ${good} sur 10${good >= 8 ? ', une étoile !' : '.'}` }; }
-      return { say: msg + ' ' + ask() };
-    } };
-}
-
-// ---- Mots d'anglais ----
-const ENGLISH = [['chat', 'cat'], ['chien', 'dog'], ['maison', 'house'], ['pomme', 'apple'], ['rouge', 'red'], ['bleu', 'blue'], ['vert', 'green'], ['soleil', 'sun'], ['lune', 'moon'], ['eau', 'water'], ['livre', 'book'], ['école', 'school'], ['voiture', 'car'], ['arbre', 'tree'], ['oiseau', 'bird'], ['poisson', 'fish'], ['cheval', 'horse'], ['main', 'hand'], ['tête', 'head'], ['pied', 'foot'], ['bonjour', 'hello'], ['merci', 'thank you'], ['frère', 'brother'], ['sœur', 'sister'], ['mère', 'mother'], ['père', 'father'], ['pain', 'bread'], ['lait', 'milk'], ['fromage', 'cheese'], ['nuit', 'night'], ['jour', 'day'], ['jaune', 'yellow'], ['noir', 'black'], ['blanc', 'white'], ['grand', 'big'], ['petit', 'small'], ['chaud', 'hot'], ['froid', 'cold'], ['un', 'one'], ['deux', 'two']];
-function gameAnglais() {
-  const qs = [...ENGLISH].sort(() => Math.random() - 0.5).slice(0, 8); let i = 0, good = 0;
-  const ask = () => `Comment on dit « ${qs[i][0]} » en anglais ?`;
-  return { name: 'anglais', intro: 'Petit cours d’anglais ! ' + ask(),
-    onSpeech(t) {
-      const ok = norm(t).includes(norm(qs[i][1])); if (ok) { good++; gtone(880, 100); setEmotion('content', 700); }
-      const msg = ok ? pick(['Yes !', 'Very good !', 'Perfect !']) : `C’était « ${qs[i][1]} ».`;
-      i++;
-      if (i >= qs.length) { endGame(); if (good >= 6) addStar(); return { say: `${msg} Fini : ${good} sur ${qs.length}${good >= 6 ? ', une étoile, well done !' : '.'}` }; }
-      return { say: msg + ' ' + ask() };
-    } };
-}
-
 // ---- Respiration ----
 function gameRespire() {
   const g = { name: 'respire', onSpeech() { return silent(); },
@@ -386,7 +331,7 @@ const JOKES = ['Que dit un escargot quand il croise une limace ? Oh, un naturist
 function localJoke() { let k = store.get('louis.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('louis.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
-const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, calcul avec les doigts, tables de multiplication, mots d’anglais, danse et statue, cache-cache, danse sur la musique, brossage des dents';
+const GAME_LIST = 'pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';
 async function gameVoice(t, raw) {
   if (game) {
     if (/^(stop|j.arrete|on arrete|arrete( le jeu| de jouer)?|fin du jeu|j.abandonne|termine|c.est fini)\b/.test(t)) { const n = game.name; endGame(); beat(false); return { say: n === 'soleil' || n === 'patate' ? 'D’accord, on arrête.' : 'D’accord, on arrête de jouer.' }; }
@@ -398,7 +343,7 @@ async function gameVoice(t, raw) {
     return { say: `${list[0][0]} est en tête avec ${list[0][1]} étoile${list[0][1] > 1 ? 's' : ''}.` + (list.length > 1 ? ' Ensuite : ' + list.slice(1, 4).map(([n, s]) => `${n}, ${s}`).join(' ; ') + '.' : '') };
   }
   if (/\b(raconte|dis|fais|connais|une autre).{0,14}\bblague|^(une )?(autre )?blague[ !?.]*$/.test(t)) return { say: localJoke() };
-  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('content', 1500); if (cfg.bips) astro('content', 0.6); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
+  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('content', 1500); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
   if (/(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/.test(t)) { const e = needHands(); return start(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute.' : ''); }
   if (/(\b(1|un)\b.{0,4}\b(2|deux)\b.{0,4}\b(3|trois)\b.{0,6}soleil)/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameSoleil()); }
   if (/concours de regard|jeu du regard|qui cligne|bataille de regard/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas assez bien tes yeux pour ce jeu.' }; return start(gameRegard()); }
@@ -413,10 +358,6 @@ async function gameVoice(t, raw) {
     if (th && !/^(questions?|culture)/.test(th)) { const qs = await quizFromAI(th); if (qs && qs.length >= 3) return start(gameQuiz(qs), `Quiz sur ${th} ! Question 1 : ${qs[0][0]}`); }
     return start(gameQuiz());
   }
-  if (/(calcul|compter|maths?) avec (mes|les|tes) doigts|jeu des doigts/.test(t)) { const e = needHands(); if (e) return { say: e }; return start(gameDoigts()); }
-  const tb = t.match(/table(?:s)? de (\d+|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)|reviser (?:les |mes )?tables|tables? de multiplication/);
-  if (tb) return start(gameTables(tb[1] ? parseNum(tb[1]) : 0));
-  if (/(mots? d.anglais|apprendre l.anglais|cours d.anglais|jeu.{0,10}anglais)/.test(t)) return start(gameAnglais());
   if (/(exercice de respiration|on respire|respirons|respirer ensemble|respiration[ !.]*$|relaxation|meditation|on se calme)/.test(t)) return start(gameRespire());
   if (/danse.{0,5}statue|jeu de la statue/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameStatue()); }
   if (/^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|a quoi (on )?(peut |pourrait )?jouer|quels? (sont tes )?jeux|t.as des jeux|tu connais (quels|des) jeux/.test(t)) return { say: 'Je connais : ' + GAME_LIST + '. Lequel ?' };

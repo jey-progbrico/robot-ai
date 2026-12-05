@@ -110,7 +110,6 @@ canvas.addEventListener('pointerup', (e) => {
 });
 function onTaps(n, pos) {
   if (game && game.onTap) { game.onTap(); return; }
-  if (veil.on) { veilleuse(false); return; }
   love(2);
   const now = performance.now(), f = eye.face;
   if (n === 1) {
