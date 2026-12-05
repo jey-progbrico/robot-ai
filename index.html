@@ -119,6 +119,14 @@
   #wiz h1 { font-size: 28px; margin: 14px 4px 6px; color: var(--eye); } #wiz p.lead { color: var(--muted); margin: 0 4px 20px; line-height: 1.5; font-size: 15px; }
   #wiz .wz-nav { display: flex; gap: 10px; padding: 12px max(18px, calc((100% - 560px) / 2)) calc(env(safe-area-inset-bottom) + 16px); }
   #wiz .wz-nav button { flex: 1; } #wiz .wz-ghost { background: #1E232A; color: var(--txt); }
+  #wiz { --skin: #7F9A4A; background: radial-gradient(ellipse at 50% -10%, color-mix(in srgb, var(--skin) 22%, #0B0D10) 0%, #0B0D10 55%); }
+  #wiz .wz-dot.on { background: var(--skin); } #wiz h1 { color: #EDE6D3; font-weight: 800; letter-spacing: .3px; }
+  #wiz .wz-eye { display: block; width: 132px; height: 132px; margin: 4px auto 0; }
+  #wiz #wzNext { background: var(--skin); color: #111; font-weight: 700; }
+  #wiz .wz-warn { border: 2px solid var(--skin); border-radius: 16px; padding: 14px 16px; margin: 0 4px 16px; background: rgba(0,0,0,.35); }
+  #wiz .wz-warn b { display: block; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--skin); margin-bottom: 6px; }
+  #wiz .wz-warn p { margin: 0 0 8px; line-height: 1.5; font-size: 15px; color: #E6E0D2; } #wiz .wz-warn p:last-child { margin: 0; }
+  #wiz .wz-age { display: inline-block; font-weight: 800; font-size: 22px; border: 3px solid var(--skin); color: var(--skin); border-radius: 50%; width: 58px; height: 58px; line-height: 52px; text-align: center; float: right; margin: 0 0 8px 12px; }
   .help h3 { font-size: 15px; margin: 0; color: var(--eye); } .help p { margin: 4px 0 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
   .help .sx-row { display: block; cursor: default; padding: 12px 14px; }
   .htiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 22px; }
@@ -143,15 +151,26 @@
 
 <div id="start">
   <h1>LOUIS</h1>
-  <p>Touche pour réveiller Louis. Ensuite, dis « Louis… » ou garde le doigt sur son visage pour lui parler.</p>
-  <button class="big" id="startBtn">Réveiller Louis</button>
+  <p>Touche pour me réveiller, si tu l’oses. Ensuite, dis « Louis… » ou garde le doigt sur mon œil pour me parler.</p>
+  <button class="big" id="startBtn">Réveiller le grognon</button>
 </div>
 
 <div id="wiz" aria-label="Premier lancement">
-  <div class="wz-top"><span class="wz-dot on"></span><span class="wz-dot"></span><span class="wz-dot"></span></div>
+  <div class="wz-top"><span class="wz-dot on"></span><span class="wz-dot"></span><span class="wz-dot"></span><span class="wz-dot"></span></div>
+  <canvas class="wz-eye" id="wzEye" aria-hidden="true"></canvas>
   <section class="wz-step on" data-step="0">
-    <h1>Bonjour !</h1>
-    <p class="lead">Bon. Je suis Louis. Pour réfléchir, j’ai besoin d’une clé gratuite de Google. Ça prend une minute, et ça ne coûte rien.</p>
+    <h1>Public averti</h1>
+    <div class="wz-warn">
+      <span class="wz-age">18+</span>
+      <b>Réservé aux adultes</b>
+      <p>Je suis un œil grognon, sarcastique et mal élevé : humour gras, gros mots, sous-entendus, et des piques sur ta pomme à longueur de journée.</p>
+      <p>Je ne suis ni un jouet ni un assistant pour enfants. Il n’y a aucun mode enfant.</p>
+      <p>En continuant, tu confirmes avoir 18 ans ou plus, et accepter mon sale caractère. Je ne changerai pas.</p>
+    </div>
+  </section>
+  <section class="wz-step" data-step="1">
+    <h1>Un cerveau, vite</h1>
+    <p class="lead">Pour réfléchir, il me faut une clé gratuite de Google. Une minute, zéro euro. Même toi, tu peux y arriver.</p>
     <div class="sx-gh">1 · Crée la clé (gratuit, sans carte)</div>
     <div class="sx-group"><a class="sx-row sx-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Ouvrir Google AI Studio ↗<span class="sx-val">« Create API key »</span></a></div>
     <div class="sx-gh">2 · Copie-la, reviens ici, puis colle</div>
@@ -161,26 +180,28 @@
       <div class="sx-row"><input class="sx-key" id="wzGroq" data-key="groqKey" type="password" autocomplete="off" placeholder="Colle la clé Groq ici"><button class="sx-pill paste" data-for="wzGroq">Coller</button></div>
       <a class="sx-row sx-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer la clé Groq ↗<span class="sx-val">sans carte bancaire</span></a>
     </div>
-    <p class="hint" style="margin:0 6px">Sans clé, je sais quand même donner l’heure, la météo, lancer un minuteur et piloter la maison.</p>
+    <p class="hint" style="margin:0 6px">Sans clé, je sais quand même donner l’heure, la météo, lancer un minuteur et piloter la maison. Mais je m’ennuie.</p>
   </section>
-  <section class="wz-step" data-step="1">
-    <h1>Faisons connaissance</h1>
-    <p class="lead">Tout reste sur ce téléphone. Tu pourras le changer plus tard dans les réglages.</p>
+  <section class="wz-step" data-step="2">
+    <h1>Bon. Et toi, t’es qui ?</h1>
+    <p class="lead">Tout reste dans ce téléphone. Je ne le répéterai à personne. Enfin, sauf si ça me fait rire.</p>
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Ton prénom</span><input class="sx-txt" id="wzName" type="text" autocomplete="given-name" placeholder="Prénom"></label>
       <label class="sx-row"><span class="sx-lbl">Ta ville (météo)</span><input class="sx-txt" id="wzCity" type="text" autocomplete="off" placeholder="Ville"></label>
     </div>
     <div class="sx-gh">Ses souvenirs</div>
     <div class="sx-group" id="wzMemBox"></div>
-    <div class="sx-gh">Une chose à savoir sur toi (facultatif)</div>
-    <div class="sx-group"><textarea class="sx-area" id="wzFiche" style="min-height:80px" placeholder="Ex. : j’aime l’électronique et l’impression 3D"></textarea></div>
+    <div class="sx-gh">Un truc à savoir sur toi (facultatif, mais je m’en servirai contre toi)</div>
+    <div class="sx-group"><textarea class="sx-area" id="wzFiche" style="min-height:80px" placeholder="Ex. : je bricole, je ronfle, j’adore le fromage"></textarea></div>
   </section>
-  <section class="wz-step" data-step="2">
-    <h1>Qui je suis</h1>
-    <p class="lead">Un homme ou une femme ? Ça change ma voix, et je parle de moi au masculin ou au féminin. Touche ▶ pour m’entendre (la voix se télécharge une seule fois).</p>
+  <section class="wz-step" data-step="3">
+    <h1>Et moi, je suis qui ?</h1>
+    <p class="lead">Un homme ou une femme ? Ça change ma voix et je parle de moi au masculin ou au féminin. Mon sale caractère, lui, ne change pas. Touche ▶ pour m’entendre (la voix se télécharge une seule fois).</p>
     <div class="sx-group" id="wzSex"></div>
     <div class="sx-gh">Couleur de mon iris</div>
     <div class="sx-group sx-swatches" id="wzIris"></div>
+    <div class="sx-gh">Couleur de ma peau</div>
+    <div class="sx-group sx-swatches" id="wzLid"></div>
   </section>
   <div class="wz-nav"><button class="big wz-ghost" id="wzBack">Retour</button><button class="big" id="wzNext">Continuer</button></div>
 </div>

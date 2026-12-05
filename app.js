@@ -545,7 +545,7 @@ function drawClock(now, Wv, Hv, portrait) {
 }
 function draw(now) {
   // endormi : 20 images par seconde suffisent (moins de chauffe et de batterie)
-  if (!awake && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
+  if (!awake && !$('wiz').classList.contains('on') && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
   lastFrame = now;
   const Wv = innerWidth, Hv = innerHeight;
   ctx.clearRect(0, 0, Wv, Hv);
@@ -554,7 +554,7 @@ function draw(now) {
   for (const k of NUM) eye.cur[k] = lerp(eye.cur[k], target[k], 0.16);
   for (const k of ['color', 'heart', 'spiral', 'wavy', 'asym', 'smirk', 'lookUp', 'dim', 'blush']) eye.cur[k] = target[k];
   idleTick(now);
-  const sleeping = mode === 'off' || (mode === 'sleep' && !awake);
+  const wizOn = $('wiz').classList.contains('on'), sleeping = !wizOn && (mode === 'off' || (mode === 'sleep' && !awake));
   // regard
   if (now - eye.faceSeen > 1500 && now > eye.wanderAt && !sleeping) { eye.tx = rnd(-0.6, 0.6); eye.ty = rnd(-0.3, 0.3); eye.wanderAt = now + 1200 + Math.random() * 3000; }
   if (sleeping) { eye.tx = 0; eye.ty = 0.2; }
@@ -2718,17 +2718,18 @@ async function ecoAsk(text) {
 
 // ---------- js/11-voix.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : une voix d'homme (Tom, grave) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
-const VOICE_CANDS = [{ k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
-const DEFAULT_VOICES = { homme: { k: 'tom', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
+// ---- Voix : une voix d'homme (Gilles, grave et rauque) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
+const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }];
+const DEFAULT_VOICES = { homme: { k: 'gilles', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
-const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
+// si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
+const curVoice = () => { const v = DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme']; const st = vstate[candOf(v.k).id] || {}; return v.k === 'gilles' && st.err && (vstate['fr_FR-tom-medium'] || {}).st === 'ready' ? { k: 'tom', fx: 'grave' } : v; };
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
 let paintVoices = () => {};
 async function refreshVoiceStates() {
-  try { const tts = await loadPiper(), st = await tts.stored(); for (const c of VOICE_CANDS) if (!vstate[c.id] || vstate[c.id].st !== 'dl') vstate[c.id] = { st: st.includes(c.id) ? 'ready' : 'none' }; } catch {}
+  try { const tts = await loadPiper(), st = await tts.stored(); for (const c of VOICE_CANDS) if (!vstate[c.id] || vstate[c.id].st !== 'dl') vstate[c.id] = { ...(vstate[c.id] || {}), st: st.includes(c.id) ? 'ready' : 'none' }; } catch {}
   paintVoices();
 }
 const voiceReady = (v = curVoice()) => (vstate[candOf(v.k).id] || {}).st === 'ready';
@@ -3265,13 +3266,16 @@ let wzStep = 0;
 function wzShow(n) {
   wzStep = n; document.querySelectorAll('#wiz .wz-step').forEach(el => el.classList.toggle('on', +el.dataset.step === n));
   document.querySelectorAll('#wiz .wz-dot').forEach((d, i) => d.classList.toggle('on', i <= n));
-  $('wzBack').style.visibility = n ? 'visible' : 'hidden';
-  $('wzNext').textContent = n === 2 ? 'Réveiller Louis' : (n === 0 && !cfg.keyFree && !cfg.groqKey && !cfg.apiKey ? 'Plus tard' : 'Continuer');
+  $('wzNext').textContent = n === 0 ? 'J’ai 18 ans ou plus, j’assume' : n === 3 ? 'Réveiller la bête' : (n === 1 && !cfg.keyFree && !cfg.groqKey && !cfg.apiKey ? 'Plus tard' : 'Continuer');
+  $('wzBack').textContent = n === 0 ? 'Non merci' : 'Retour';
+  setEmotion(['sceptique', 'malicieux', 'reflechit', 'content'][n] || 'sceptique', 600000);
+  $('wiz').style.setProperty('--skin', /^#/.test(cfg.lid || '') ? cfg.lid : LID_COLORS[cfg.lid] || LID_COLORS.olive); wzEyeLoop();
   ['wzKeyFree', 'wzGroq'].forEach(id => { const i = $(id); i.value = ''; i.placeholder = cfg[i.dataset.key] ? 'Clé enregistrée ✓' : (id === 'wzGroq' ? 'Colle la clé Groq ici' : 'Colle ta clé ici'); });
   paintMemFile();
   $('wzName').value = cfg.name; $('wzCity').value = cfg.city; $('wzFiche').value = cfg.fiche;
   wzSexPaint();
   swatches($('wzIris'), IRIS_COLORS, IRIS_NAMES, 'iris', () => wzShow(wzStep));
+  swatches($('wzLid'), LID_COLORS, LID_NAMES, 'lid', () => wzShow(wzStep));
 }
 function wzSexPaint() {
   const sx = $('wzSex'); sx.innerHTML = '';
@@ -3287,14 +3291,32 @@ function openWizard() { $('wiz').classList.add('on'); wzShow(0); }
 $('wzName').oninput = () => { cfg.name = $('wzName').value.trim(); saveCfg(); };
 $('wzCity').oninput = () => { cfg.city = $('wzCity').value.trim(); saveCfg(); ambient = null; ambientAt = 0; };
 $('wzFiche').oninput = () => { cfg.fiche = $('wzFiche').value; saveCfg(); };
-$('wzBack').onclick = () => wzShow(Math.max(0, wzStep - 1));
+$('wzBack').onclick = () => {
+  if (wzStep === 0) { $('wiz').querySelector('.wz-warn p:last-child').textContent = 'Pas de souci. Je ne suis pas fait pour toi, et franchement, ça me va. Tu peux fermer cette page.'; setEmotion('triste', 600000); return; }
+  wzShow(wzStep - 1);
+};
+// l'œil vivant en haut de l'assistant : copie de l'œil dessiné derrière
+let wzEyeOn = false;
+function wzEyeLoop() {
+  if (wzEyeOn) return; wzEyeOn = true;
+  const c = $('wzEye'), g = c.getContext('2d'), r = window.devicePixelRatio || 1;
+  c.width = c.clientWidth * r || 264; c.height = c.clientHeight * r || 264;
+  const step = () => {
+    if (!$('wiz').classList.contains('on')) { wzEyeOn = false; return; }
+    const f = eye.face, k = canvas.width / innerWidth;
+    if (f && f.R) { const half = f.R * 1.36; g.clearRect(0, 0, c.width, c.height); g.drawImage(canvas, (f.x - half) * k, (f.y - half) * k, half * 2 * k, half * 2 * k, 0, 0, c.width, c.height); }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 $('wzNext').onclick = () => {
-  if (wzStep < 2) return wzShow(wzStep + 1);
+  if (wzStep === 0) { cfg.adult = true; saveCfg(); if (cfg.wizardDone && (cfg.keyFree || cfg.groqKey || cfg.apiKey)) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
+  if (wzStep < 3) return wzShow(wzStep + 1);
   cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
   if ($('start').style.display !== 'none') $('startBtn').click(); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. C’est parti, puisqu’il le faut.', 2400); }
 };
 $('wzAgain').onclick = () => { closeSettings(); openWizard(); };
-if (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey) openWizard();
+if (!cfg.adult || (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey)) openWizard();
 const installed = () => matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installRow').hidden = false; });

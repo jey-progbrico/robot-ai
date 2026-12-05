@@ -380,7 +380,7 @@ function drawClock(now, Wv, Hv, portrait) {
 }
 function draw(now) {
   // endormi : 20 images par seconde suffisent (moins de chauffe et de batterie)
-  if (!awake && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
+  if (!awake && !$('wiz').classList.contains('on') && now - lastFrame < 48) { requestAnimationFrame(draw); return; }
   lastFrame = now;
   const Wv = innerWidth, Hv = innerHeight;
   ctx.clearRect(0, 0, Wv, Hv);
@@ -389,7 +389,7 @@ function draw(now) {
   for (const k of NUM) eye.cur[k] = lerp(eye.cur[k], target[k], 0.16);
   for (const k of ['color', 'heart', 'spiral', 'wavy', 'asym', 'smirk', 'lookUp', 'dim', 'blush']) eye.cur[k] = target[k];
   idleTick(now);
-  const sleeping = mode === 'off' || (mode === 'sleep' && !awake);
+  const wizOn = $('wiz').classList.contains('on'), sleeping = !wizOn && (mode === 'off' || (mode === 'sleep' && !awake));
   // regard
   if (now - eye.faceSeen > 1500 && now > eye.wanderAt && !sleeping) { eye.tx = rnd(-0.6, 0.6); eye.ty = rnd(-0.3, 0.3); eye.wanderAt = now + 1200 + Math.random() * 3000; }
   if (sleeping) { eye.tx = 0; eye.ty = 0.2; }

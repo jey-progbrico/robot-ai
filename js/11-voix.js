@@ -1,15 +1,16 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : une voix d'homme (Tom, grave) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
-const VOICE_CANDS = [{ k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
-const DEFAULT_VOICES = { homme: { k: 'tom', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
+// ---- Voix : une voix d'homme (Gilles, grave et rauque) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
+const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }];
+const DEFAULT_VOICES = { homme: { k: 'gilles', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
-const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
+// si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
+const curVoice = () => { const v = DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme']; const st = vstate[candOf(v.k).id] || {}; return v.k === 'gilles' && st.err && (vstate['fr_FR-tom-medium'] || {}).st === 'ready' ? { k: 'tom', fx: 'grave' } : v; };
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
 let paintVoices = () => {};
 async function refreshVoiceStates() {
-  try { const tts = await loadPiper(), st = await tts.stored(); for (const c of VOICE_CANDS) if (!vstate[c.id] || vstate[c.id].st !== 'dl') vstate[c.id] = { st: st.includes(c.id) ? 'ready' : 'none' }; } catch {}
+  try { const tts = await loadPiper(), st = await tts.stored(); for (const c of VOICE_CANDS) if (!vstate[c.id] || vstate[c.id].st !== 'dl') vstate[c.id] = { ...(vstate[c.id] || {}), st: st.includes(c.id) ? 'ready' : 'none' }; } catch {}
   paintVoices();
 }
 const voiceReady = (v = curVoice()) => (vstate[candOf(v.k).id] || {}).st === 'ready';
