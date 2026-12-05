@@ -2,12 +2,12 @@
 
 ## Où vivent les choses
 - **Code (source unique)** : ce dépôt GitHub `jey-progbrico/robot-ai`, branche `main`.
-- **Copie locale sur les PC de Jérémy** : `D:\Doc Projet Pro\CODE SOURCE\robot-ai`.
+- **Copie locale sur les PC de Jérémy** : `D:\Doc Projets Pro\CODE SOURCE\robot-ai`.
 - **Trinité du projet** (Google Drive, second cerveau) : `02 - Second cerveau/08_BELZE/` → `BELZE_VISION.md` (cap, protégé), `BELZE_SPECS.md` (état présent), `BELZE_LOG.md` (journal daté). Anciennes versions : `08_LOUIS/99 - Archives/`.
 - **Règles globales** : `02 - Second cerveau/00_GLOBAL_SYSTEM.md` (prioritaires sur ce fichier).
 
 ## Démarrage automatique (sans rien demander à Jérémy)
-1. Si `D:\Doc Projet Pro\CODE SOURCE\robot-ai` n'existe pas : `git clone https://github.com/jey-progbrico/robot-ai` dans `D:\Doc Projet Pro\CODE SOURCE`.
+1. Si `D:\Doc Projets Pro\CODE SOURCE\robot-ai` n'existe pas : `git clone https://github.com/jey-progbrico/robot-ai` dans `D:\Doc Projets Pro\CODE SOURCE`.
 2. Sinon : `git pull` sur `main`, puis `git status` ; s'il reste du travail local non poussé, prévenir Jérémy en une phrase avant d'agir.
 3. Lire les 15 dernières entrées de `BELZE_LOG.md` ; `BELZE_SPECS.md` avant de toucher au moteur, aux clés, à Home Assistant ou au stockage.
 
