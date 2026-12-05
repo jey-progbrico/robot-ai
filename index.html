@@ -28,14 +28,17 @@
   #jeux .jx-grid { display: grid; grid-template-columns: repeat(auto-fill, 84px); justify-content: center; gap: 18px 8px; }
   #jeux .jx-app { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 84px; padding: 0; border: 0; background: none; color: var(--txt); cursor: pointer; font: inherit; opacity: 0; transform: scale(0.6) translateY(10px); transition: transform 0.35s cubic-bezier(.2,.9,.3,1.3), opacity 0.25s; }
   #jeux.on .jx-app { opacity: 1; transform: none; }
-  #jeux .jx-ico { width: 58px; height: 58px; border-radius: 17px; display: grid; place-items: center; box-shadow: 0 4px 14px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.25); transition: transform 0.12s; }
+  #jeux .jx-ico { --g: #FF5A1F; position: relative; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #2E1510 0%, #160908 58%, #060303 100%); border: 1px solid color-mix(in srgb, var(--g) 45%, transparent); box-shadow: 0 0 16px -5px var(--g), inset 0 0 14px rgba(0,0,0,0.9), inset 0 -6px 12px color-mix(in srgb, var(--g) 18%, transparent); transition: transform 0.12s; }
+  #jeux .jx-ico::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 1px dashed color-mix(in srgb, var(--g) 30%, transparent); animation: jxTurn 40s linear infinite; }
   #jeux .jx-app:active .jx-ico { transform: scale(0.9); }
-  #jeux .jx-ico svg { width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  #jeux .jx-app span { font-size: 11.5px; line-height: 1.2; text-align: center; color: #E6EBF0; text-shadow: 0 1px 4px #000; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #jeux .c-grognon { background: linear-gradient(150deg, #FF7A45, #B3261E); }
-  #jeux .c-parole { background: linear-gradient(150deg, #43B0FF, #1D4FB0); }
-  #jeux .c-soiree { background: linear-gradient(150deg, #CF7BFF, #6A2BB3); }
-  #jeux .c-camera { background: linear-gradient(150deg, #3DD68C, #127A46); }
+  #jeux .jx-ico svg { position: relative; width: 29px; height: 29px; fill: none; stroke: var(--g); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; animation: jxEmber 2.6s ease-in-out infinite; }
+  @keyframes jxEmber { 0%, 100% { filter: drop-shadow(0 0 2px var(--g)); opacity: 0.88; } 50% { filter: drop-shadow(0 0 7px var(--g)); opacity: 1; } }
+  @keyframes jxTurn { to { transform: rotate(360deg); } }
+  #jeux .jx-app span { font-size: 11.5px; line-height: 1.2; text-align: center; color: #D9CCC4; text-shadow: 0 1px 4px #000; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #jeux .c-grognon { --g: #FF5A1F; }
+  #jeux .c-parole { --g: #FFB938; }
+  #jeux .c-soiree { --g: #FF2E5B; }
+  #jeux .c-camera { --g: #7CFF4F; }
   #jeux .jx-app.off { filter: grayscale(1); opacity: 0.4; }
   #jeuxBtn { position: fixed; left: calc(env(safe-area-inset-left) + 66px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
   @media (orientation: portrait) { #jeux { top: 21vh; left: 0; right: 0; padding: 8px 10px calc(env(safe-area-inset-bottom) + 24px); } #jeux .jx-grid { grid-template-columns: repeat(4, 1fr); gap: 18px 4px; } #jeux .jx-app { width: auto; } }
