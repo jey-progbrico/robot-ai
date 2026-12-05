@@ -1,7 +1,10 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : une voix d'homme (Tom, grave) ou une voix de femme (Siwis, grave), Piper dans le téléphone, gratuites ----
-const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }];
-const DEFAULT_VOICES = { homme: { k: 'tom', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } }; // fixes : Tom grave (choisi par Jérémy le 05/12), Siwis grave
+// ---- Voix FIXÉES (décision de Jérémy, 05/12) : NE PLUS CHANGER sans sa demande explicite ----
+// Homme = Gilles + effet grave, lu avec la table de sons STANDARD (pas la sienne) : c'est ce qui lui donne
+// ce timbre rauque et bizarre que Jérémy a choisi. Les sons inconnus de Gilles sont simplement sautés (sinon il plantait).
+// Femme = Siwis + effet grave.
+const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low', ids: 'standard' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }];
+const DEFAULT_VOICES = { homme: { k: 'gilles', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
@@ -73,18 +76,18 @@ async function piperLoad(id) {
   vcfg = JSON.parse(await (await opfsFile(id + '.onnx.json')).text());
   sess = await ort.InferenceSession.create(new Uint8Array(await (await opfsFile(id + '.onnx')).arrayBuffer())); sessId = id;
 }
-async function phonemes(text) {
+async function phonemes(text, standard) {
   const run = async (fresh) => {
     if (!phon || fresh) { const m = await import(PHON_URL); phon = await m.createPiperPhonemize({ print: (l) => { if (phonOut) phonOut.push(l); }, printErr: () => {}, locateFile: (f) => f.endsWith('.wasm') ? PHON_BASE + '.wasm' : f.endsWith('.data') ? PHON_BASE + '.data' : f }); }
     phonOut = []; phon.callMain(['-l', vcfg.espeak.voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
     const out = phonOut; phonOut = null;
     // sons → numéros avec la table PROPRE à la voix (les voix anciennes comme Gilles n'ont pas tous les sons de la table standard)
-    const map = vcfg && vcfg.phoneme_id_map;
-    if (!map) return out.flatMap(l => JSON.parse(l).phoneme_ids);
+    const map = vcfg && vcfg.phoneme_id_map, max = (vcfg && vcfg.num_symbols) || (map ? Math.max(...Object.values(map).flat()) + 1 : 256);
+    if (!map || standard) return out.flatMap(l => JSON.parse(l).phoneme_ids).filter(n => n >= 0 && n < max);
     const id = (p) => map[p] || [], pad = id('_'), ids = [];
     for (const l of out) { const j = JSON.parse(l); if (!j.phonemes) { ids.push(...j.phoneme_ids); continue; }
       ids.push(...id('^'), ...pad); for (const ph of j.phonemes) { const k = map[ph]; if (k) ids.push(...k, ...pad); } ids.push(...id('$')); }
-    const max = (vcfg.num_symbols || 256) - 1; return ids.filter(n => n >= 0 && n <= max);
+    return ids.filter(n => n >= 0 && n < max);
   };
   try { const r = await run(false); if (r.length) return r; } catch {}
   return await run(true);
@@ -92,7 +95,7 @@ async function phonemes(text) {
 async function piperBuf(text, v = curVoice()) {
   const c = candOf(v.k);
   if (!voiceReady(v)) throw new Error('voix pas encore prête');
-  await piperLoad(c.id); const ids = await phonemes(text), inf = vcfg.inference;
+  await piperLoad(c.id); const ids = await phonemes(text, c.ids === 'standard'), inf = vcfg.inference;
   // voix plus grave : on la fait parler d'autant plus vite avant de la baisser, pour que le débit reste naturel
   const rate = (DROIDS[v.fx] || DROIDS.aucun).pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
   const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
