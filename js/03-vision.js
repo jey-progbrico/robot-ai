@@ -16,7 +16,7 @@ async function startCamera() {
       detector = await visionLib.FaceDetector.createFromOptions(visionFiles, { baseOptions: { modelAssetPath: MODELS + '/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite', delegate: 'GPU' }, runningMode: 'VIDEO', minDetectionConfidence: 0.5 });
     }
     trackLoop(); loadExtraVision();
-  } catch (e) { console.warn('Caméra / suivi indisponible', e); }
+  } catch (e) { console.warn('Caméra / suivi indisponible', e); if (NATIVE && !camStream && !startCamera.again) { startCamera.again = true; setTimeout(startCamera, 4000); } } // appli : la première fois, l'autorisation arrive après la demande
 }
 function stopCamera() { if (camStream) camStream.getTracks().forEach(t => t.stop()); camStream = null; video.srcObject = null; }
 async function loadExtraVision(why) {

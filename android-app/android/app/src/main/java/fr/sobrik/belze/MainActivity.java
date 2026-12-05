@@ -6,13 +6,20 @@ import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.Manifest;
+import android.content.pm.PackageManager;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.WebViewListener;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -20,6 +27,9 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
 // Belzé : la page belzebuth.vercel.app en plein écran, écran toujours allumé, avec l'oreille native (EcoutePlugin).
 // Filet de sécurité : si l'appli plante, la cause est gardée et affichée à l'ouverture suivante (bouton « Copier »).
@@ -30,6 +40,48 @@ public class MainActivity extends BridgeActivity {
     private static long relanceA = 0;
     private static int relances = 0;
 
+    // ---- Caméra et micro demandés par la page ----
+    // Capacitor plante quand la page demande la caméra et le micro en même temps (« grant() déjà appelé »).
+    // Ici : si Android a déjà donné l'accès, on accorde tout de suite ; sinon on garde les demandes,
+    // on pose la question une seule fois, puis on répond à toutes, sans jamais répondre deux fois.
+    private final List<PermissionRequest> enAttente = new ArrayList<>();
+    private boolean questionPosee = false;
+    private final ActivityResultLauncher<String[]> demandeAcces = registerForActivityResult(
+        new ActivityResultContracts.RequestMultiplePermissions(), res -> {
+            questionPosee = false;
+            List<PermissionRequest> l = new ArrayList<>(enAttente);
+            enAttente.clear();
+            for (PermissionRequest r : l) repondre(r);
+        });
+
+    private String[] accesNecessaires(PermissionRequest r) {
+        List<String> res = Arrays.asList(r.getResources()), p = new ArrayList<>();
+        if (res.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) p.add(Manifest.permission.CAMERA);
+        if (res.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) p.add(Manifest.permission.RECORD_AUDIO);
+        return p.toArray(new String[0]);
+    }
+
+    private boolean accorde(String[] perms) {
+        for (String p : perms) if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) return false;
+        return true;
+    }
+
+    private void repondre(PermissionRequest r) {
+        try {
+            if (accorde(accesNecessaires(r))) r.grant(r.getResources()); else r.deny();
+        } catch (IllegalStateException deja) { /* la page a déjà eu sa réponse */ }
+    }
+
+    private void demandePage(PermissionRequest r) {
+        String[] perms = accesNecessaires(r);
+        if (perms.length == 0 || accorde(perms)) { repondre(r); return; }
+        enAttente.add(r);
+        if (!questionPosee) {
+            questionPosee = true;
+            demandeAcces.launch(new String[] { Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO });
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         filetDeSecurite();
@@ -39,6 +91,15 @@ public class MainActivity extends BridgeActivity {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             pleinEcran();
         } catch (Throwable t) { noter("Plein écran", t); }
+        try {
+            if (bridge != null) bridge.getWebView().setWebChromeClient(new BridgeWebChromeClient(bridge) {
+                @Override
+                public void onPermissionRequest(PermissionRequest request) { demandePage(request); }
+
+                @Override
+                public void onPermissionRequestCanceled(PermissionRequest request) { enAttente.remove(request); }
+            });
+        } catch (Throwable t) { noter("Accès caméra et micro", t); }
         try {
             if (bridge != null) bridge.addWebViewListener(new WebViewListener() {
                 @Override
