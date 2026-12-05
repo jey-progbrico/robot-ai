@@ -3126,14 +3126,37 @@ function playPcmRaw(b64) { // sans effet : la voix telle que Gemini la donne
   playQueue.push(src); src.onended = () => { playQueue = playQueue.filter(x => x !== src); };
   return buf.duration;
 }
+// Gemini TTS lit un texte sans contexte : on lui donne le personnage (profil, scène, notes du réalisateur)
+// et des balises d'émotion (3.1 Flash TTS) ; le modèle 2.5 de secours reçoit la même direction, sans balises.
+function ttsTags(text) {
+  let t = text.replace(/\b(Grr+)\b/g, '[frustration] $1').replace(/\b(Pff+|Pfff)\b/gi, '[sighs] $1').replace(/\b(Ha(?: ?ha)+|Hé hé|Héhé)\b/gi, '[laughs] $1').replace(/…/g, ' [short pause] ');
+  const lead = /^(Perdu|Raté|Boum|Non[ .,]|Pas du tout|Trop lent)/.test(text) ? '[amusement]' : /^(Bravo|Bon\. Tu|Grr|Exact|Bonne réponse|Juste)/.test(text) ? '[annoyance]' : /\?$/.test(text.trim()) ? '[curiosity]' : '[annoyance]';
+  t = t.replace(/\s*\[short pause\]\s*$/, '').replace(/\s+/g, ' ').trim();
+  return /^\[/.test(t) ? t : lead + ' ' + t; // jamais deux balises collées
+}
+function ttsPrompt(text, tags) {
+  const f = fem();
+  return `# AUDIO PROFILE: Belzébuth (« Belzé »)
+${f ? 'An ancient female demon' : 'An ancient male demon'}, centuries old, trapped inside a smartphone. Deep, gravelly, smoky voice, a little hoarse, full of character. Native French from France.
+## THE SCENE
+${f ? 'She' : 'He'} is playing games and chatting with a human in the living room. Grumpy on the surface, secretly having fun.
+### DIRECTOR'S NOTES
+Style: theatrical grumpy sarcasm, deadpan jokes, mock outrage, a sly grin you can hear. Grumble, sigh, smirk, stress the insults and the punchlines, let the jokes land. Never neutral, never a newsreader, never monotone.
+Pacing: lively and conversational, quicker on rants, slower with small pauses before punchlines.
+Accent: natural Parisian French, casual spoken French.
+#### TRANSCRIPT
+${tags ? ttsTags(text) : text}`;
+}
+const TTS_STYLE = 'v2'; // changer cette valeur refait les phrases gardées avec la nouvelle direction
 async function naturalAudio(text) {
-  const voice = liveVoice(), key = await sha1(voice + '|' + text);
+  const voice = liveVoice(), key = await sha1(TTS_STYLE + '|' + voice + '|' + text);
   let b64 = await voiceCache(key);
   if (!b64) {
-    const body = { contents: [{ parts: [{ text: `Dis d’une voix grave, bougonne et pince-sans-rire : ${text}` }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
+    const body = (m) => ({ contents: [{ parts: [{ text: ttsPrompt(text, /3\.1/.test(m)) }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } });
+    const withKey = async (k) => { let last; for (const m of TTS_MODELS) { try { return await geminiKey(k, [m], body(m)); } catch (e) { last = e; if (e.status !== 404 && e.status !== 400) throw e; } } throw last; };
     let got = null;
-    if (cfg.keyFree) try { got = await geminiKey(cfg.keyFree, TTS_MODELS, body); } catch {}
-    if (!got && cfg.apiKey && budgetLeft() > 0) { got = await geminiKey(cfg.apiKey, TTS_MODELS, body); addSpend(2, costOf(got.model, got.j.usageMetadata)); }
+    if (cfg.keyFree) try { got = await withKey(cfg.keyFree); } catch {}
+    if (!got && cfg.apiKey && budgetLeft() > 0) { got = await withKey(cfg.apiKey); addSpend(2, costOf(got.model, got.j.usageMetadata)); }
     if (!got) throw new Error('aucune clé disponible pour la voix naturelle');
     const p = ((got.j.candidates || [])[0] || { content: { parts: [] } }).content.parts.find(x => x.inlineData); if (!p) throw new Error('pas d’audio');
     b64 = await voiceCache(key, p.inlineData.data) || p.inlineData.data;
@@ -3255,10 +3278,12 @@ async function speak(text) {
   if (!eco.on) return;
   mode = 'speak'; ensurePlay(); await initDroid();
   if (naturalVoice()) {
-    // phrase déjà dite : instantané et gratuit. Sinon, si Gemini tarde trop, Pierre ou Siwis prend le relais (la phrase sera prête la fois suivante)
-    const b64 = await Promise.race([naturalAudio(text).catch(e => { logEx({ err: 'voix naturelle : ' + e.message }); return null; }), sleepMs(Math.min(9000, 3500 + text.length * 20)).then(() => null)]);
+    // en mode direct, toujours le timbre du mode direct : on attend Gemini (l'œil réfléchit) ; Pierre / Siwis seulement si Gemini échoue vraiment
+    mode = 'think';
+    const b64 = await Promise.race([naturalAudio(text).catch(e => { logEx({ err: 'voix naturelle : ' + e.message }); return null; }), sleepMs(25000).then(() => null)]);
     if (!eco.on) return;
-    if (b64) { playPcmRaw(b64); await waitSpoken(); if (eco.on) mode = 'listen'; return; }
+    if (b64) { mode = 'speak'; playPcmRaw(b64); await waitSpoken(); if (eco.on) mode = 'listen'; return; }
+    mode = 'speak';
   }
   if (voiceReady()) {
     try {
