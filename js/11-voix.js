@@ -1,22 +1,11 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
-// ---- Voix : Femme = Siwis grave (fixée). Homme = celle que Jérémy garde parmi 4 (cfg.maleVoice), puis fixée ----
-// gilles = Gilles grave, lu avec sa propre table de sons ; gillesStd = Gilles grave lu avec la table standard (accent bizarre) ;
-// tom = Tom grave ; android = la voix du téléphone (celle qui parlait quand Gilles plantait).
-const VOICE_CANDS = [{ k: 'pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 }, { k: 'mls', g: 'homme', id: 'fr_FR-mls-medium', multi: 125 }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'gillesStd', g: 'homme', id: 'fr_FR-gilles-low', ids: 'standard' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'android', g: 'homme', id: 'android' }];
-// candidates de la voix d'homme encore possibles (celles du labo d'écoute : Pierre et les 125 « Voix au choix »), toutes en grave
-function maleOpts() { return [['pierre', 'Pierre grave', ''], ['pierreTres', 'Pierre très grave', ''], ['mls', 'Voix au choix', '125 voix, flèches pour changer']]; }
+// ---- Voix FIXÉES par Jérémy le 05/12, après écoute : NE PLUS CHANGER sans sa demande explicite ----
+// Homme = Pierre (modèle UPMC, locuteur « pierre ») + effet grave. Femme = Siwis + effet grave.
+const VOICE_CANDS = [{ k: 'pierre', g: 'homme', id: 'fr_FR-upmc-medium', spk: 'pierre', sid: 1 }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }];
 const DEFAULT_VOICES = { homme: { k: 'pierre', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } };
-function keyToVoice(k) {
-  if (k.startsWith('android')) return { k: 'android', uri: k.slice(8), fx: 'aucun' };
-  if (k === 'tomTres') return { k: 'tom', fx: 'tresgrave' };
-  if (k === 'pierreTres') return { k: 'pierre', fx: 'tresgrave' };
-  if (k.startsWith('mls')) return { k: 'mls', n: +(k.split(':')[1] || 0), fx: 'grave' };
-  return { k, fx: 'grave' };
-}
-const maleVoice = () => keyToVoice(cfg.maleVoice || 'pierre');
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
-const curVoice = () => cfg.sex === 'femme' ? DEFAULT_VOICES.femme : maleVoice();
+const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
@@ -24,14 +13,14 @@ let paintVoices = () => {};
 // Modèles Piper : téléchargés directement (sans la bibliothèque vits-web, qui ne vérifiait ni la réponse ni l'écriture)
 // et rangés dans le stockage privé du téléphone (OPFS, dossier « piper »), sous les mêmes noms qu'avant.
 const PIPER_BASE = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
-const PIPER_PATH = { 'fr_FR-upmc-medium': 'fr/fr_FR/upmc/medium/fr_FR-upmc-medium', 'fr_FR-mls-medium': 'fr/fr_FR/mls/medium/fr_FR-mls-medium', 'fr_FR-tom-medium': 'fr/fr_FR/tom/medium/fr_FR-tom-medium', 'fr_FR-siwis-medium': 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium', 'fr_FR-gilles-low': 'fr/fr_FR/gilles/low/fr_FR-gilles-low' };
+const PIPER_PATH = { 'fr_FR-upmc-medium': 'fr/fr_FR/upmc/medium/fr_FR-upmc-medium', 'fr_FR-siwis-medium': 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium' };
 async function piperDir() { return (await navigator.storage.getDirectory()).getDirectoryHandle('piper', { create: true }); }
 async function modelOnPhone(id) {
   try { const d = await piperDir(), a = await (await d.getFileHandle(id + '.onnx')).getFile(), b = await (await d.getFileHandle(id + '.onnx.json')).getFile(); if (a.size < 1e6 || b.size < 100) return false; JSON.parse(await b.text()); return true; } catch { return false; }
 }
 async function forgetModel(id) { try { const d = await piperDir(); for (const n of [id + '.onnx', id + '.onnx.json']) await d.removeEntry(n).catch(() => {}); } catch {} if (sessId === id) { sess = null; sessId = ''; } }
 async function refreshVoiceStates() {
-  for (const c of VOICE_CANDS) if (c.id !== 'android' && (vstate[c.id] || {}).st !== 'dl') vstate[c.id] = { ...(vstate[c.id] || {}), st: (await modelOnPhone(c.id)) ? 'ready' : 'none' };
+  for (const c of VOICE_CANDS) if ((vstate[c.id] || {}).st !== 'dl') vstate[c.id] = { ...(vstate[c.id] || {}), st: (await modelOnPhone(c.id)) ? 'ready' : 'none' };
   paintVoices();
 }
 async function fetchToPhone(dir, url, name, onProgress) {
@@ -45,7 +34,7 @@ async function fetchToPhone(dir, url, name, onProgress) {
   await w2.write(f); await w2.close(); await dir.removeEntry(name + '.part').catch(() => {});
 }
 const shortErr = (e) => String((e && e.message) || e).slice(0, 70);
-const voiceReady = (v = curVoice()) => v.k !== 'android' && (vstate[candOf(v.k).id] || {}).st === 'ready';
+const voiceReady = (v = curVoice()) => (vstate[candOf(v.k).id] || {}).st === 'ready';
 const dlRuns = {};
 function ensureModel(id) { // télécharge un modèle une seule fois ; l'avancement s'affiche dans les réglages, jamais sur l'écran principal
   if ((vstate[id] || {}).st === 'ready') return Promise.resolve();
@@ -66,7 +55,6 @@ function ensureModel(id) { // télécharge un modèle une seule fois ; l'avancem
 }
 async function preparePiper() { // au démarrage : prépare la voix choisie (téléchargement silencieux si besoin)
   await refreshVoiceStates();
-  if (curVoice().k === 'android') return;
   const id = candOf(curVoice().k).id;
   try { await ensureModel(id); } catch { return; }
   try { await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch (e) {
@@ -105,7 +93,7 @@ async function phonemes(text, standard) {
 async function piperBuf(text, v = curVoice()) {
   const c = candOf(v.k);
   if (!voiceReady(v)) throw new Error('voix pas encore prête');
-  await piperLoad(c.id); const ids = await phonemes(text, c.ids === 'standard'), inf = vcfg.inference;
+  await piperLoad(c.id); const ids = await phonemes(text), inf = vcfg.inference;
   // voix plus grave : on la fait parler d'autant plus vite avant de la baisser, pour que le débit reste naturel
   const rate = (DROIDS[v.fx] || DROIDS.aucun).pitch / 100, comp = Math.abs(rate - 1) > 0.05 ? rate : 1;
   const feeds = { input: new ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new ort.Tensor('int64', [ids.length]), scales: new ort.Tensor('float32', [inf.noise_scale, inf.length_scale * 0.95 * comp, inf.noise_w]) };
@@ -117,7 +105,7 @@ async function piperBuf(text, v = curVoice()) {
 }
 const waitSpoken = () => new Promise(r => { const chk = () => (eco.on && isSpeaking()) ? setTimeout(chk, 120) : r(); setTimeout(chk, 150); });
 // la voix du téléphone (Android), avec exactement les mêmes réglages qu'avant
-function phoneSay(text, uri = (curVoice().uri || '')) { // voix du téléphone, réglages d'origine (rapide 1,05, hauteur 1,15)
+function phoneSay(text, uri = '') { // voix du téléphone : seulement en secours, si aucune voix Piper n'est prête
   return new Promise(r => {
     try {
       const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = 1.05; u.pitch = 1.15;
