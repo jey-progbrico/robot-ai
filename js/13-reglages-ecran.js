@@ -193,7 +193,7 @@ const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que t
 let playing = '';
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
-  if (v.k === 'android') { try { await phoneSay(TEST_LINE()); } finally { playing = ''; paintVoices(); } return; }
+  if (v.k === 'android') { try { await phoneSay(TEST_LINE(), v.uri || ''); } finally { playing = ''; paintVoices(); } return; }
   const id = candOf(v.k).id;
   try {
     if (vstate[id]) { delete vstate[id].err; delete vstate[id].err2; }
@@ -225,10 +225,10 @@ paintVoices = function () {
   }
   const ml = $('maleList');
   if (ml) { ml.innerHTML = ''; $('maleBox').hidden = !!cfg.maleFixed;
-    for (const [k, name, hint] of MALE_OPTS) {
-      const v = { k, fx: k === 'android' ? 'aucun' : 'grave' }, tag = 'male-' + k, c = candOf(k), on = (cfg.maleVoice || 'android') === k;
+    for (const [k, name, hint] of maleOpts()) {
+      const v = k.startsWith('android') ? { k: 'android', uri: k.slice(8), fx: 'aucun' } : k === 'tomTres' ? { k: 'tom', fx: 'tresgrave' } : { k, fx: 'grave' }, tag = 'male-' + k, c = candOf(v.k), on = (cfg.maleVoice || 'android:') === k;
       const row = document.createElement('div'); row.className = 'sx-row' + (on ? ' sel' : '');
-      row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><span class="sx-lbl" style="flex:1;padding:0 10px">${name}<br><span class="hint">${hint ? hint + ' · ' : ''}${k === 'android' ? 'toujours prête' : stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
+      row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><span class="sx-lbl" style="flex:1;padding:0 10px">${name}<br><span class="hint">${hint ? hint + ' · ' : ''}${v.k === 'android' ? 'toujours prête' : stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
       row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
       row.querySelector('.vkeep').onclick = () => { cfg.maleVoice = k; cfg.sex = 'homme'; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); buzz(15); };
       ml.appendChild(row);
@@ -293,3 +293,5 @@ $('memImport').onchange = async (e) => {
     refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
+
+if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { try { paintVoices(); } catch {} });

@@ -76,7 +76,8 @@ function ensurePlay() {
 const DROIDS = {
   // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
   aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
-  grave: { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 }
+  grave: { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
+  tresgrave: { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 }
 };
 let fxNow = ''; // effet imposé pendant une écoute dans les réglages
 const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}

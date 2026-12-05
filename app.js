@@ -929,7 +929,8 @@ function ensurePlay() {
 const DROIDS = {
   // naturelle (voix de femme) ; grave (voix d'homme) : plus basse, débit compensé dans Piper, un peu de coffre
   aucun: { wet: 0, pitch: 100, metal: 0, ring: 0, crush: 0, radio: 0 },
-  grave: { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 }
+  grave: { wet: 100, pitch: 86, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 4, drive: 0.4, lp: 9500, presence: 0 },
+  tresgrave: { wet: 100, pitch: 77, metal: 0, ring: 0, crush: 0, radio: 0, clean: 1, chest: 5, drive: 0.7, lp: 8000, presence: 1 }
 };
 let fxNow = ''; // effet imposé pendant une écoute dans les réglages
 const CRUSH = `class C extends AudioWorkletProcessor{static get parameterDescriptors(){return[{name:'bits',defaultValue:16},{name:'step',defaultValue:1}]}
@@ -2722,9 +2723,14 @@ async function ecoAsk(text) {
 // gilles = Gilles grave, lu avec sa propre table de sons ; gillesStd = Gilles grave lu avec la table standard (accent bizarre) ;
 // tom = Tom grave ; android = la voix du téléphone (celle qui parlait quand Gilles plantait).
 const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'gillesStd', g: 'homme', id: 'fr_FR-gilles-low', ids: 'standard' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }, { k: 'android', g: 'homme', id: 'android' }];
-const MALE_OPTS = [['android', 'Voix du téléphone, grave', 'celle qui parlait quand Gilles plantait'], ['gilles', 'Gilles grave', 'voix normale de Gilles'], ['tom', 'Tom grave', ''], ['gillesStd', 'Gilles grave, accent bizarre', 'la dernière essayée']];
+// candidates de la voix d'homme : chaque voix française du téléphone TELLE QUELLE (réglages d'origine), puis les voix Piper
+function maleOpts() {
+  const fr = (window.speechSynthesis ? speechSynthesis.getVoices() : []).filter(v => v.lang && v.lang.toLowerCase().startsWith('fr'));
+  const phone = fr.length ? fr.map((v, i) => ['android:' + v.voiceURI, `Téléphone ${i + 1} : ${v.name}`, i === 0 ? 'celle qui parlait quand Gilles plantait' : 'autre voix du téléphone']) : [['android:', 'Voix du téléphone', 'celle qui parlait quand Gilles plantait']];
+  return phone.concat([['tomTres', 'Tom très grave', ''], ['tom', 'Tom grave', ''], ['gilles', 'Gilles grave', ''], ['gillesStd', 'Gilles grave, accent bizarre', '']]);
+}
 const DEFAULT_VOICES = { homme: { k: 'android', fx: 'aucun' }, femme: { k: 'siwis', fx: 'grave' } };
-const maleVoice = () => { const k = cfg.maleVoice || 'android'; return { k, fx: k === 'android' ? 'aucun' : 'grave' }; };
+const maleVoice = () => { const k = cfg.maleVoice || 'android:'; return k.startsWith('android') ? { k: 'android', uri: k.slice(8), fx: 'aucun' } : k === 'tomTres' ? { k: 'tom', fx: 'tresgrave' } : { k, fx: 'grave' }; };
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
 const curVoice = () => cfg.sex === 'femme' ? DEFAULT_VOICES.femme : maleVoice();
@@ -2826,11 +2832,11 @@ async function piperBuf(text, v = curVoice()) {
 }
 const waitSpoken = () => new Promise(r => { const chk = () => (eco.on && isSpeaking()) ? setTimeout(chk, 120) : r(); setTimeout(chk, 150); });
 // la voix du téléphone (Android), avec exactement les mêmes réglages qu'avant
-function phoneSay(text) { // en grave : sa hauteur est baissée (le téléphone ne passe pas par l'effet audio)
+function phoneSay(text, uri = (curVoice().uri || '')) { // voix du téléphone, réglages d'origine (rapide 1,05, hauteur 1,15)
   return new Promise(r => {
     try {
-      const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = 1.0; u.pitch = 0.7;
-      const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith('fr')); if (v) u.voice = v;
+      const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; u.rate = 1.05; u.pitch = 1.15;
+      const all = speechSynthesis.getVoices(), v = (uri && all.find(x => x.voiceURI === uri)) || all.find(v => v.lang && v.lang.startsWith('fr')); if (v) u.voice = v;
       u.onend = u.onerror = () => { synthOn = false; r(); };
       synthOn = true; speechSynthesis.speak(u);
     } catch { synthOn = false; r(); }
@@ -3220,7 +3226,7 @@ const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que t
 let playing = '';
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
-  if (v.k === 'android') { try { await phoneSay(TEST_LINE()); } finally { playing = ''; paintVoices(); } return; }
+  if (v.k === 'android') { try { await phoneSay(TEST_LINE(), v.uri || ''); } finally { playing = ''; paintVoices(); } return; }
   const id = candOf(v.k).id;
   try {
     if (vstate[id]) { delete vstate[id].err; delete vstate[id].err2; }
@@ -3252,10 +3258,10 @@ paintVoices = function () {
   }
   const ml = $('maleList');
   if (ml) { ml.innerHTML = ''; $('maleBox').hidden = !!cfg.maleFixed;
-    for (const [k, name, hint] of MALE_OPTS) {
-      const v = { k, fx: k === 'android' ? 'aucun' : 'grave' }, tag = 'male-' + k, c = candOf(k), on = (cfg.maleVoice || 'android') === k;
+    for (const [k, name, hint] of maleOpts()) {
+      const v = k.startsWith('android') ? { k: 'android', uri: k.slice(8), fx: 'aucun' } : k === 'tomTres' ? { k: 'tom', fx: 'tresgrave' } : { k, fx: 'grave' }, tag = 'male-' + k, c = candOf(v.k), on = (cfg.maleVoice || 'android:') === k;
       const row = document.createElement('div'); row.className = 'sx-row' + (on ? ' sel' : '');
-      row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><span class="sx-lbl" style="flex:1;padding:0 10px">${name}<br><span class="hint">${hint ? hint + ' · ' : ''}${k === 'android' ? 'toujours prête' : stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
+      row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><span class="sx-lbl" style="flex:1;padding:0 10px">${name}<br><span class="hint">${hint ? hint + ' · ' : ''}${v.k === 'android' ? 'toujours prête' : stTxt(c.id, tag)}</span></span><button class="sx-pill vkeep">${on ? 'Gardée ✓' : 'Garder'}</button>`;
       row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
       row.querySelector('.vkeep').onclick = () => { cfg.maleVoice = k; cfg.sex = 'homme'; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); buzz(15); };
       ml.appendChild(row);
@@ -3320,6 +3326,8 @@ $('memImport').onchange = async (e) => {
     refreshSettings(); }
   catch { alert('Fichier invalide'); }
 };
+
+if (window.speechSynthesis) speechSynthesis.addEventListener('voiceschanged', () => { try { paintVoices(); } catch {} });
 
 // ---------- js/14-demarrage.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
