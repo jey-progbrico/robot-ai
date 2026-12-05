@@ -125,8 +125,6 @@ function gameDisco() {
   return g;
 }
 function bodyGameVoice(t) {
-  if (/cache.cache/.test(t)) { if (!camStream) return { say: 'Cache-cache sans caméra ? Tu me prends pour un devin ?' }; runGame(gameCache()); return { say: '', silent: true }; }
-  if (/(danse|bouge).{0,20}(musique|rythme|chanson)|\bdisco\b|mode fete/.test(t)) { runGame(gameDisco()); return { say: '', silent: true }; }
   if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Mon corps n’est pas branché. Je ne vais pas ramper.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis ta ligne noire, comme un mouton. Dis stop quand t’en as marre.' }; }
   return null;
 }
@@ -288,7 +286,7 @@ async function ecoAsk(text) {
      
       eco.hist.push({ role: 'user', parts: [{ text }] });
       promptQuery = eco.hist.filter(h => h.role === 'user').slice(-3).map(h => h.parts.map(p => p.text || '').join(' ')).join(' ');
-      if (voiceReady()) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
+      if (voiceReady() && !naturalVoice()) streamHook = (sent) => { const clean = sent.replace(/[*_#`]/g, ''); early.push(clean); earlyChain = earlyChain.then(async () => { if (!eco.on) return; mode = 'speak'; ensurePlay(); await initDroid(); playBuf(await piperBuf(clean)); }).catch(() => {}); };
       for (let step = 0; step < 5 && eco.on; step++) {
         const res = await brain({
           systemInstruction: { parts: [{ text: systemPrompt() + "\nTu réponds par écrit, ton texte est lu à voix haute. 2 à 4 phrases courtes, sans émojis, sans astérisques ni mise en forme. Actualité, résultats, prix, horaires ou toute info récente : appelle chercher_web, puis résume en une ou deux phrases." }] },
@@ -316,6 +314,7 @@ async function ecoAsk(text) {
     eco.hist.pop();
   }
   streamHook = null;
+  if (pendingGame) { const p = pendingGame; pendingGame = null; entry.reply = '(jeu ' + p.id + ')'; logEx(entry); launchGame(p.id, p.t); return; } // l'IA a lancé un jeu : il parle tout seul
   entry.ms = Math.round(performance.now() - t0);
   if (!eco.on) { logEx(entry); return; }
   if (reply) { belzeTxt = reply.replace(/[*_#`]/g, ''); entry.reply = belzeTxt.slice(0, 300); renderSubs(); moodFrom(belzeTxt); }

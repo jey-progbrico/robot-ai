@@ -2,7 +2,7 @@
 // ============ Éléments ============
 const $ = (id) => document.getElementById(id);
 const canvas = $('eyes'), ctx = canvas.getContext('2d');
-const statusEl = $('status'), subsEl = $('subs'), cardEl = $('card'), timerEl = $('timer');
+const statusEl = $('status'), subsEl = $('subs'), cardEl = $('card'), timerEl = $('timer'), jeuxEl = $('jeux');
 const setStatus = (t) => { statusEl.textContent = t || ''; };
 const buzz = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -401,7 +401,7 @@ function draw(now) {
   const bt = (now - eye.blink) / 150, blinkK = sleeping ? 0 : (bt < 1 ? Math.sin(bt * Math.PI) : 0);
   eye.level = lerp(eye.level, mode === 'speak' ? (synthOn ? 0.25 + 0.35 * Math.abs(Math.sin(now / 85)) : speakLevel()) : 0, 0.35);
   // mise en page : grand visage, ou petit visage dans le coin quand l'écran affiche quelque chose
-  const weatherOn = weather && now < weather.until, cardOn = cardEl.classList.contains('on'), panel = weatherOn || cardOn, portrait = Hv > Wv;
+  const weatherOn = weather && now < weather.until, cardOn = cardEl.classList.contains('on') || jeuxEl.classList.contains('on'), panel = weatherOn || cardOn, portrait = Hv > Wv;
   let fxp, fyp, W;
   if (panel) { if (portrait) { fxp = Wv / 2; fyp = Hv * 0.1; W = Wv * 0.1; } else { fxp = Wv * 0.14; fyp = Hv * 0.3; W = Math.min(Wv * 0.06, Hv * 0.13); } }
   else { fxp = Wv / 2; fyp = sleeping && cfg.clock ? Hv * (portrait ? 0.24 : 0.26) : Hv * 0.43; W = Math.min(Wv * 0.16, Hv * 0.28); }

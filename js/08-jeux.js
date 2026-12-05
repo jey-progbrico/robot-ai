@@ -24,7 +24,11 @@ async function gsay(text) {
   if (eco.on && !eco.rec && (mode === 'listen' || mode === 'think')) ecoListen();
 }
 function endGame(msg) { const g = game; game = null; lastPlay = Date.now(); if (g && g.cleanup) try { g.cleanup(); } catch {} return msg; }
-setInterval(() => { if (game) { lastActivity = Date.now(); if (game.tick) game.tick(performance.now()); } }, 100);
+setInterval(() => {
+  if (game) { lastActivity = Date.now(); if (game.tick) game.tick(performance.now()); return; }
+  // jeu lancé depuis le mode direct : une fois fini (et la revanche pas demandée), on y retourne
+  if (eco.on && eco.fromLive && !eco.launching && !gsaying && mode === 'listen' && !isSpeaking() && !ecoPending && !eco.talkSince && Date.now() - lastPlay > 8000 && !jeuxEl.classList.contains('on')) { eco.fromLive = false; endSession(() => startSession()); }
+}, 100);
 const silent = () => ({ say: '', silent: true });
 const WORD_NUM = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100 };
 function parseNum(t) { const d = t.match(/-?\d+/); if (d) return +d[0]; const w = t.match(/\b(zero|une?|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante|soixante|cent)\b/); return w ? WORD_NUM[w[1]] : null; }
@@ -444,10 +448,12 @@ const JOKES = [
 function localJoke() { let k = store.get('belze.jokeIdx', Math.floor(Math.random() * JOKES.length)); const j = JOKES[k % JOKES.length]; store.set('belze.jokeIdx', k + 1); setEmotion('rire', 3000); return j; }
 
 // ---- Lancement par la voix ----
-const GAME_LIST = 'les jeux spécial grognon : le pire ou le pire, ce qui m’énerve, le jeu du silence, et le clash. Et les classiques : pierre-feuille-ciseaux, un deux trois soleil, concours de regard, concours de grimaces, Simon, patate chaude, plus ou moins, ni oui ni non, devinettes, quiz, danse et statue, cache-cache, danse sur la musique';
 async function gameVoice(t, raw) {
   if (game) {
     if (/^(stop|j.arrete|on arrete|arrete( le jeu| de jouer)?|fin du jeu|j.abandonne|termine|c.est fini)\b/.test(t)) { endGame(); beat(false); return { say: pick(['Bon, on arrête. Tant mieux, j’en avais marre.', 'D’accord, on arrête. Lâcheur.', 'Ça va, on arrête. Mauvais perdant.']) }; }
+    // « on joue plutôt à… » : on change de jeu en cours de route
+    const other = /\b(jeu|joue|jouer|jouons|lance|on fait|passe a|plutot)\b/.test(t) && GAMES.find(G => G.id !== game.name && G.re.test(t));
+    if (other) return await startGame(other.id, t);
     if (game.onSpeech) { const r = game.onSpeech(t, raw); if (r) return r; }
   }
   const pm = t.match(/c.est (\w+) qui joue|(\w+) joue avec (toi|moi)/); if (pm) { player = cap(pm[1] || pm[2]); return { say: `Bon, c’est ${player} qui joue. On va voir ce qu’il vaut.` }; }
@@ -457,27 +463,5 @@ async function gameVoice(t, raw) {
   }
   if (/\b(raconte|dis|fais|connais|une autre).{0,14}\bblague|^(une )?(autre )?blague[ !?.]*$/.test(t)) return { say: localJoke() };
   if (/\b(insulte.moi|traite.moi|dis.moi (un|des) gros mots?|un juron|lache.toi)\b/.test(t)) { setEmotion('malicieux', 1500); return { say: `${juron()} Voilà. Content ?` }; }
-  const start = (g, intro) => { if (g.run) runGame(g); else game = g; setEmotion('sceptique', 1500); return { say: intro || g.intro || '', silent: !intro && !g.intro }; };
-  if (/(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/.test(t)) { const e = needHands(); return start(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute. Fort.' : ''); }
-  if (/(\b(1|un)\b.{0,4}\b(2|deux)\b.{0,4}\b(3|trois)\b.{0,6}soleil)/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameSoleil()); }
-  if (/concours de regard|jeu du regard|qui cligne|bataille de regard/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas tes yeux. Approche, je ne mords pas.' }; return start(gameRegard()); }
-  if (/grimace/.test(t) && /(concours|jeu|on fait|faisons|joue)/.test(t)) { if (!landmarker) return { say: needCam() || 'Ma caméra ne voit pas ta tête. Remarque, tant mieux.' }; return start(gameGrimace()); }
-  if (/^(on joue a |jouons a |jouer a |joue a |le jeu de |lance )?simon[ !.]*$|(jeu|jouer|joue).{0,10}\bsimon\b|jeu des couleurs/.test(t)) return start(gameSimon());
-  if (/patate chaude/.test(t)) return start(gamePatate());
-  if (/(jeu|jouer|joue|jouons).{0,12}plus ou moins|^plus ou moins[ !?.]*$|devine (un|mon|le) nombre|juste prix/.test(t)) return start(gamePlusMoins());
-  if (/ni oui ni non/.test(t)) return start(gameNiOui());
-  if (/le pire ou le pire|pire ou (le )?pire|tu preferes|qu.est.ce que tu preferes/.test(t)) return start(gamePire());
-  if (/ce qui (m|t).enerve|qu.est.ce qui t.enerve|jeu de l.enervement/.test(t)) return start(gameEnerve());
-  if (/jeu du silence|concours de silence|qui se tait/.test(t)) return start(gameSilence());
-  if (/\bclash\b|battle de vannes?|concours de vannes?|on se clash/.test(t)) return start(gameClash());
-  if (/(une|des|autre|pose|dis|fais|jeu de|jouer aux) .{0,8}(devinettes?|charades?|enigmes?)|^(devinettes?|charades?|enigmes?)[ !?.]*$/.test(t)) return start(gameDevinette());
-  if (/\bquiz+\b|questionnaire|pose.moi des questions/.test(t)) {
-    const th = (t.match(/\b(?:sur|des|du|de la|de l)\s+(?:les |le |la |l.)?([a-z0-9 ' -]{3,40})$/) || [])[1];
-    if (th && !/^(questions?|culture)/.test(th)) { const qs = await quizFromAI(th); if (qs && qs.length >= 3) return start(gameQuiz(qs), `Quiz sur ${th}. Voyons si tu y connais quelque chose. Question 1 : ${qs[0][0]}`); }
-    return start(gameQuiz());
-  }
-  if (/(exercice de respiration|on respire|respirons|respirer ensemble|respiration[ !.]*$|relaxation|meditation|on se calme)/.test(t)) return start(gameRespire());
-  if (/danse.{0,5}statue|jeu de la statue/.test(t)) { const e = needCam(); if (e) return { say: e }; return start(gameStatue()); }
-  if (/^(on joue|jouons|joue avec moi|tu veux jouer|on fait un jeu)( avec moi| ensemble)?[ ?!.]*$|a quoi (on )?(peut |pourrait )?jouer|quels? (sont tes )?jeux|t.as des jeux|tu connais (quels|des) jeux/.test(t)) return { say: 'Je connais ' + GAME_LIST + '. Lequel ? Et vite.' };
-  return null;
+  return await gamesVoice(t);
 }

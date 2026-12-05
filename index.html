@@ -22,6 +22,22 @@
   #gear svg { width: 22px; height: 22px; stroke: currentColor; }
   #card { position: fixed; top: calc(env(safe-area-inset-top) + 3vh); bottom: 3vh; right: 2vw; width: 70vw; overflow: auto; background: var(--panel); border: 1px solid rgba(255,255,255,0.07); border-radius: 24px; padding: 20px 26px; transform: translateX(115%); opacity: 0; transition: transform 0.45s cubic-bezier(.2,.9,.3,1.15), opacity 0.3s; z-index: 2; }
   #card.on { transform: none; opacity: 1; }
+  #jeux { position: fixed; top: calc(env(safe-area-inset-top) + 3vh); bottom: 3vh; right: 2vw; width: 70vw; overflow: auto; background: var(--panel); border: 1px solid rgba(255,255,255,0.07); border-radius: 24px; padding: 16px 22px 22px; transform: translateX(115%); opacity: 0; transition: transform 0.45s cubic-bezier(.2,.9,.3,1.15), opacity 0.3s; z-index: 4; }
+  #jeux.on { transform: none; opacity: 1; }
+  #jeux .jx-top { display: flex; align-items: center; justify-content: space-between; }
+  #jeux h2 { margin: 0; font-size: clamp(22px, 5vh, 34px); color: var(--eye); }
+  #jeux .jx-close { border: 1px solid #2A333D; background: transparent; color: var(--muted); border-radius: 14px; padding: 6px 12px; font: 600 12px system-ui; letter-spacing: 1px; cursor: pointer; }
+  #jeux .jx-hint { margin: 2px 0 6px; color: var(--muted); font-size: 14px; }
+  #jeux h3 { margin: 14px 0 8px; font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  #jeux .jx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  #jeux .jx-tile { position: relative; text-align: left; border: 1px solid rgba(255,255,255,0.06); border-left: 3px solid var(--eye); background: rgba(255,255,255,0.03); color: var(--txt); border-radius: 14px; padding: 11px 13px; cursor: pointer; font: inherit; transition: transform 0.12s, background 0.2s; }
+  #jeux .jx-tile:active { transform: scale(0.97); background: rgba(255,255,255,0.08); }
+  #jeux .jx-tile b { display: block; font-size: 16px; margin-bottom: 3px; }
+  #jeux .jx-tile span { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  #jeux .jx-tile i { position: absolute; top: 9px; right: 10px; font: 600 9px system-ui; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-style: normal; }
+  #jeux .jx-tile.off { opacity: 0.45; }
+  #jeuxBtn { position: fixed; left: calc(env(safe-area-inset-left) + 66px); top: calc(env(safe-area-inset-top) + 12px); font: 600 11px system-ui; letter-spacing: 1.5px; padding: 6px 11px; border-radius: 14px; border: 1px solid #252D36; background: transparent; color: #36414C; cursor: pointer; z-index: 3; }
+  @media (orientation: portrait) { #jeux { top: 22vh; left: 3vw; right: 3vw; width: auto; transform: translateY(115%); } #jeux .jx-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; } #jeux .jx-tile b { font-size: 15px; } }
   #card h2 { margin: 0 0 4px; font-size: clamp(22px, 5vh, 36px); color: var(--eye); line-height: 1.15; }
   #card .sub { color: var(--muted); font-size: clamp(14px, 2.6vh, 18px); margin: 0 0 12px; }
   #card p { margin: 0 0 10px; font-size: clamp(16px, 3vh, 21px); line-height: 1.45; white-space: pre-line; }
@@ -146,8 +162,10 @@
 <div id="timer"></div>
 <div id="subs"></div>
 <div id="card" role="dialog" aria-live="polite"></div>
+<div id="jeux" role="dialog" aria-label="Jeux"></div>
 <button id="gear" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <button id="ecoBtn" aria-label="Mode économique">ÉCO</button>
+<button id="jeuxBtn" aria-label="Jeux">JEUX</button>
 <video id="cam" playsinline muted></video>
 
 <div id="start">
@@ -341,13 +359,16 @@
       <div class="sx-row"><h3>Le mode direct et le mode éco</h3><p>En éco (par défaut), il parle avec sa propre voix. En mode direct, c’est Gemini Live qui parle, avec une voix de Gemini : elle est différente, et son quota gratuit est petit. S’il est épuisé, il repasse tout seul en éco.</p></div>
       <div class="sx-row"><h3>Fin de la conversation</h3><p>Il raccroche tout seul après un silence (réglable dans Comportement), ou touche deux fois l’écran.</p></div>
     </div>
-    <div class="sx-gh">Jouer (gratuit, sans IA)</div>
+    <div class="sx-gh">Jouer (28 jeux, sans IA)</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Spécial grognon</h3><p>« Le pire ou le pire » : deux horreurs, tu choisis, il juge. « Qu’est-ce qui t’énerve ? » : devine ce qui l’agace avec ses indices. « Jeu du silence » : tais-toi une minute et demie pendant qu’il te provoque. « On se clash » : lance-lui des vannes, il répond avec son moulin à jurons. « Insulte-moi » : un juron sur mesure.</p></div>
-      <div class="sx-row"><h3>« On joue ? »</h3><p>Il te donne la liste. Avec la caméra et la main : pierre-feuille-ciseaux (son choix s’affiche dans sa pupille). Avec la caméra : un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache.</p></div>
-      <div class="sx-row"><h3>À la voix</h3><p>Simon (couleurs dans ses yeux), patate chaude, plus ou moins, ni oui ni non, devinettes, blagues, quiz (« un quiz sur les dinosaures » : il invente les questions), respiration.</p></div>
+      <div class="sx-row"><h3>Le menu des jeux</h3><p>Dis « t’as quoi comme jeux ? » ou touche JEUX en haut à gauche : son œil se range dans le coin, les jeux s’affichent en tuiles et il t’en présente quelques-uns. Touche une tuile, ou dis le nom du jeu. Ça marche aussi en mode direct : le jeu se lance sur le téléphone, puis il revient au mode direct quand c’est fini. « Revanche » ou « encore » relance la même partie.</p></div>
+      <div class="sx-row"><h3>Spécial grognon</h3><p>Le pire ou le pire, ce qui m’énerve, le jeu du silence, le clash, deux vérités un mensonge, le bureau des plaintes. Et « insulte-moi » : un juron sur mesure.</p></div>
+      <div class="sx-row"><h3>Jeux de parole</h3><p>Vrai ou faux, les capitales, le quiz (« un quiz sur les dinosaures » : il invente les questions), complète le proverbe, calcul mental, le mot le plus long, le jeu du 21, plus ou moins, ni oui ni non, devinettes, Simon, blagues.</p></div>
+      <div class="sx-row"><h3>À plusieurs</h3><p>Je n’ai jamais, action ou vérité, patate chaude.</p></div>
+      <div class="sx-row"><h3>On bouge</h3><p>Avec la caméra : pierre-feuille-ciseaux (son choix s’affiche dans sa pupille), un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache. Sans caméra : danse sur la musique, on respire.</p></div>
+      <div class="sx-row"><h3>Sa voix pendant les jeux</h3><p>En mode éco : Pierre (ou Siwis) en grave, gratuit. En mode direct : la même voix que le mode direct. Chaque phrase nouvelle coûte environ un dixième de centime (clé gratuite d’abord) ; une phrase déjà dite est gardée dans le téléphone et ne coûte plus rien.</p></div>
       <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Emma qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
-      <div class="sx-row"><h3>Avec le corps</h3><p>« Danse sur la musique » : il bouge en rythme (touche l’écran pour arrêter). « Suis la ligne » : il suit une ligne de ruban noir sur une table claire.</p></div>
+      <div class="sx-row"><h3>Avec le corps</h3><p>« Danse sur la musique » : le corps bouge aussi en rythme (touche l’écran pour arrêter). « Suis la ligne » : il suit une ligne de ruban noir sur une table claire.</p></div>
     </div>
     <div class="sx-gh">Au quotidien</div>
     <div class="sx-group">

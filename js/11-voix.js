@@ -22,7 +22,7 @@ function playPcmRaw(b64) { // sans effet : la voix telle que Gemini la donne
   playQueue.push(src); src.onended = () => { playQueue = playQueue.filter(x => x !== src); };
   return buf.duration;
 }
-async function naturalSay(text) {
+async function naturalAudio(text) {
   const voice = liveVoice(), key = await sha1(voice + '|' + text);
   let b64 = await voiceCache(key);
   if (!b64) {
@@ -34,8 +34,11 @@ async function naturalSay(text) {
     const p = ((got.j.candidates || [])[0] || { content: { parts: [] } }).content.parts.find(x => x.inlineData); if (!p) throw new Error('pas d’audio');
     b64 = await voiceCache(key, p.inlineData.data) || p.inlineData.data;
   }
-  const d = playPcmRaw(b64); await sleepMs(d * 1000 + 150);
+  return b64;
 }
+async function naturalSay(text) { const d = playPcmRaw(await naturalAudio(text)); await sleepMs(d * 1000 + 150); }
+// en mode direct, tout ce qu'il dit hors de Gemini Live (jeux compris) garde ce timbre ; en mode éco, Pierre ou Siwis
+const naturalVoice = () => !cfg.eco && !!(cfg.keyFree || cfg.apiKey);
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
 let paintVoices = () => {};
@@ -147,6 +150,12 @@ function phoneSay(text, uri = '') { // voix du téléphone : seulement en secour
 async function speak(text) {
   if (!eco.on) return;
   mode = 'speak'; ensurePlay(); await initDroid();
+  if (naturalVoice()) {
+    // phrase déjà dite : instantané et gratuit. Sinon, si Gemini tarde trop, Pierre ou Siwis prend le relais (la phrase sera prête la fois suivante)
+    const b64 = await Promise.race([naturalAudio(text).catch(e => { logEx({ err: 'voix naturelle : ' + e.message }); return null; }), sleepMs(Math.min(9000, 3500 + text.length * 20)).then(() => null)]);
+    if (!eco.on) return;
+    if (b64) { playPcmRaw(b64); await waitSpoken(); if (eco.on) mode = 'listen'; return; }
+  }
   if (voiceReady()) {
     try {
       const all = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);

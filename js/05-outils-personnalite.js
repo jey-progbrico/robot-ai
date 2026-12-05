@@ -23,7 +23,7 @@ function showCard({ titre, sous_titre, texte, elements, titre_elements, etapes, 
   const list = hasL ? `<div><h3>${esc(titre_elements || (hasE ? 'Ingrédients' : ''))}</h3><ul>${elements.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '';
   const steps = hasE ? `<div><h3>${hasL ? 'Préparation' : 'Étapes'}</h3><ol>${etapes.map(e => `<li>${esc(e)}</li>`).join('')}</ol></div>` : '';
   cardEl.innerHTML = `<span class="close">toucher pour fermer</span><h2>${esc(titre)}</h2>${sous_titre ? `<p class="sub">${esc(sous_titre)}</p>` : ''}${texte ? `<p>${esc(texte)}</p>` : ''}${hasL || hasE ? `<div class="cols${hasL && hasE ? '' : ' one'}">${list}${steps}</div>` : ''}`;
-  cardEl.scrollTop = 0; weather = null; cardEl.classList.add('on'); clearTimeout(cardTimer);
+  cardEl.scrollTop = 0; weather = null; jeuxEl.classList.remove('on'); cardEl.classList.add('on'); clearTimeout(cardTimer);
   cardTimer = setTimeout(hideCard, clamp(duree_secondes || (hasE ? 240 : 60), 10, 1800) * 1000);
 }
 function hideCard() { cardEl.classList.remove('on'); }
@@ -63,6 +63,8 @@ async function runTool(name, args) {
     case 'maison_etat': return haReady() ? await haState(args.entity_id) : 'Home Assistant non configuré';
     case 'maison_commander': if (!haReady()) return 'Home Assistant non configuré'; quickEnd = true; return await haCommand(args.entity_id, args.action, args.valeur);
     case 'chercher_web': return await webSearch(args.question);
+    case 'menu_jeux': openGames(); return 'Menu affiché. Les jeux : ' + GAMES.map(g => `${g.nom} (${g.desc})`).join(' ; ');
+    case 'lancer_jeu': if (!GAMES.some(g => g.id === args.jeu)) return 'jeu inconnu : appelle menu_jeux'; pendingGame = { id: args.jeu, t: args.theme ? 'quiz sur ' + args.theme : '' }; return 'jeu lancé : ne dis rien, le jeu parle tout seul';
     case 'dormir': wantSleep = true; return 'ok, dis au revoir en une phrase';
   }
   return 'outil inconnu';

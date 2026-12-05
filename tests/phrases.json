@@ -89,15 +89,15 @@
 ],
 [
 "on joue",
-"~Je connais"
+"~Voilà mes jeux"
 ],
 [
 "tu veux jouer",
-"~Je connais"
+"~Voilà mes jeux"
 ],
 [
 "à quoi on peut jouer",
-"~Je connais"
+"~Voilà mes jeux"
 ],
 [
 "raconte une blague",
@@ -278,5 +278,129 @@
 [
 "je t'aime",
 "~"
+],
+[
+"t'as quoi comme jeux",
+"~Voilà mes jeux"
+],
+[
+"c'est quoi tes jeux",
+"~Voilà mes jeux"
+],
+[
+"on joue au jeu du silence",
+"jeu:silence"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"deux vérités un mensonge",
+"jeu:menteur"
+],
+[
+"le premier",
+"jeu:menteur"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"le bureau des plaintes",
+"jeu:plainte"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"vrai ou faux",
+"jeu:vraifaux"
+],
+[
+"vrai",
+"jeu:vraifaux"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"le jeu des capitales",
+"jeu:capitales"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"calcul mental",
+"jeu:calcul"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"on joue aux proverbes",
+"jeu:proverbes"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"le mot le plus long",
+"jeu:motlong"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"le jeu du 21",
+"jeu:vingtetun"
+],
+[
+"3",
+"jeu:vingtetun"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"on joue à je n'ai jamais",
+"jeu:jamais"
+],
+[
+"moi si",
+"jeu:jamais"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"action ou vérité",
+"jeu:actionverite"
+],
+[
+"vérité",
+"jeu:actionverite"
+],
+[
+"stop",
+"~on arrête"
+],
+[
+"j'ai jamais vu ça",
+"ia"
+],
+[
+"la capitale du Japon c'est quoi",
+"ia"
 ]
 ]

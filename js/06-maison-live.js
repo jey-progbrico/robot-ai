@@ -93,6 +93,7 @@ function systemPrompt() {
 ${persona()}
 Français parlé, pas de listes à l'oral.${annivToday().length ? `\nAujourd'hui, c'est l'anniversaire de ${annivToday().join(' et ')} !` : ''}
 Écran : dès qu'une réponse contient une recette, une liste, des étapes ou des chiffres, appelle afficher_carte (recette : elements = ingrédients, etapes = préparation), puis résume en une phrase.
+Jeux : tu as tout un menu de jeux. On te demande à quoi jouer ou quels jeux tu as : appelle menu_jeux. On te demande un jeu précis : appelle lancer_jeu. N'invente jamais un jeu à l'oral.
 Météo : appelle toujours l'outil meteo (jamais la recherche web), puis résume en une ou deux phrases.
 Recherche web : seulement pour l'actualité ou une info précise que tu ignores.
 retenir : dès que tu apprends un fait durable et utile (un proche, un lieu, un goût, un projet, une habitude), avec sa catégorie et le prénom du proche concerné ; si ça met à jour un souvenir existant, mets son texte dans remplace. Ne retiens pas ce qui est déjà dans la fiche ou les souvenirs. Santé, argent, religion, politique ou autre sujet intime : seulement si on te le demande explicitement. oublier : sur demande. « Qu'est-ce que tu sais sur moi ? » : résume ta fiche et tes souvenirs en quelques phrases. regarder : pour voir.
@@ -141,6 +142,7 @@ async function startSession(firstText = '') {
         responses.push({ name: fc.name, id: fc.id, response: { result } });
       }
       ws.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+      if (pendingGame) { const p = pendingGame; pendingGame = null; launchGame(p.id, p.t); } // le jeu continue sur le téléphone
       return;
     }
     const sc = msg.serverContent;
@@ -175,17 +177,19 @@ async function startSession(firstText = '') {
   lastActivity = Date.now(); clearInterval(idleInt);
   idleInt = setInterval(() => { if (mode === 'listen' && !isSpeaking() && ((endAt && Date.now() > endAt) || Date.now() - lastActivity > cfg.idleSec * 1000)) endSession(); }, 500);
 }
-function endSession() {
-  if (ws) { try { ws.close(1000); } catch {} }
+// next : ce qui suit (passer au jeu, revenir au mode direct) au lieu de se rendormir
+function endSession(next) {
+  if (ws) { ws.onclose = null; try { ws.close(1000); } catch {} }
   if (ws && liveUse) { const c = livePaid ? costOf(cfg.model, liveUse, true) : 0; addSpend(livePaid ? 2 : 1, c); logEx({ heard: '(conversation directe)', tier: livePaid ? 2 : 1, who: livePaid ? 'Gemini Live payant' : 'Gemini Live gratuit', model: cfg.model, cost: c }); liveUse = null; }
   if (eco.on) { eco.on = false; try { eco.rec && eco.rec.abort(); } catch {} eco.rec = null; stopPlayback(); try { speechSynthesis.cancel(); } catch {} synthOn = false; }
-  cleanupSession();
+  cleanupSession(next);
 }
-function cleanupSession() {
+function cleanupSession(next) {
   if (eco.wStream) { eco.wStream.getTracks().forEach(t => t.stop()); eco.wStream = null; } eco.wFail = false;
   if (game) { endGame(); beat(false); }
   if (store.get('belze.memAutoTidy', 0) && (memory.length > 60 || store.get('belze.memAutoTidy', 0) === 1 && memory.length > 3)) { store.set('belze.memAutoTidy', 0); setTimeout(() => tidyMemory(false), 1500); }
   clearInterval(idleInt); stopMic(); ws = null; ready = false; endAt = 0; hideSubs();
+  if (typeof next === 'function' && mode !== 'off') { eco.fromLive = false; next(); return; }
   if (mode !== 'off') { mode = 'sleep'; awake = !deepSleep; stim(); setTimeout(startWake, 500); }
 }
 
