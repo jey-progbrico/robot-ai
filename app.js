@@ -2720,10 +2720,10 @@ async function ecoAsk(text) {
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ---- Voix : une voix d'homme (Gilles, grave et rauque) ou une voix de femme (Siwis), Piper dans le téléphone, gratuites ----
 const VOICE_CANDS = [{ k: 'gilles', g: 'homme', id: 'fr_FR-gilles-low' }, { k: 'siwis', g: 'femme', id: 'fr_FR-siwis-medium' }, { k: 'tom', g: 'homme', id: 'fr_FR-tom-medium' }];
-const DEFAULT_VOICES = { homme: { k: 'gilles', fx: 'grave' }, femme: { k: 'siwis', fx: 'aucun' } };
+const DEFAULT_VOICES = { homme: { k: 'gilles', fx: 'grave' }, femme: { k: 'siwis', fx: 'grave' } }; // les deux en grave, fixes
 const candOf = (k) => VOICE_CANDS.find(c => c.k === k) || VOICE_CANDS[0];
 // si Gilles ne veut vraiment pas se télécharger, Tom grave le remplace (jamais la voix d'Android si on peut l'éviter)
-const curVoice = () => { const v = DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme']; const st = vstate[candOf(v.k).id] || {}; return v.k === 'gilles' && st.err && (vstate['fr_FR-tom-medium'] || {}).st === 'ready' ? { k: 'tom', fx: 'grave' } : v; };
+const curVoice = () => DEFAULT_VOICES[cfg.sex === 'femme' ? 'femme' : 'homme'];
 const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du mode direct (Gemini Live)
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
@@ -2796,7 +2796,14 @@ async function phonemes(text) {
   const run = async (fresh) => {
     if (!phon || fresh) { const m = await import(PHON_URL); phon = await m.createPiperPhonemize({ print: (l) => { if (phonOut) phonOut.push(l); }, printErr: () => {}, locateFile: (f) => f.endsWith('.wasm') ? PHON_BASE + '.wasm' : f.endsWith('.data') ? PHON_BASE + '.data' : f }); }
     phonOut = []; phon.callMain(['-l', vcfg.espeak.voice, '--input', JSON.stringify([{ text }]), '--espeak_data', '/espeak-ng-data']);
-    const out = phonOut; phonOut = null; return out.flatMap(l => JSON.parse(l).phoneme_ids);
+    const out = phonOut; phonOut = null;
+    // sons → numéros avec la table PROPRE à la voix (les voix anciennes comme Gilles n'ont pas tous les sons de la table standard)
+    const map = vcfg && vcfg.phoneme_id_map;
+    if (!map) return out.flatMap(l => JSON.parse(l).phoneme_ids);
+    const id = (p) => map[p] || [], pad = id('_'), ids = [];
+    for (const l of out) { const j = JSON.parse(l); if (!j.phonemes) { ids.push(...j.phoneme_ids); continue; }
+      ids.push(...id('^'), ...pad); for (const ph of j.phonemes) { const k = map[ph]; if (k) ids.push(...k, ...pad); } ids.push(...id('$')); }
+    const max = (vcfg.num_symbols || 256) - 1; return ids.filter(n => n >= 0 && n <= max);
   };
   try { const r = await run(false); if (r.length) return r; } catch {}
   return await run(true);
@@ -3230,7 +3237,7 @@ paintVoices = function () {
     const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
     row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
-    row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); };
+    row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); };
     sl.appendChild(row);
   }
   if ($('wiz').classList.contains('on')) wzSexPaint();
@@ -3320,7 +3327,7 @@ function wzSexPaint() {
     const v = DEFAULT_VOICES[sex], tag = 'sex-' + sex, row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
     row.innerHTML = `<button class="sx-pill">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Un homme' : 'Une femme'}<br><span class="hint">${stTxt(candOf(v.k).id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.children[0].onclick = async () => { const p = previewVoice(v, tag); wzSexPaint(); await p; wzSexPaint(); };
-    row.children[1].onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); wzSexPaint(); };
+    row.children[1].onclick = () => { cfg.sex = sex; saveCfg(); try { applyDroid(); } catch {} preparePiper(); wzSexPaint(); };
     sx.appendChild(row);
   }
 }

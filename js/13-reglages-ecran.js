@@ -219,7 +219,7 @@ paintVoices = function () {
     const row = document.createElement('div'); row.className = 'sx-row' + ((cfg.sex || 'homme') === sex ? ' sel' : '');
     row.innerHTML = `<button class="sx-pill vplay">${playing === tag ? '♪' : '▶'}</button><button class="sx-lbl vpick" style="background:none;border:0;color:inherit;font:inherit;text-align:left;flex:1;padding:0 10px">${sex === 'homme' ? 'Homme' : 'Femme'}<br><span class="hint">${stTxt(c.id, tag)}</span></button><span class="sx-check">✓</span>`;
     row.querySelector('.vplay').onclick = () => previewVoice(v, tag);
-    row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); preparePiper(); refreshSettings(); };
+    row.querySelector('.vpick').onclick = () => { cfg.sex = sex; saveCfg(); try { applyDroid(); } catch {} preparePiper(); refreshSettings(); };
     sl.appendChild(row);
   }
   if ($('wiz').classList.contains('on')) wzSexPaint();
