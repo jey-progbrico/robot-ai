@@ -9,10 +9,30 @@ const liveVoice = () => cfg.sex === 'femme' ? 'Gacrux' : 'Algenib'; // timbre du
 // état des modèles : prête, à télécharger, téléchargement en cours (%), chargement
 const vstate = {};
 let paintVoices = () => {};
+// Modèles Piper : téléchargés directement (sans la bibliothèque vits-web, qui ne vérifiait ni la réponse ni l'écriture)
+// et rangés dans le stockage privé du téléphone (OPFS, dossier « piper »), sous les mêmes noms qu'avant.
+const PIPER_BASE = 'https://huggingface.co/diffusionstudio/piper-voices/resolve/main/';
+const PIPER_PATH = { 'fr_FR-tom-medium': 'fr/fr_FR/tom/medium/fr_FR-tom-medium', 'fr_FR-siwis-medium': 'fr/fr_FR/siwis/medium/fr_FR-siwis-medium', 'fr_FR-gilles-low': 'fr/fr_FR/gilles/low/fr_FR-gilles-low' };
+async function piperDir() { return (await navigator.storage.getDirectory()).getDirectoryHandle('piper', { create: true }); }
+async function modelOnPhone(id) {
+  try { const d = await piperDir(), a = await (await d.getFileHandle(id + '.onnx')).getFile(), b = await (await d.getFileHandle(id + '.onnx.json')).getFile(); if (a.size < 1e6 || b.size < 100) return false; JSON.parse(await b.text()); return true; } catch { return false; }
+}
+async function forgetModel(id) { try { const d = await piperDir(); for (const n of [id + '.onnx', id + '.onnx.json']) await d.removeEntry(n).catch(() => {}); } catch {} if (sessId === id) { sess = null; sessId = ''; } }
 async function refreshVoiceStates() {
-  try { const tts = await loadPiper(), st = await tts.stored(); for (const c of VOICE_CANDS) if (!vstate[c.id] || vstate[c.id].st !== 'dl') vstate[c.id] = { ...(vstate[c.id] || {}), st: st.includes(c.id) ? 'ready' : 'none' }; } catch {}
+  for (const c of VOICE_CANDS) if ((vstate[c.id] || {}).st !== 'dl') vstate[c.id] = { ...(vstate[c.id] || {}), st: (await modelOnPhone(c.id)) ? 'ready' : 'none' };
   paintVoices();
 }
+async function fetchToPhone(dir, url, name, onProgress) {
+  const r = await fetch(url); if (!r.ok) throw new Error('serveur ' + r.status);
+  const total = +(r.headers.get('Content-Length') || 0); let got = 0;
+  const count = new TransformStream({ transform(chunk, ctl) { got += chunk.length; onProgress && onProgress(got, total); ctl.enqueue(chunk); } });
+  const w = await (await dir.getFileHandle(name + '.part', { create: true })).createWritable();
+  await r.body.pipeThrough(count).pipeTo(w); // l'écriture est finie quand pipeTo se termine
+  if (total && got < total) throw new Error('téléchargement coupé');
+  const f = await (await dir.getFileHandle(name + '.part')).getFile(), w2 = await (await dir.getFileHandle(name, { create: true })).createWritable();
+  await w2.write(f); await w2.close(); await dir.removeEntry(name + '.part').catch(() => {});
+}
+const shortErr = (e) => String((e && e.message) || e).slice(0, 70);
 const voiceReady = (v = curVoice()) => (vstate[candOf(v.k).id] || {}).st === 'ready';
 const dlRuns = {};
 function ensureModel(id) { // télécharge un modèle une seule fois ; l'avancement s'affiche dans les réglages, jamais sur l'écran principal
@@ -20,8 +40,14 @@ function ensureModel(id) { // télécharge un modèle une seule fois ; l'avancem
   if (dlRuns[id]) return dlRuns[id];
   vstate[id] = { st: 'dl', pct: 0 }; paintVoices();
   dlRuns[id] = (async () => {
-    try { const tts = await loadPiper(); await tts.download(id, (p) => { vstate[id] = { st: 'dl', pct: Math.round(100 * p.loaded / (p.total || 1)) }; paintVoices(); }); vstate[id] = { st: 'ready' }; }
-    catch (e) { vstate[id] = { st: 'none', err: 1 }; logEx({ err: 'voix : téléchargement impossible : ' + e.message }); throw e; }
+    try {
+      try { navigator.storage.persist && navigator.storage.persist(); } catch {}
+      const dir = await piperDir(), base = PIPER_BASE + PIPER_PATH[id];
+      await fetchToPhone(dir, base + '.onnx.json', id + '.onnx.json');
+      await fetchToPhone(dir, base + '.onnx', id + '.onnx', (g, t) => { const pct = t ? Math.round(100 * g / t) : Math.round(g / 1e6); if (pct !== (vstate[id] || {}).pct) { vstate[id] = { st: 'dl', pct }; paintVoices(); } });
+      if (!(await modelOnPhone(id))) throw new Error('fichier incomplet');
+      vstate[id] = { st: 'ready' };
+    } catch (e) { vstate[id] = { st: 'none', err: shortErr(e) }; logEx({ err: 'voix ' + id + ' : téléchargement impossible : ' + e.message }); await forgetModel(id); throw e; }
     finally { delete dlRuns[id]; paintVoices(); }
   })();
   return dlRuns[id];
@@ -29,7 +55,11 @@ function ensureModel(id) { // télécharge un modèle une seule fois ; l'avancem
 async function preparePiper() { // au démarrage : prépare la voix choisie (téléchargement silencieux si besoin)
   await refreshVoiceStates();
   const id = candOf(curVoice().k).id;
-  try { await ensureModel(id); await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch {}
+  try { await ensureModel(id); } catch { return; }
+  try { await piperLoad(id); vcfg && await phonemes('Bonjour.'); } catch (e) {
+    logEx({ err: 'voix ' + id + ' : chargement impossible : ' + e.message });
+    if (ort) { await forgetModel(id); vstate[id] = { st: 'none' }; try { await ensureModel(id); await piperLoad(id); } catch {} } // fichier abîmé : retéléchargé une fois
+  }
 }
 // Moteur Piper maison : modèle, session et phonétiseur chargés UNE seule fois (avant : rechargés à chaque phrase)
 const ORT_URL = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/esm/ort.min.js', ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/';

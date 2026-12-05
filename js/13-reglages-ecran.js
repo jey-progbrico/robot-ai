@@ -193,17 +193,24 @@ const TEST_LINE = () => `Ouais, c’est moi. Encore toi ? Bon. Qu’est-ce que t
 let playing = '';
 async function previewVoice(v, tag) { // écoute d'une voix avec son effet, sans changer la voix de Louis
   if (playing) return; playing = tag; paintVoices();
+  const id = candOf(v.k).id;
   try {
-    const id = candOf(v.k).id; await ensureModel(id);
-    vstate[id] = { st: 'load' }; paintVoices(); await piperLoad(id); vstate[id] = { st: 'ready' };
+    if (vstate[id]) { delete vstate[id].err; delete vstate[id].err2; }
+    await ensureModel(id);
+    vstate[id] = { st: 'load' }; paintVoices();
+    try { await piperLoad(id); } catch (e) {
+      if (!ort) { vstate[id] = { st: 'ready', err2: 'moteur de voix pas chargé, vérifie internet et retouche ▶' }; throw e; } // souci de réseau : la voix, elle, est bonne
+      await forgetModel(id); vstate[id] = { st: 'none', err: 'fichier abîmé, effacé (' + shortErr(e) + ')' }; throw e; // fichier abîmé : on l'efface pour le retélécharger
+    }
+    vstate[id] = { st: 'ready' };
     ensurePlay(); await initDroid(); fxNow = v.fx; applyDroid();
-    const was = eco.on; eco.on = true; playBuf(await piperBuf(TEST_LINE(), v)); paintVoices();
-    await waitSpoken(); eco.on = was;
+    const was = eco.on; eco.on = true;
+    try { playBuf(await piperBuf(TEST_LINE(), v)); paintVoices(); await waitSpoken(); } catch (e) { vstate[id] = { st: 'ready', err2: 'lecture impossible (' + shortErr(e) + ')' }; throw e; } finally { eco.on = was; }
   } catch (e) { logEx({ err: 'écoute de la voix : ' + e.message }); }
   finally { fxNow = ''; try { applyDroid(); } catch {} playing = ''; paintVoices(); }
 }
 async function testVoice() { return previewVoice(curVoice(), 'cur'); }
-const stTxt = (id, tag) => { const st = vstate[id] || {}; return playing === tag ? (st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'load' ? 'chargement' : 'écoute') : st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'ready' ? 'prête ✓' : st.err ? 'échec, réessaie' : 'à télécharger'; };
+const stTxt = (id, tag) => { const st = vstate[id] || {}; return playing === tag ? (st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'load' ? 'chargement' : 'écoute') : st.st === 'dl' ? `téléchargement ${st.pct || 0} %` : st.st === 'ready' ? (st.err2 ? 'prête, mais ' + st.err2 : 'prête ✓') : st.err ? `échec : ${st.err}. Retouche ▶` : 'à télécharger'; };
 paintVoices = function () {
   const sl = $('sexList'); if (!sl) return;
   sl.innerHTML = '';
