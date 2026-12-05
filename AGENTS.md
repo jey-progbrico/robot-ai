@@ -3,7 +3,7 @@
 ## Où vivent les choses
 - **Code (source unique)** : ce dépôt GitHub `jey-progbrico/robot-ai`, branche `main`.
 - **Copie locale sur les PC de Jérémy** : `D:\Doc Projets Pro\CODE SOURCE\robot-ai`.
-- **Trinité du projet** (Google Drive, second cerveau) : `02 - Second cerveau/08_BELZE/` → `BELZE_VISION.md` (cap, protégé), `BELZE_SPECS.md` (état présent), `BELZE_LOG.md` (journal daté). Anciennes versions : `08_LOUIS/99 - Archives/`.
+- **Trinité du projet** (Google Drive, second cerveau) : `02 - Second cerveau/08_BELZE/` → `BELZE_VISION.md` (cap, protégé), `BELZE_SPECS.md` (état présent), `BELZE_LOG.md` (journal daté). Anciennes versions : `08_BELZE/99 - Archives/`, sous le nom « NOM vN (archive).md ».
 - **Règles globales** : `02 - Second cerveau/00_GLOBAL_SYSTEM.md` (prioritaires sur ce fichier).
 
 ## Démarrage automatique (sans rien demander à Jérémy)
