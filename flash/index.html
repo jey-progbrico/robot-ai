@@ -44,7 +44,7 @@
     <div class="row"><span class="num">2</span><b>Branche l’ESP32 sur l’ordinateur</b><p>Avec le câble USB-C. Une petite LED rouge s’allume sur la carte.</p></div>
     <div class="row"><span class="num">3</span><b>Clique sur « Installer »</b><p>Choisis la carte dans la liste (son nom contient souvent <code>CP210x</code>, <code>CH340</code> ou <code>USB Serial</code>), puis « Connexion ». L’installation dure environ une minute.</p></div>
     <div class="install" id="box">
-      <esp-web-install-button manifest="manifest.json">
+      <esp-web-install-button manifest="/flash/manifest.json">
         <button slot="activate">Installer le programme</button>
         <span slot="unsupported">Ce navigateur ne sait pas programmer une carte. Ouvre cette page avec Chrome ou Edge sur un ordinateur.</span>
         <span slot="not-allowed">Ouvre cette page en https (adresse belzebuth.vercel.app/flash).</span>
@@ -62,7 +62,7 @@
   </div>
 </main>
 <script>
-fetch('manifest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(m => { document.getElementById('ver').textContent = 'Version ' + m.version; })
+fetch('/flash/manifest.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(m => { document.getElementById('ver').textContent = 'Version ' + m.version; })
   .catch(() => { document.getElementById('box').innerHTML = '<p style="color:#FF9C7A;margin:0">Le programme est en cours de préparation. Reviens dans quelques minutes.</p>'; });
 </script>
 </body>
