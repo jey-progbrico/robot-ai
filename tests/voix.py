@@ -18,6 +18,8 @@ async def main():
             await pg.evaluate("localStorage.clear(); localStorage.setItem('belze.cfg', JSON.stringify({keyFree:'x', v:2, wizardDone:true, camera:false}))")
             await pg.reload(); await pg.wait_for_timeout(800)
             for q, exp in phrases:
+                if q.startswith('!corps'):   # « !corps 1 » / « !corps 0 » : branche ou débranche le corps virtuel
+                    await pg.evaluate(f"robotDemo.bodySim({q.split()[1]})"); continue
                 r = json.loads(await pg.evaluate(f"robotDemo.local({json.dumps(q)}).then(r => JSON.stringify(r))"))
                 g = await pg.evaluate("robotDemo.getGame()")
                 ok = (r is None) if exp == 'ia' else (g == exp[4:]) if exp.startswith('jeu:') else (r is not None and exp[1:] in (r.get('say') or ''))
@@ -27,7 +29,8 @@ async def main():
             await b.close()
     finally:
         srv.kill()
-    print(f'\n{len(phrases) - len(fails)} / {len(phrases)} réussies')
+    n = len([p for p in phrases if not p[0].startswith('!')])
+    print(f'\n{n - len(fails)} / {n} réussies')
     sys.exit(1 if fails else 0)
 
 asyncio.run(main())

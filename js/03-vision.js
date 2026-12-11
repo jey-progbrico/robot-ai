@@ -55,7 +55,7 @@ function trackLoop(now = performance.now()) {
       else if (!awake && mode === 'sleep') { if (!deepSleep) wake(); }
       else stim();
       if (!eye.faceSince || away > 3000) eye.faceSince = now;
-      eye.faceSeen = now; lastFace = { x: eye.tx, size: f.w, t: now };
+      eye.faceSeen = now; lastFace = { x: eye.tx, y: eye.ty, size: f.w, t: now };
       followStep();
       if (f.bs) noteMouth(f.bs, now);
       if (awake && f.bs && (cfg.seeExpr || game)) reactExpression(f.bs, now);

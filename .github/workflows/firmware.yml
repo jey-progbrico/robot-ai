@@ -19,9 +19,13 @@ jobs:
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli lib install "Adafruit NeoPixel"
+      - name: Tester le suivi de rotation (sur l'ordinateur de GitHub)
+        run: |
+          g++ -O2 -o test_pan firmware/tests/test_pan.cpp && ./test_pan
       - name: Compiler
         run: |
-          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=huge_app --output-dir build firmware/belze-corps
+          # min_spiffs : deux emplacements de 1,9 Mo, pour pouvoir se mettre à jour par le Wi-Fi
+          arduino-cli compile --fqbn esp32:esp32:esp32:PartitionScheme=min_spiffs --output-dir build firmware/belze-corps
           ls -la build
       - name: Fichier unique à installer
         run: |
@@ -29,18 +33,23 @@ jobs:
           python3 -m esptool --chip esp32 merge_bin -o flash/belze-corps.bin --flash_mode dio --flash_freq 40m --flash_size 4MB \
             0x1000 build/belze-corps.ino.bootloader.bin 0x8000 build/belze-corps.ino.partitions.bin \
             0xe000 "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -1)" 0x10000 build/belze-corps.ino.bin
-          VERSION=$(grep -oP '#define VERSION "\K[^"]+' firmware/belze-corps/belze-corps.ino)
+          cp build/belze-corps.ino.bin flash/belze-corps-ota.bin
+          VERSION=$(grep -oP '#define VERSION "\K[^"]+' firmware/belze-corps/version.h)
           python3 - "$VERSION" <<'PY'
-          import json, sys
+          import json, sys, hashlib, os
           v = sys.argv[1]
           json.dump({"name": "Belzé — corps", "version": v, "new_install_prompt_erase": True,
                      "builds": [{"chipFamily": "ESP32", "parts": [{"path": "belze-corps.bin", "offset": 0}]}]},
                     open("flash/manifest.json", "w"), ensure_ascii=False, indent=2)
+          # pour la mise à jour par Wi-Fi : l'appli lit ce fichier et donne l'empreinte au corps
+          ota = open("flash/belze-corps-ota.bin", "rb").read()
+          json.dump({"version": v, "fichier": "belze-corps-ota.bin", "taille": len(ota), "md5": hashlib.md5(ota).hexdigest()},
+                    open("flash/ota.json", "w"), ensure_ascii=False, indent=2)
           PY
           ls -la flash
       - name: Enregistrer dans le dépôt
         run: |
           git config user.name "Jérémy Courjeau"
           git config user.email "jey-progbrico@users.noreply.github.com"
-          git add flash/belze-corps.bin flash/manifest.json
+          git add flash/belze-corps.bin flash/belze-corps-ota.bin flash/manifest.json flash/ota.json
           git diff --cached --quiet || (git commit -m "Programme du corps compilé" && git push)

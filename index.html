@@ -115,6 +115,8 @@
   .pad-row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
   .blog { margin: 0; padding: 12px 14px; font: 12.5px/1.5 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; min-height: 40px; }
   #bodyPanel.off { opacity: .45; pointer-events: none; }
+  .bzones { display: flex; gap: 6px; } .bzones i { width: 12px; height: 12px; border-radius: 50%; background: #2B3038; } .bzones i.on { background: var(--eye); }
+  #bMajBtn.hot { color: var(--eye); font-weight: 600; }
   #memCats .mem-cat { margin-bottom: 8px; } #memCats { margin-bottom: 22px; }
   .mem-cat > summary { list-style: none; } .mem-cat > summary::-webkit-details-marker { display: none; }
   .mem-cat > summary .sx-lbl::after { content: '›'; display: inline-block; margin-left: 8px; color: var(--muted); transition: transform .2s; } .mem-cat[open] > summary .sx-lbl::after { transform: rotate(90deg); }
@@ -608,48 +610,73 @@
       <button class="sx-row sx-link" id="bleBtn">Connecter le corps<span class="sx-val" id="bleState">non connecté</span></button>
       <label class="sx-row"><span class="sx-lbl">Corps virtuel<br><span class="hint">pour tout essayer sans le robot : les commandes s’affichent plus bas</span></span><input type="checkbox" class="sw" id="cfgBodySim"></label>
     </div>
-    <p class="sx-foot">Le corps apparaît sous le nom « Belze-Corps ». Pas encore programmé ? Depuis un ordinateur, ouvre <a href="/flash/" target="_blank" rel="noopener">belzebuth.vercel.app/flash</a>.</p>
+    <p class="sx-foot">La prison apparaît sous le nom « Belze-Corps ». Programme pas encore installé ? Depuis un ordinateur, ouvre <a href="/flash/" target="_blank" rel="noopener">belzebuth.vercel.app/flash</a> (une seule fois : ensuite, il se met à jour par le Wi-Fi).</p>
 
     <div id="bodyPanel">
     <div class="sx-gh">État</div>
     <div class="sx-group">
       <div class="sx-row"><span class="sx-lbl">Batterie</span><span class="sx-val" id="bBat">–</span></div>
-      <div class="sx-row"><span class="sx-lbl">Capteurs de bord</span><span class="sx-val" id="bEdge">–</span></div>
+      <div class="sx-row"><span class="sx-lbl">Téléphone</span><span class="sx-val" id="bTel">–</span></div>
+      <div class="sx-row"><span class="sx-lbl">Rotation</span><span class="sx-val" id="bPan">–</span></div>
+      <div class="sx-row"><span class="sx-lbl">Inclinaison</span><span class="sx-val" id="bIncl">–</span></div>
+      <div class="sx-row"><span class="sx-lbl">Zones tactiles</span><span class="sx-val bzones" id="bZones"><i></i><i></i><i></i><i></i><i></i></span></div>
       <div class="sx-row"><span class="sx-lbl">Programme</span><span class="sx-val" id="bVer">–</span></div>
     </div>
+
+    <div class="sx-gh">Mise à jour par Wi-Fi</div>
+    <div class="sx-group">
+      <label class="sx-row sx-field"><span>Nom du Wi-Fi de la maison</span><input id="bWifiNom" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <label class="sx-row sx-field"><span>Mot de passe du Wi-Fi</span><input id="bWifiMdp" type="password" autocomplete="off"></label>
+      <div class="sx-row"><button class="sx-pill" id="bWifiSend">Envoyer au corps</button><button class="sx-pill" id="bWifiTest">Essayer</button><span class="sx-val" id="bWifiState"></span></div>
+      <button class="sx-row sx-link" id="bMajBtn">Mettre à jour le corps<span class="sx-val" id="bMajState"></span></button>
+    </div>
+    <p class="sx-foot">Le Wi-Fi est gardé dans ce téléphone et dans le corps, nulle part ailleurs. Le corps ne s’en sert que pendant une mise à jour (environ une minute), puis le coupe.</p>
 
     <div class="sx-gh">Essayer (garde le doigt appuyé)</div>
     <div class="sx-group pad">
       <div class="pad-grid">
-        <span></span><button data-pad="av" aria-label="Avancer">▲</button><span></span>
-        <button data-pad="tg" aria-label="Tourner à gauche">◀</button><button data-pad="st" aria-label="Stop">■</button><button data-pad="td" aria-label="Tourner à droite">▶</button>
-        <span></span><button data-pad="ar" aria-label="Reculer">▼</button><span></span>
+        <span></span><button data-pad="h" aria-label="Lever le sceau">▲</button><span></span>
+        <button data-pad="g" aria-label="Tourner vers ta gauche">◀</button><button data-pad="st" aria-label="Stop">■</button><button data-pad="d" aria-label="Tourner vers ta droite">▶</button>
+        <span></span><button data-pad="b" aria-label="Baisser le sceau">▼</button><span></span>
       </div>
-      <div class="pad-row"><button class="sx-pill" data-act="quart">Quart de tour</button><button class="sx-pill" data-act="tour">Tour complet</button><button class="sx-pill" data-act="danse">Danser</button></div>
+      <div class="pad-row"><button class="sx-pill" data-bsend="PAN 0">Face</button><button class="sx-pill" data-bsend="GESTE oui">Oui</button><button class="sx-pill" data-bsend="GESTE non">Non</button><button class="sx-pill" data-bsend="GESTE danse">Danser</button><button class="sx-pill" data-bsend="GESTE boude">Bouder</button></div>
     </div>
 
-    <div class="sx-gh">Sécurité</div>
+    <div class="sx-gh">Étalonnage (une fois, après le montage)</div>
     <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">S’arrêter au bord de la table</span><input type="checkbox" class="sw" data-bcfg="bord"></label>
-      <label class="sx-row"><span class="sx-lbl">Capteurs inversés<br><span class="hint">si « vide » s’affiche alors qu’il est posé sur la table</span></span><input type="checkbox" class="sw" data-bcfg="bordInv"></label>
-      <label class="sx-row"><span class="sx-lbl">Mesure de la batterie câblée<br><span class="hint">2 résistances vers GPIO 34 (voir le guide de câblage)</span></span><input type="checkbox" class="sw" data-bcfg="bat"></label>
+      <label class="sx-row"><span class="sx-lbl">1. Inverser la rotation<br><span class="hint">si ◀ le fait tourner vers ta droite quand tu es en face</span></span><input type="checkbox" class="sw" data-bcfg="panInv"></label>
+      <label class="sx-row"><span class="sx-lbl">2. Inverser l’inclinaison<br><span class="hint">si ▲ baisse le sceau au lieu de le lever</span></span><input type="checkbox" class="sw" data-bcfg="inclInv"></label>
+      <div class="sx-row"><span class="sx-lbl">3. Trouver le repère de rotation<br><span class="hint">il tourne doucement jusqu’à la grande fente du disque</span></span><button class="sx-pill" data-bsend="ZERO">Chercher</button><span class="sx-val" id="bZeroState"></span></div>
+      <div class="sx-row"><span class="sx-lbl">4. La face<br><span class="hint">avec ◀ ▶, tourne-le jusqu’à ce qu’il te regarde</span></span><button class="sx-pill" data-bsend="CAL FACE">C’est la face</button></div>
+      <div class="sx-row"><span class="sx-lbl">5. Inclinaison<br><span class="hint">avec ▼, descends le sceau tout en bas sans forcer, puis avec ▲ monte-le bien droit</span></span><button class="sx-pill" data-bsend="CAL BAS">Il est en bas</button><button class="sx-pill" data-bsend="CAL DROIT">Il est droit</button></div>
+      <div class="sx-row"><span class="sx-val" id="bCalState"></span></div>
+      <label class="sx-row"><span class="sx-lbl">6. Chercher le repère tout seul à l’allumage</span><input type="checkbox" class="sw" data-bcfg="auto"></label>
+    </div>
+
+    <div class="sx-gh">Toucher</div>
+    <div class="sx-group">
+      <div class="sx-row"><span class="sx-val">peu sensible</span><input type="range" id="bSeuil" min="4" max="40" step="1"><span class="sx-val">très sensible</span></div>
+      <label class="sx-row"><span class="sx-lbl">Réagir seul sans l’appli<br><span class="hint">sans téléphone connecté, il se tourne vers la zone touchée</span></span><input type="checkbox" class="sw" data-bcfg="reflexe"></label>
+      <label class="sx-row"><span class="sx-lbl">Capteur du téléphone inversé<br><span class="hint">si « posé » s’affiche alors qu’il n’y a rien sur le sceau</span></span><input type="checkbox" class="sw" data-bcfg="telInv"></label>
+      <label class="sx-row"><span class="sx-lbl">Mesure de la batterie câblée</span><input type="checkbox" class="sw" data-bcfg="bat"></label>
     </div>
 
     <div class="sx-gh">Vie</div>
     <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Bouger avec ses émotions<br><span class="hint">il se dandine quand il est content, sursaute quand il est surpris</span></span><input type="checkbox" class="sw" id="cfgBodyAuto"></label>
-      <label class="sx-row"><span class="sx-lbl">LED selon ses émotions</span><input type="checkbox" class="sw" id="cfgBodyLeds"></label>
-      <label class="sx-row"><span class="sx-lbl">Me suivre<br><span class="hint">il tourne vers ton visage et s’approche</span></span><input type="checkbox" class="sw" id="bFollow"></label>
+      <label class="sx-row"><span class="sx-lbl">Bouger avec ses émotions<br><span class="hint">hoche, boude, se tourne vers la zone touchée</span></span><input type="checkbox" class="sw" id="cfgBodyAuto"></label>
+      <label class="sx-row"><span class="sx-lbl">Lumières selon ses émotions</span><input type="checkbox" class="sw" id="cfgBodyLeds"></label>
+      <label class="sx-row"><span class="sx-lbl">Te suivre du regard<br><span class="hint">la prison tourne vers ton visage</span></span><input type="checkbox" class="sw" id="bFollow"></label>
+      <label class="sx-row"><span class="sx-lbl">Inverser le suivi<br><span class="hint">s’il tourne du mauvais côté</span></span><input type="checkbox" class="sw" id="bFollowInv"></label>
     </div>
-    <div class="sx-gh">Luminosité des LED</div>
+    <div class="sx-gh">Luminosité</div>
     <div class="sx-group"><div class="sx-row"><span class="sx-val">faible</span><input type="range" id="bLum" min="5" max="200" step="5"><span class="sx-val">forte</span></div></div>
-    <div class="sx-group">
-      <label class="sx-row"><span class="sx-lbl">Servo de tête monté</span><input type="checkbox" class="sw" data-bcfg="servo"></label>
-      <div class="sx-row" id="headRow"><span class="sx-val">bas</span><input type="range" id="bHead" min="0" max="180" step="5" value="90"><span class="sx-val">haut</span></div>
-    </div>
 
-    <div class="sx-gh">Dernières commandes</div>
-    <div class="sx-group"><pre id="bLog" class="blog">–</pre></div>
+    <div class="sx-gh">Dépannage</div>
+    <div class="sx-group">
+      <label class="sx-row"><span class="sx-lbl">Mesures des capteurs en direct</span><input type="checkbox" class="sw" id="bDiag"></label>
+      <pre id="bDiagOut" class="blog" hidden></pre>
+      <pre id="bLog" class="blog">–</pre>
+    </div>
     <p class="sx-foot">Câblage, broches et pièces : <a href="https://github.com/jey-progbrico/robot-ai/blob/main/firmware/CABLAGE.md" target="_blank" rel="noopener">guide de câblage</a>.</p>
     </div>
   </div></section>

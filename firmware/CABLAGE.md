@@ -1,61 +1,75 @@
-# Câblage du corps de Belzé (V5.1 / V6)
+# Câblage de la prison de Belzé (corps V8)
 
-Le schéma complet, fil à fil, est à la **page 9 du manuel de montage** (`Manuel_Montage_Louis_V5-1.pdf`).
-Ce guide reprend les broches utilisées par le programme, et ajoute la **mesure de la batterie** (facultative).
+Programme : `firmware/belze-corps/corps.cpp` (version dans `version.h`).
+Carte : **ESP32 DevKit V1, 30 broches**, collée dans le noyau (puce et prise USB-C côté paroi, prise en bas, broches vers le centre).
 
-## Broches de l'ESP32 (DevKit V1, 30 broches)
+## Broches de l'ESP32
 
-| Élément | Broche du composant | Broche ESP32 | Remarque |
-|---|---|---|---|
-| Moteur **gauche** (L9110S, sortie MOTOR A) | A-1A | **GPIO 25** | |
-| | A-1B | **GPIO 26** | |
-| Moteur **droit** (L9110S, sortie MOTOR B) | B-1A | **GPIO 27** | |
-| | B-1B | **GPIO 14** | |
-| L9110S | VCC | +7,4 V **après l'interrupteur** | moteurs 6 V : le programme les bride à 75 % |
-| L9110S | GND | masse commune | |
-| 8 LED WS2812B | DIN | **GPIO 13** | avec une résistance de 330 Ω en série |
-| 8 LED WS2812B | 5V / GND | sortie 5 V du step-down / masse | |
-| Capteur de bord **gauche** (TCRT5000) | DO | **GPIO 32** | |
-| Capteur de bord **droit** (TCRT5000) | DO | **GPIO 33** | |
-| 2 × TCRT5000 | VCC | **3V3** de l'ESP32 | ⚠️ jamais sur le 5 V |
-| Batterie (facultatif) | point milieu du pont | **GPIO 34** | voir ci-dessous |
-| Servo de tête (facultatif) | signal | **GPIO 18** | à activer dans Réglages › Corps |
-| ESP32 | 5V (VIN) / GND | sortie 5 V du step-down / masse | |
+Vue de face (puce visible), prise USB en bas. « Gauche » = colonne qui commence par D23, « droite » = colonne qui commence par EN.
 
-Gauche et droite : vus depuis la place du conducteur (le robot de dos).
-Toutes les masses (GND) sont reliées ensemble.
+| N° | Gauche | Branché sur | Droite | Branché sur |
+|---|---|---|---|---|
+| 1 | D23 | TCRT5000 du sceau, sortie **DO** (téléphone posé) | EN | — (bouton reset) |
+| 2 | D22 | transistor de l'**ambiance bleue** | VP = 36 | codeur du moteur d'inclinaison **voie A** |
+| 3 | TX0 | — (laisser libre : programmation) | VN = 39 | codeur du moteur d'inclinaison **voie B** |
+| 4 | RX0 | — (laisser libre : programmation) | D34 | fourche **C0005** (disque de rotation), sortie |
+| 5 | D21 | transistor de l'**ambiance rouge** | D35 | fourche **C0012** (zéro de l'inclinaison, réservée) |
+| 6 | D19 | L9110S **B-IB** (moteur d'inclinaison C0007) | D32 | **batterie** (point milieu du pont 100 kΩ / 47 kΩ) |
+| 7 | D18 | L9110S **B-IA** | D33 | zone tactile **5** |
+| 8 | D5 | 74HC595 **SH_CP** (horloge, patte 11) | D25 | L9110S **A-IA** (moteur de rotation N20) |
+| 9 | TX2 = 17 | 74HC595 **DS** (données, patte 14) | D26 | L9110S **A-IB** |
+| 10 | RX2 = 16 | barrette de 8 LED, **DIN** (330 Ω en série) | D27 | zone tactile **4** |
+| 11 | D4 | zone tactile **1** | D14 | zone tactile **3** |
+| 12 | D2 | réserve | D12 | réserve (à éviter : gêne le démarrage) |
+| 13 | D15 | 74HC595 **ST_CP** (verrou, patte 12) | D13 | zone tactile **2** |
+| 14 | GND | masse commune | GND | masse commune |
+| 15 | 3V3 | + 3,3 V : TCRT5000, fourches, **codeur** | VIN | + 5 V de l'abaisseur C0103 |
 
-## Mesure de la batterie (facultatif)
+⚠️ **Le codeur, les fourches et le TCRT5000 se branchent sur le 3V3, jamais sur le 5 V** : leurs sorties arrivent directement dans l'ESP32, qui ne supporte pas plus de 3,3 V.
 
-L'ESP32 ne supporte que 3,3 V sur ses broches : on divise la tension de la batterie (jusqu'à 8,4 V) avec deux résistances.
+## Alimentation
+
+- Batterie 2S (6,4 à 8,4 V) → BMS → **interrupteur KCD11** → L9110S (VCC) et abaisseur C0103.
+- Abaisseur C0103 réglé sur **5 V** → VIN de l'ESP32 et barrette de LED (5V).
+- **Toutes les masses ensemble** (BMS P−, L9110S, abaisseur, ESP32, barrette, 74HC595, capteurs).
+- Ne branche **jamais** l'USB de l'ESP32 quand l'interrupteur est sur MARCHE.
+
+## Mesure de la batterie
 
 ```
-+7,4 V (après l'interrupteur) ──[ R1 ]──┬──[ R2 ]── GND
-                                        │
-                                     GPIO 34
++ batterie (après l'interrupteur) ──[ 100 kΩ ]──┬──[ 47 kΩ ]── GND
+                                                │
+                                             GPIO 32
 ```
+Autres paires possibles (réglage « pont » = rapport × 1000) : 20 kΩ + 10 kΩ (3000), 47 kΩ + 22 kΩ (3136).
 
-- **Idéal : R1 = 100 kΩ et R2 = 47 kΩ** (rapport 3,13, réglé par défaut dans le programme).
-- D'autres paires conviennent, du moment que **R1 vaut environ 2 à 2,5 fois R2** et que les deux font **au moins 10 kΩ** :
-  20 kΩ + 10 kΩ, 47 kΩ + 22 kΩ, 22 kΩ + 10 kΩ…
-  Avec une autre paire que 100k/47k, le rapport est (R1 + R2) / R2 : il se règle dans le programme (`CFG pont 3.0` par exemple).
-- **Où en trouver :** sur n'importe quelle vieille carte électronique (box, télécommande, chargeur…). Les petites résistances CMS sont difficiles à dessouder ; préfère les résistances « à pattes ». Mesure-les au multimètre (position Ω) avant de les souder.
-- Sans ces résistances, tout marche quand même : coupe simplement « Mesure de la batterie câblée » dans Réglages › Corps.
+## Petites LED (74HC595)
 
-## Avant le premier essai
+| Sortie du 595 | Patte | LED |
+|---|---|---|
+| Q0 | 15 | sous la zone 1 |
+| Q1 | 1 | sous la zone 2 |
+| Q2 | 2 | sous la zone 3 |
+| Q3 | 3 | sous la zone 4 |
+| Q4 | 4 | sous la zone 5 |
+| Q5 à Q7 | 5 à 7 | LED de décor |
 
-1. Règle le step-down sur **5,0 V au multimètre**, avant de brancher quoi que ce soit dessus.
-2. Vérifie au multimètre : rouge = +, noir = −, à chaque premier branchement.
-3. Installe le programme : depuis un ordinateur, ouvre **belzebuth.vercel.app/flash** (interrupteur du robot sur ARRÊT pendant l'USB).
-4. Pose le robot **sur le sol** (pas sur la table) pour les premiers essais des moteurs.
-5. Dans l'app : Réglages › Corps › Connecter, puis le pavé de flèches :
-   - une chenille part à l'envers → « Inverser le moteur » correspondant ;
-   - il tire d'un côté → curseur « Aller droit » ;
-   - « Quart de tour » trop court ou trop long → curseur « Durée d'un quart de tour ».
-6. Capteurs de bord : posé sur la table, l'état doit afficher « table » des deux côtés. Soulève l'avant : « vide ».
-   Sinon, règle la petite vis bleue des TCRT5000 (sensibilité) ou coche « Capteurs inversés ».
+Chaque LED avec **sa résistance** (kit R4, 220 à 470 Ω) vers la masse. 595 : VCC (16) et MR (10) au 3V3, GND (8) et OE (13) à la masse.
 
-## Protocole (pour les curieux)
+## Zones tactiles
 
-Texte, une commande par ligne, par Bluetooth (service UART Nordic), nom `Belze-Corps`.
-Le détail des commandes est en tête de `belze-corps/belze-corps.ino`.
+Un fil par zone, soudé ou scotché sur le papier alu (ou cuivre) collé derrière la pierre. Fils **les plus courts possible**, sans les torsader ensemble. Le programme mesure tout seul la valeur au repos à chaque démarrage : **ne touche pas la prison pendant les 2 premières secondes** après l'allumage.
+
+## Si quelque chose ne répond pas (Réglages › Corps › Dépannage › Mesures des capteurs)
+
+| Ce que tu vois | Ce que ça veut dire |
+|---|---|
+| `f=` ne change jamais quand la prison tourne | fourche C0005 mal branchée, ou le disque ne passe pas dans la fente |
+| `cod=` ne bouge pas quand le sceau monte ou descend | codeur muet : vérifie son 3V3 et sa masse ; s'il ne marche toujours pas, ajoute une résistance de **10 kΩ** entre chaque voie (A, B) et le 3V3 |
+| `cod=` bouge, mais à l'envers | rien à faire : l'étalonnage le comprend tout seul |
+| `tcrt=` ne change pas quand tu poses le téléphone | régler la vis bleue du module TCRT5000 |
+| `t=` : un nombre qui ne baisse pas quand tu touches une zone | fil de la zone décollé de l'alu |
+
+## Messages Bluetooth
+
+Le protocole complet (commandes et messages) est décrit en tête de `firmware/belze-corps/corps.cpp`.

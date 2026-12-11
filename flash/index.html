@@ -29,18 +29,18 @@
 <body>
 <main>
   <h1>Programme du corps de Belzé</h1>
-  <p class="lead">Cette page installe le programme dans la carte ESP32 du robot, directement depuis le navigateur. Rien à installer sur l’ordinateur.</p>
+  <p class="lead">Cette page installe le programme dans la carte ESP32 de la prison de Belzé, directement depuis le navigateur. Rien à installer sur l’ordinateur. <b>Il suffit de le faire une fois</b> : les mises à jour suivantes passent par le Wi-Fi, depuis l’application.</p>
 
   <h2>Ce qu’il te faut</h2>
   <div class="card">
     <div class="row"><b>Un ordinateur avec Chrome ou Edge</b><p>Windows, Mac ou Linux. Un téléphone ne peut pas programmer une carte par USB.</p></div>
     <div class="row"><b>Un câble USB-C qui transmet les données</b><p>Certains câbles ne servent qu’à charger : si la carte n’apparaît pas à l’étape 3, essaie un autre câble.</p></div>
-    <div class="row"><b>La carte ESP32 du robot</b><p>Montée ou non : on peut l’installer avant le câblage.</p></div>
+    <div class="row"><b>La carte ESP32</b><p>Le mieux : avant de refermer le noyau, tant que sa prise USB est accessible.</p></div>
   </div>
 
   <h2>Étapes</h2>
   <div class="card">
-    <div class="row"><span class="num">1</span><b>Interrupteur du robot sur ARRÊT</b><p class="warn">Ne branche jamais l’USB avec la batterie allumée.</p></div>
+    <div class="row"><span class="num">1</span><b>Interrupteur de la prison sur ARRÊT</b><p class="warn">Ne branche jamais l’USB de l’ESP32 avec la batterie allumée.</p></div>
     <div class="row"><span class="num">2</span><b>Branche l’ESP32 sur l’ordinateur</b><p>Avec le câble USB-C. Une petite LED rouge s’allume sur la carte.</p></div>
     <div class="row"><span class="num">3</span><b>Clique sur « Installer »</b><p>Choisis la carte dans la liste (son nom contient souvent <code>CP210x</code>, <code>CH340</code> ou <code>USB Serial</code>), puis « Connexion ». L’installation dure environ une minute.</p></div>
     <div class="install" id="box">
@@ -51,14 +51,14 @@
       </esp-web-install-button>
       <p id="ver" style="color:var(--muted);font-size:14px;margin:12px 0 0"></p>
     </div>
-    <div class="row"><span class="num">4</span><b>Débranche, puis connecte le corps depuis Belzé</b><p>Sur le téléphone : Réglages › Corps › « Connecter le corps ». Il apparaît sous le nom <code>Belze-Corps</code>.</p></div>
+    <div class="row"><span class="num">4</span><b>Débranche, puis connecte le corps depuis Belzé</b><p>Sur le téléphone : Réglages › Corps › « Connecter le corps ». Il apparaît sous le nom <code>Belze-Corps</code>. Dans la même page, entre ton Wi-Fi une fois : c’est lui qui servira aux mises à jour.</p></div>
   </div>
 
   <h2>Si ça ne marche pas</h2>
   <div class="card">
     <div class="row"><b>La carte n’apparaît pas dans la liste</b><p>Essaie un autre câble ou un autre port USB. Sinon, installe le pilote de la puce USB de la carte : <a href="https://www.wch-ic.com/downloads/CH341SER_EXE.html" target="_blank" rel="noopener">CH340</a> ou <a href="https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers" target="_blank" rel="noopener">CP210x</a> (regarde le nom écrit sur la petite puce près du port USB).</p></div>
     <div class="row"><b>Bloqué sur « Connexion… »</b><p>Garde le bouton <code>BOOT</code> de la carte appuyé, clique sur Installer, et relâche quand la progression démarre.</p></div>
-    <div class="row"><b>Mettre à jour plus tard</b><p>Même chose : reviens sur cette page et clique sur Installer. Tes réglages (étalonnage) sont gardés.</p></div>
+    <div class="row"><b>Mettre à jour plus tard</b><p>Dans l’application : Réglages › Corps › « Mettre à jour le corps ». Le corps télécharge tout seul la nouvelle version par le Wi-Fi (environ une minute) et redémarre ; l’étalonnage est gardé. Cette page reste le secours si la carte ne répond plus du tout.</p></div>
   </div>
 </main>
 <script>

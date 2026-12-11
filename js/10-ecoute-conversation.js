@@ -90,7 +90,7 @@ function gameCache() {
       const t0 = performance.now(); let turn = 0;
       while (game === g && performance.now() - t0 < 60000) {
         if (performance.now() - eye.faceSeen < 400) { found = true; endGame(); setEmotion('rire', 2500); eye.hop = performance.now(); if (bodyOn()) bleSend('DA'); await gsay(pick(['Trouvé. Franchement, cache-toi mieux que ça.', 'Je te vois. Tu caches aussi mal que tu chantes.'])); return; }
-        if (bodyOn() && cfg.bodyAuto && turn++ % 6 === 0) bleSend('TD 260');
+        if (bodyOn() && cfg.bodyAuto && turn++ % 10 === 0) bleSend('GESTE cherche');
         eye.tx = Math.sin(performance.now() / 900); await sleepMs(500);
       }
       if (game === g) { endGame(); setEmotion('triste', 2000); await gsay('Je ne te trouve pas. Bon, t’as gagné, sors de là avant que je m’inquiète. Enfin, façon de parler.'); addStar(); }
@@ -115,7 +115,7 @@ function gameDisco() {
         if (e > avg * 1.35 && e > 60 && now - last > 280) {
           last = now; beats++; side = -side; eye.hop = now; eye.tx = side * 0.6;
           if (beats % 4 === 0) { setEmotion(pick(['rire', 'content', 'malicieux', 'amoureux']), 900); pNote(); }
-          if (bodyOn() && cfg.bodyAuto) bleSend(beats % 8 < 6 ? `M ${side * 65} ${-side * 65} 160` : `M ${side * 55} ${side * 55} 160`);
+          bodyBeat(side, beats);
         }
         if (now - t0 > 180000) { endGame(); }
       }, 40);
@@ -125,26 +125,30 @@ function gameDisco() {
   return g;
 }
 function bodyGameVoice(t) {
-  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) { if (!bodyOn()) return { say: 'Mon corps n’est pas branché. Je ne vais pas ramper.' }; bleSend('LIGNE 1'); setEmotion('reflechit', 2000); return { say: 'Je suis ta ligne noire, comme un mouton. Dis stop quand t’en as marre.' }; }
+  if (/(suis|suivre|suit) (la|une) ligne/.test(t)) return { say: 'Je suis enchaîné dans ma prison. Les lignes, je les regarde passer.' };
   return null;
 }
 
 // ---- Commandes vocales du corps (gratuites, traitées par le téléphone) ----
 function bodyVoice(t) {
   t = t.replace(/^(peux.tu |tu peux |est.ce que tu peux |allez |vas.y |va.y )/, '').replace(/ (s.il te plait|stp)$/, '').trim();
-  const dur = /un peu|doucement|legerement/.test(t) ? 400 : /beaucoup|loin|longtemps/.test(t) ? 2000 : 900;
   const deg = (t.match(/(\d+) ?degres?/) || [])[1];
   const ok = (r, say) => ({ say, quick: false, ok: !say, _r: r });
   if (/^(stop|arrete.toi|arrete de bouger|bouge plus|ne bouge plus|on arrete|halte)$/.test(t)) { bodyMove('stop'); return ok(1, ''); }
-  if (/^(avance|en avant|va tout droit|avance un peu|avance beaucoup|avance doucement)/.test(t)) { bodyMove('avancer', dur); return ok(1, ''); }
-  if (/^(recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) { bodyMove('reculer', /va.t.en|eloigne/.test(t) ? 1500 : dur); return ok(1, /va.t.en/.test(t) ? 'Ça va, ça va, je m’en vais. Vexé, mais je m’en vais.' : ''); }
+  if (/^(avance|en avant|va tout droit|avance un peu|avance beaucoup|avance doucement|recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) return ok(1, pick(['Je suis enchaîné dans ma prison, génie. Je tourne, je lève la tête, c’est tout.', 'Avancer ? Avec ces chaînes ? Tu as de l’humour.']));
   if (/^(tourne|pivote)( toi)? (a |vers la )?gauche/.test(t)) { bodyMove('tourner_gauche', 0, +deg || 90); return ok(1, ''); }
   if (/^(tourne|pivote)( toi)? (a |vers la )?droite/.test(t)) { bodyMove('tourner_droite', 0, +deg || 90); return ok(1, ''); }
   if (/^(fais |fait )?(un )?demi.tour/.test(t)) { bodyMove('demi_tour'); return ok(1, ''); }
   if (/^(fais |fait )?(un )?tour( sur toi.meme| complet)?$|^tourne sur toi.meme/.test(t)) { bodyMove('tour_complet'); return ok(1, 'Voilà. J’ai la tête qui tourne, merci.'); }
   if (/^(danse|fais (moi )?une (petite )?danse|tu (sais|peux) danser)/.test(t)) { bodyMove('danser'); setEmotion('rire', 2000); return ok(1, 'Admire. Ça ne se reproduira pas.'); }
-  if (/^(viens|viens (ici|la|me voir|vers moi|par ici))$/.test(t)) { bodyMove('viens_ici'); return ok(1, 'J’arrive, j’arrive. Pas la peine de crier.'); }
-  if (/^(suis.moi|suis moi|tu me suis)/.test(t)) { bodyMove('me_suivre'); return ok(1, 'Je te suis. Comme un chien. Quelle déchéance.'); }
+  if (/^(viens|viens (ici|la|me voir|vers moi|par ici))$/.test(t)) return ok(1, 'Viens, viens… Je suis enchaîné, je te signale. C’est toi qui viens.');
+  if (/^(suis.moi|suis moi|tu me suis|regarde.moi|suis.moi du regard)/.test(t)) { bodyMove('me_suivre'); return ok(1, 'Je te suis des yeux. Comme un gardien. Quelle déchéance.'); }
+  if (/^(regarde|tourne.toi) (devant|en face|vers moi)$|^face$/.test(t)) { bodyMove('regarder_face'); return ok(1, ''); }
+  if (/^(leve|releve|monte) (la tete|ton sceau|les yeux)|^regarde en haut/.test(t)) { bodyMove('lever'); return ok(1, ''); }
+  if (/^(baisse|descends) (la tete|ton sceau|les yeux)|^regarde en bas/.test(t)) { bodyMove('baisser'); return ok(1, ''); }
+  if (/^(fais|fait|dis) (oui|non) (de la tete|avec la tete)/.test(t)) { bodyMove(/non/.test(t) ? 'non' : 'oui'); return ok(1, ''); }
+  if (/^(boude|fais la tete|fais la gueule)$/.test(t)) { bodyMove('boude'); return ok(1, 'Voilà. Je boude. Content ?'); }
+  if (/^(cherche.moi|ou suis.je|tu me vois)$/.test(t)) { bodyMove('chercher'); return ok(1, ''); }
   return null;
 }
 

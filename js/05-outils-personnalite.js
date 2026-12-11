@@ -12,8 +12,8 @@ const TOOLS = [
   { name: 'oublier', description: 'Efface un fait mémorisé.', parameters: { type: 'OBJECT', properties: { fait: { type: 'STRING' } }, required: ['fait'] } },
   { name: 'regarder', description: 'Regarder avec la caméra ce qu’il y a devant toi (Belzé) (pour décrire, pas pour enregistrer).' },
   { name: 'prendre_photo', description: 'Prendre une photo et l’enregistrer dans la galerie du téléphone (quand on te dit « prends une photo »).' },
-  { name: 'se_deplacer', description: 'Fait bouger le corps à chenilles (si on te le demande).',
-    parameters: { type: 'OBJECT', properties: { action: { type: 'STRING', enum: ['avancer','reculer','tourner_gauche','tourner_droite','demi_tour','tour_complet','danser','stop','me_suivre','viens_ici'] }, duree_ms: { type: 'INTEGER', description: 'pour avancer/reculer, 300 à 3000' }, angle: { type: 'INTEGER', description: 'pour tourner, en degrés' } }, required: ['action'] } },
+  { name: 'se_deplacer', description: 'Fait bouger ta prison (si on te le demande) : elle tourne sur elle-même et lève ou baisse ton sceau. Elle ne roule pas.',
+    parameters: { type: 'OBJECT', properties: { action: { type: 'STRING', enum: ['tourner_gauche','tourner_droite','regarder_face','demi_tour','chercher','lever','baisser','oui','non','boude','danser','stop','me_suivre'] }, angle: { type: 'INTEGER', description: 'pour tourner, en degrés' } }, required: ['action'] } },
   { name: 'dormir', description: "Termine la conversation (au revoir, merci c'est tout, tais-toi, dors)." }
 ];
 let cardTimer = null, timerInt = null, wantSleep = false, quickEnd = false, endAt = 0;

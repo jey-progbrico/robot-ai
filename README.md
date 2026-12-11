@@ -62,6 +62,8 @@ MIT © 2026 SOBRIK
 
 ## Corps (ESP32)
 
-- Programme : `firmware/belze-corps/belze-corps.ino` (compilé automatiquement par GitHub à chaque modification). Version 1.1 : mode suivi de ligne (`LIGNE 1`).
-- Installation depuis un ordinateur avec Chrome ou Edge : **https://belzebuth.vercel.app/flash/**
-- Câblage : `firmware/CABLAGE.md`. Le corps « Veilleur » (tête qui monte et pivote) demandera un nouveau programme.
+- Corps actuel : **la prison** (V8, socle de table) : rotation sur elle-même (N20 + disque à fenêtres), sceau qui s'incline (moteur à vis sans fin avec codeur), 5 zones tactiles, téléphone posé détecté, barrette de 8 LED, ambiance rouge et bleue, petites LED par 74HC595.
+- Programme : `firmware/belze-corps/corps.cpp` (version dans `version.h`), compilé automatiquement par GitHub à chaque modification ; le suivi de la rotation (`pan.h`) est testé sur ordinateur (`firmware/tests/test_pan.cpp`).
+- Première installation depuis un ordinateur avec Chrome ou Edge : **https://belzebuth.vercel.app/flash/**
+- Mises à jour suivantes **par le Wi-Fi** : Réglages › Corps › « Mettre à jour le corps » (le site publie `flash/ota.json` avec la version et l'empreinte MD5 ; le corps télécharge `flash/belze-corps-ota.bin` et vérifie l'empreinte).
+- Câblage : `firmware/CABLAGE.md`.
