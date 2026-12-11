@@ -18,7 +18,7 @@ jobs:
         run: |
           arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
           arduino-cli core install esp32:esp32@3.0.7 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
-          arduino-cli lib install "Adafruit NeoPixel"
+          arduino-cli lib install "Adafruit NeoPixel" "NimBLE-Arduino@2.5.2"
       - name: Tester le suivi de rotation (sur l'ordinateur de GitHub)
         run: |
           g++ -O2 -o test_pan firmware/tests/test_pan.cpp && ./test_pan

@@ -73,3 +73,5 @@ Un fil par zone, soudé ou scotché sur le papier alu (ou cuivre) collé derriè
 ## Messages Bluetooth
 
 Le protocole complet (commandes et messages) est décrit en tête de `firmware/belze-corps/corps.cpp`.
+
+Bibliothèques : Adafruit NeoPixel, NimBLE-Arduino 2.5.2 (Bluetooth léger : le programme occupe environ 70 % de sa place, dont seulement 36 ko pour le code de Belzé lui-même).

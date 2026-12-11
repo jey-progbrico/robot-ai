@@ -25,10 +25,7 @@
 //   WIFI …, MAJ …, CFG …, DIAG …, ERREUR …
 // ============================================================================
 #include <Arduino.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
-#include <BLE2902.h>
+#include <NimBLEDevice.h>   // Bluetooth léger (bibliothèque NimBLE-Arduino 2.5.2) : laisse de la place pour la suite
 #include <Preferences.h>
 #include <Adafruit_NeoPixel.h>
 #include <WiFi.h>
@@ -107,8 +104,8 @@ void reglagesUsine() {
 #define UART_SERVICE "6e400001-b5a3-f393-e0a9-e50e24dcca9e"
 #define UART_RX      "6e400002-b5a3-f393-e0a9-e50e24dcca9e"   // téléphone → corps
 #define UART_TX      "6e400003-b5a3-f393-e0a9-e50e24dcca9e"   // corps → téléphone
-BLEServer *serveur = nullptr;
-BLECharacteristic *txChar = nullptr;
+NimBLEServer *serveur = nullptr;
+NimBLECharacteristic *txChar = nullptr;
 volatile bool connecte = false;
 bool etaitConnecte = false;
 unsigned long dernierContactAppli = 0;
@@ -127,13 +124,14 @@ void envoyer(const String &msg) {
     delay(3);
   }
 }
-class RappelsServeur : public BLEServerCallbacks {
-  void onConnect(BLEServer *s) override { connecte = true; }
-  void onDisconnect(BLEServer *s) override { connecte = false; }
+class RappelsServeur : public NimBLEServerCallbacks {
+  void onConnect(NimBLEServer *s, NimBLEConnInfo &info) override { connecte = true; }
+  void onDisconnect(NimBLEServer *s, NimBLEConnInfo &info, int raison) override { connecte = false; }
 };
-class RappelsReception : public BLECharacteristicCallbacks {
-  void onWrite(BLECharacteristic *c) override {
-    String v = String(c->getValue().c_str());
+class RappelsReception : public NimBLECharacteristicCallbacks {
+  void onWrite(NimBLECharacteristic *c, NimBLEConnInfo &info) override {
+    std::string brut = c->getValue();
+    String v = String(brut.c_str());
     for (unsigned i = 0; i < v.length(); i++) {
       char ch = v[i];
       if (ch == '\n' || ch == '\r') {
@@ -817,20 +815,21 @@ void setup() {
   if (aInc && reg("inclK") != 0) { pointsBas = (int32_t)lroundf(-(id - reg("inclMin")) * inclK()); incOk = true; dernierIncSauve = id; }
   // Bluetooth
   fileCommandes = xQueueCreate(12, sizeof(Ligne));
-  BLEDevice::init("Belze-Corps");
-  BLEDevice::setMTU(185);
-  serveur = BLEDevice::createServer();
+  NimBLEDevice::init("Belze-Corps");
+  NimBLEDevice::setMTU(185);
+  serveur = NimBLEDevice::createServer();
   serveur->setCallbacks(new RappelsServeur());
-  BLEService *svc = serveur->createService(UART_SERVICE);
-  txChar = svc->createCharacteristic(UART_TX, BLECharacteristic::PROPERTY_NOTIFY);
-  txChar->addDescriptor(new BLE2902());
-  BLECharacteristic *rx = svc->createCharacteristic(UART_RX, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
+  serveur->advertiseOnDisconnect(true);                 // se remontre tout seul après une déconnexion
+  NimBLEService *svc = serveur->createService(UART_SERVICE);
+  txChar = svc->createCharacteristic(UART_TX, NIMBLE_PROPERTY::NOTIFY);
+  NimBLECharacteristic *rx = svc->createCharacteristic(UART_RX, NIMBLE_PROPERTY::WRITE | NIMBLE_PROPERTY::WRITE_NR);
   rx->setCallbacks(new RappelsReception());
   svc->start();
-  BLEAdvertising *pub = BLEDevice::getAdvertising();
+  NimBLEAdvertising *pub = NimBLEDevice::getAdvertising();
+  pub->setName("Belze-Corps");
   pub->addServiceUUID(UART_SERVICE);
-  pub->setScanResponse(true);
-  BLEDevice::startAdvertising();
+  pub->enableScanResponse(true);
+  pub->start();
   animationVeille();
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_TOUCHPAD) { reveils++; animationInvocation(); }
   Serial.println(String("Belze-Corps ") + VERSION + " pret");
@@ -847,7 +846,7 @@ void loop() {
   if (!connecte && etaitConnecte) {
     etaitConnecte = false; arretRot(); arretInc(); nbGeste = 0;   // téléphone perdu : on s'arrête
     animationVeille();
-    delay(200); BLEDevice::startAdvertising();
+    delay(200); NimBLEDevice::getAdvertising()->start();
   }
   if (now - t10 >= 10) { t10 = now; boucleRotation(); boucleInclinaison(); boucleGeste(); }
   if (now - t20 >= 20) { t20 = now; boucleTouches(); boucleTelephone(); boucleLumieres(); }
