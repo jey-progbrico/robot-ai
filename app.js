@@ -2997,7 +2997,7 @@ function bodyVoice(t) {
   const deg = (t.match(/(\d+) ?degres?/) || [])[1];
   const ok = (r, say) => ({ say, quick: false, ok: !say, _r: r });
   if (/^(stop|arrete.toi|arrete de bouger|bouge plus|ne bouge plus|on arrete|halte)$/.test(t)) { bodyMove('stop'); return ok(1, ''); }
-  if (/^(avance|en avant|va tout droit|avance un peu|avance beaucoup|avance doucement|recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) return ok(1, pick(['Je suis enchaîné dans ma prison, génie. Je tourne, je lève la tête, c’est tout.', 'Avancer ? Avec ces chaînes ? Tu as de l’humour.']));
+  if (/^(avance|en avant|va tout droit|avance un peu|avance beaucoup|avance doucement|recule|en arriere|va.t.en|eloigne.toi|pousse.toi)/.test(t)) return ok(1, pick(['Je suis enchaîné dans ma prison, génie. Je tourne, je lève la tête, c’est tout.', 'Avancer ? Enchaîné comme je suis ? Tu as de l’humour.']));
   if (/^(tourne|pivote)( toi)? (a |vers la )?gauche/.test(t)) { bodyMove('tourner_gauche', 0, +deg || 90); return ok(1, ''); }
   if (/^(tourne|pivote)( toi)? (a |vers la )?droite/.test(t)) { bodyMove('tourner_droite', 0, +deg || 90); return ok(1, ''); }
   if (/^(fais |fait )?(un )?demi.tour/.test(t)) { bodyMove('demi_tour'); return ok(1, ''); }
