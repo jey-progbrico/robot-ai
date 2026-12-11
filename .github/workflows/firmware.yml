@@ -52,4 +52,4 @@ jobs:
           git config user.name "Jérémy Courjeau"
           git config user.email "jey-progbrico@users.noreply.github.com"
           git add flash/belze-corps.bin flash/belze-corps-ota.bin flash/manifest.json flash/ota.json
-          git diff --cached --quiet || (git commit -m "Programme du corps compilé" && git push)
+          git diff --cached --quiet || (git commit -m "Programme du corps compilé" && git pull --rebase && git push)
