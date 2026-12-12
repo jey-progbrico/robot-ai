@@ -107,7 +107,7 @@ ${mem}`;
 }
 let livePaidNext = false;
 async function startSession(firstText = '') {
-  if (!cfg.apiKey && !cfg.keyFree && !cfg.groqKey && !(cfg.llm !== 'off' && store.get('belze.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
+  if (!hasBrain() && !(cfg.llm !== 'off' && store.get('belze.llmReady', false))) { openSettings(); setStatus('Pas de clé, pas de cerveau : ajoute-la dans les réglages'); return; }
   if (ws || eco.on) return;
  
   if ((cfg.eco || (!cfg.keyFree && !cfg.apiKey)) && SR) return startEco(firstText);

@@ -289,7 +289,7 @@
     </div>
     <p class="sx-foot">Éco : le vieux Moisi parle depuis le téléphone, presque gratuit. Direct : Belzébuth, par Gemini Live, sur tes clés. La flamme en haut à gauche bascule de l’un à l’autre.</p>
     <div class="sx-gh">Ordre d’essai</div>
-    <div class="sx-group sx-text">Téléphone → clé Gemini gratuite → Groq → clé payante en dernier recours, sous ton plafond.</div>
+    <div class="sx-group sx-text">Téléphone → Serveur perso (si en premier) → Gemini gratuit → Groq → Cerebras → clé payante en dernier recours, sous ton plafond.</div>
     <div class="sx-gh">Clé Gemini gratuite · prioritaire</div>
     <div class="sx-group">
       <div class="sx-row"><input class="sx-key" id="cfgKeyFree" data-key="keyFree" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgKeyFree">Coller</button></div>
@@ -302,6 +302,12 @@
       <a class="sx-row sx-link" href="https://console.groq.com/keys" target="_blank" rel="noopener">Créer la clé Groq ↗<span class="sx-val">sans carte bancaire</span></a>
       <button class="sx-row sx-danger" data-clear="groqKey">Effacer cette clé</button>
     </div>
+    <div class="sx-gh">Clé Cerebras · secours gratuit ultra-rapide</div>
+    <div class="sx-group">
+      <div class="sx-row"><input class="sx-key" id="cfgCerebras" data-key="cerebrasKey" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgCerebras">Coller</button></div>
+      <a class="sx-row sx-link" href="https://cloud.cerebras.ai/" target="_blank" rel="noopener">Créer la clé Cerebras ↗<span class="sx-val">gratuit, sans carte</span></a>
+      <button class="sx-row sx-danger" data-clear="cerebrasKey">Effacer cette clé</button>
+    </div>
     <div class="sx-gh">Clé Gemini payante · dernier recours</div>
     <div class="sx-group">
       <div class="sx-row"><input class="sx-key" id="cfgKey" data-key="apiKey" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgKey">Coller</button></div>
@@ -313,14 +319,30 @@
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Gemini</span><select id="cfgGeminiModel"></select></label>
       <label class="sx-row"><span class="sx-lbl">Groq</span><select id="cfgGroqModel"></select></label>
+      <label class="sx-row"><span class="sx-lbl">Cerebras</span><select id="cfgCerebrasModel"></select></label>
       <button class="sx-row sx-link" id="modelsRefresh">Actualiser la liste<span class="sx-val">depuis tes clés</span></button>
     </div>
     <p class="sx-foot">« Automatique » garde l’ordre le moins cher. Prix pour 1 million de mots-clés (entrée / sortie), payés seulement avec la clé payante.</p>
+    <div class="sx-gh">Serveur IA perso · Google Colab ou PC</div>
+    <div class="sx-group" id="customAiList"></div>
+    <div class="sx-group" id="customAiBox">
+      <a class="sx-row sx-link" href="https://colab.research.google.com/github/jey-progbrico/robot-ai/blob/main/outils/colab-cerveau.ipynb" target="_blank" rel="noopener">Ouvrir le notebook Google Colab ↗<span class="sx-val">GPU gratuit / Pro</span></a>
+      <div class="sx-row"><input class="sx-key" id="cfgCustomUrl" data-key="customAiUrl" type="url" autocomplete="off" placeholder="https://xxxx.trycloudflare.com"><button class="sx-pill paste" data-for="cfgCustomUrl">Coller</button></div>
+      <label class="sx-row"><span class="sx-lbl">Modèle</span><input class="sx-txt" id="cfgCustomModel" type="text" autocomplete="off" placeholder="ex. qwen2.5:7b (auto si vide)"></label>
+      <div class="sx-row"><input class="sx-key" id="cfgCustomKey" data-key="customAiKey" type="password" autocomplete="off"><button class="sx-pill paste" data-for="cfgCustomKey">Coller</button></div>
+      <button class="sx-row sx-link" id="customAiTest">Tester la connexion<span class="sx-val" id="customAiState"></span></button>
+      <button class="sx-row sx-danger" id="customAiClear">Effacer le serveur perso</button>
+    </div>
+    <p class="sx-foot">Lance le notebook Colab (ou Ollama sur ton PC), copie l’adresse affichée et colle-la ici. Si Colab s’éteint, Belzé bascule tout seul sur tes clés gratuites. Sa voix reste exactement la même.</p>
     <div class="sx-gh">Cerveau dans le téléphone · expérimental</div>
     <div class="sx-group" id="llmList"></div>
     <div class="sx-group" id="llmSizeList"></div>
     <div class="sx-group"><button class="sx-row sx-link" id="llmGet">Télécharger le modèle<span class="sx-val" id="llmState"></span></button></div>
     <p class="sx-foot">Une petite IA dans le téléphone, sans Internet ni clé : gratuite et privée, mais moins maline (ni maison, ni web, ni vision). Un seul téléchargement, en Wi-Fi.</p>
+    <div class="sx-gh">Outils avancés (Google Colab)</div>
+    <div class="sx-group">
+      <a class="sx-row sx-link" href="https://colab.research.google.com/github/jey-progbrico/robot-ai/blob/main/outils/colab-reveil-belze.ipynb" target="_blank" rel="noopener">Fabriquer le mot de réveil « Belzé » ↗<span class="sx-val">modèle hors ligne .onnx</span></a>
+    </div>
   </div></section>
 
   <!-- Vision -->
@@ -352,7 +374,7 @@
     <div class="sx-gh">Pour qui</div>
     <div class="sx-group">
       <div class="sx-row"><h3>Adultes uniquement</h3><p>Humour gras, gros mots, sous-entendus et piques personnelles : réservé aux 18 ans et plus, sans mode enfant. C’est un personnage : il ne cherche jamais à blesser, mais il n’est pas poli.</p></div>
-      <div class="sx-row"><h3>Une IA, qui peut se tromper</h3><p>Ses réponses viennent d’intelligences artificielles (Google Gemini, Groq, ou une petite IA dans le téléphone). Elles peuvent être fausses : ne t’y fie pas pour la santé, le droit, l’argent ou la sécurité.</p></div>
+      <div class="sx-row"><h3>Une IA, qui peut se tromper</h3><p>Ses réponses viennent d’intelligences artificielles (Google Gemini, Groq, Cerebras, ton éventuel serveur perso ou une petite IA dans le téléphone). Elles peuvent être fausses : ne t’y fie pas pour la santé, le droit, l’argent ou la sécurité.</p></div>
       <div class="sx-row"><h3>Version de test</h3><p>Belzé est en développement, sans garantie : des choses peuvent mal marcher ou changer.</p></div>
     </div>
     <div class="sx-gh">Ce à quoi il accède</div>
@@ -368,7 +390,7 @@
     </div>
     <div class="sx-gh">Ce qui part sur Internet</div>
     <div class="sx-group">
-      <div class="sx-row"><h3>Vers les IA</h3><p>Tes questions, ta fiche (Moi et souvenirs) et tes souvenirs partent chez Google Gemini ou Groq, pour qu’il te réponde en te connaissant. Avec une clé gratuite, Google peut utiliser ces échanges pour améliorer ses services, sauf en Europe, au Royaume-Uni et en Suisse, où ses conditions les traitent comme payants. Les phrases des jeux en mode direct partent chez Google pour être dites à voix haute.</p></div>
+      <div class="sx-row"><h3>Vers les IA</h3><p>Tes questions, ta fiche (Moi et souvenirs) et tes souvenirs partent chez Google Gemini, Groq, Cerebras ou le serveur perso que tu branches, pour qu’il te réponde en te connaissant. Avec une clé gratuite, Google peut utiliser ces échanges pour améliorer ses services, sauf en Europe, au Royaume-Uni et en Suisse, où ses conditions les traitent comme payants. Les phrases des jeux en mode direct partent chez Google pour être dites à voix haute.</p></div>
       <div class="sx-row"><h3>Le reste</h3><p>Météo : ta ville chez Open-Meteo. Actualités : flux de presse et Wikipédia, via le relais de Belzé. Radio : Radio France. Home Assistant : directement, ou via le relais si ta maison refuse la page. Au premier lancement : voix, vision et bibliothèques depuis Hugging Face, Google et jsDelivr. Le relais de Belzé transmet sans rien enregistrer ; aucun compte, aucune publicité, aucun pistage.</p></div>
     </div>
     <div class="sx-gh">Ce que ça consomme</div>

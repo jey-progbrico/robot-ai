@@ -4,6 +4,8 @@
 const ECO_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
 // Groq gratuit (Llama 3.3 arrêté le 16/08/2026) : 30 requêtes/min et 1 000/jour chacun
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
+// Cerebras gratuit (très rapide, sans carte)
+const CEREBRAS_MODELS = ['llama-3.3-70b', 'qwen-3-32b', 'llama3.1-8b'];
 // Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
 const PRICE = {
   'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
@@ -77,7 +79,7 @@ async function geminiKey(key, models, body, canStream) {
   }
   throw last;
 }
-// Groq (secours gratuit) : traduction du format Gemini vers le format OpenAI et retour
+// Fournisseurs compatibles OpenAI (Groq, Cerebras, serveur perso Colab/Ollama)
 function oaSchema(s) { if (!s || typeof s !== 'object') return s; const o = Array.isArray(s) ? [] : {}; for (const k in s) o[k] = k === 'type' ? String(s[k]).toLowerCase() : oaSchema(s[k]); return o; }
 function toOpenAI(body) {
   const msgs = [{ role: 'system', content: body.systemInstruction.parts[0].text }]; let ids = [], n = 0;
@@ -87,22 +89,53 @@ function toOpenAI(body) {
     else if (resps.length) { resps.forEach((p, i) => msgs.push({ role: 'tool', tool_call_id: ids[i] || ('c' + (++n)), content: String(p.functionResponse.response.result) })); if (c.parts.some(p => p.inlineData)) msgs.push({ role: 'user', content: '(la photo n’a pas pu t’être transmise : dis simplement que tu n’arrives pas à voir pour l’instant)' }); }
     else msgs.push({ role: 'user', content: txt });
   }
-  const tools = body.tools[0].functionDeclarations.map(f => ({ type: 'function', function: { name: f.name, description: f.description, parameters: f.parameters ? oaSchema(f.parameters) : { type: 'object', properties: {} } } }));
+  const decls = (body.tools && body.tools[0] && body.tools[0].functionDeclarations) || [];
+  const tools = decls.map(f => ({ type: 'function', function: { name: f.name, description: f.description, parameters: f.parameters ? oaSchema(f.parameters) : { type: 'object', properties: {} } } }));
   return { messages: msgs, tools };
 }
-async function groq(body) {
+function customChatUrl(raw) {
+  let u = String(raw || '').trim().replace(/\/+$/, '');
+  if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  if (/\/chat\/completions$/i.test(u)) return u;
+  return /\/v1$/i.test(u) ? u + '/chat/completions' : u + '/v1/chat/completions';
+}
+async function openAIChat(url, key, modelList, body, timeoutMs = 20000, extraFn = null, retryNoTools = false) {
   const { messages, tools } = toOpenAI(body); let last;
-  for (const m of cfg.groqModel ? [cfg.groqModel, ...GROQ_MODELS.filter(x => x !== cfg.groqModel)] : GROQ_MODELS) {
-    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + cfg.groqKey }, body: JSON.stringify({ model: m, messages, tools, temperature: 0.6, max_tokens: 400, ...(m.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}) }) });
+  const headers = { 'Content-Type': 'application/json', ...(key ? { Authorization: 'Bearer ' + key } : {}) };
+  const call = async (m, withTools) => {
+    const payload = { model: m, messages, temperature: 0.6, max_tokens: 400, ...(withTools && tools.length ? { tools } : {}), ...(extraFn ? extraFn(m) : {}) };
+    const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(timeoutMs) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { const msg = j.choices[0].message, parts = [];
+    if (r.ok && j.choices && j.choices[0]) {
+      const msg = j.choices[0].message, parts = [];
       if (msg.content) parts.push({ text: msg.content });
       for (const tc of msg.tool_calls || []) { let a = {}; try { a = JSON.parse(tc.function.arguments || '{}'); } catch {} parts.push({ functionCall: { name: tc.function.name, args: a }, _g: 1 }); }
-      return { j: { candidates: [{ content: { parts } }] }, model: m }; }
-    last = Object.assign(new Error((j.error && j.error.message) || ('erreur ' + r.status)), { status: r.status });
-    if (r.status !== 404 && r.status !== 400) throw last;
+      return { j: { candidates: [{ content: { parts } }] }, model: m };
+    }
+    throw Object.assign(new Error((j.error && j.error.message) || ('erreur ' + r.status)), { status: r.status });
+  };
+  for (const m of modelList) {
+    try { return await call(m, true); } catch (e) {
+      if (retryNoTools && tools.length && e.status === 400) { try { return await call(m, false); } catch (e2) { last = e2; } }
+      else last = e;
+      if (last.status !== 404 && last.status !== 400) throw last;
+    }
   }
   throw last;
+}
+async function groq(body) {
+  const list = cfg.groqModel ? [cfg.groqModel, ...GROQ_MODELS.filter(x => x !== cfg.groqModel)] : GROQ_MODELS;
+  return openAIChat('https://api.groq.com/openai/v1/chat/completions', cfg.groqKey, list, body, 20000, m => (m.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}));
+}
+async function cerebras(body) {
+  const list = cfg.cerebrasModel ? [cfg.cerebrasModel, ...CEREBRAS_MODELS.filter(x => x !== cfg.cerebrasModel)] : CEREBRAS_MODELS;
+  return openAIChat('https://api.cerebras.ai/v1/chat/completions', cfg.cerebrasKey, list, body, 15000);
+}
+async function customAi(body) {
+  const url = customChatUrl(cfg.customAiUrl);
+  if (!url) throw new Error('adresse manquante');
+  return openAIChat(url, cfg.customAiKey, [cfg.customAiModel || 'qwen2.5:7b'], body, 8000, null, true);
 }
 // La cascade : renvoie { j, who, tier, model, cost }
 function forGemini(body) {
@@ -161,9 +194,12 @@ async function brain(body) {
   const errs = [];
   const base = cfg.geminiModel ? [cfg.geminiModel, ...ECO_MODELS.filter(m => m !== cfg.geminiModel)] : ECO_MODELS;
   const GM = smartNext ? ['gemini-2.5-flash', ...base] : base;
+  if (cfg.customAiMode === 'priorite' && cfg.customAiUrl && !smartNext) { try { const r = await customAi(body); return { ...r, who: 'Serveur perso', tier: 0, cost: 0 }; } catch (e) { errs.push('Serveur perso : ' + String(e.message).slice(0, 80)); } }
   if (cfg.llm === 'priorite' && !smartNext && store.get('belze.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
-  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0 }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
+  if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0, ...(errs.length ? { trail: errs.join(' · ') } : {}) }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
+  if (cfg.cerebrasKey && !smartNext) { try { const { j, model } = await cerebras(body); return { j, who: 'Cerebras gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Cerebras : ' + e.message.slice(0, 80)); } }
+  if (cfg.customAiMode === 'secours' && cfg.customAiUrl) { try { const r = await customAi(body); return { ...r, who: 'Serveur perso', tier: 0, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Serveur perso : ' + String(e.message).slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body), true); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
   if (cfg.llm === 'secours' && store.get('belze.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   throw new Error(errs.length ? errs.join(' · ') + (cfg.apiKey ? ' · plafond payant atteint' : '') : 'aucune clé dans les réglages');

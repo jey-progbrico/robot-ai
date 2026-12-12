@@ -8,7 +8,7 @@ let wzStep = 0;
 function wzShow(n) {
   wzStep = n; document.querySelectorAll('#wiz .wz-step').forEach(el => el.classList.toggle('on', +el.dataset.step === n));
   document.querySelectorAll('#wiz .wz-dot').forEach((d, i) => d.classList.toggle('on', i <= n));
-  $('wzNext').textContent = n === 0 ? 'J’ai 18 ans ou plus, j’assume' : n === 3 ? 'Réveiller la bête' : (n === 1 && !cfg.keyFree && !cfg.groqKey && !cfg.apiKey ? 'Plus tard' : 'Continuer');
+  $('wzNext').textContent = n === 0 ? 'J’ai 18 ans ou plus, j’assume' : n === 3 ? 'Réveiller la bête' : (n === 1 && !hasBrain() ? 'Plus tard' : 'Continuer');
   $('wzBack').textContent = n === 0 ? 'Non merci' : 'Retour';
   setEmotion(['sceptique', 'malicieux', 'reflechit', 'content'][n] || 'sceptique', 600000);
   $('wiz').style.setProperty('--skin', /^#/.test(cfg.lid || '') ? cfg.lid : LID_COLORS[cfg.lid] || LID_COLORS.olive); wzEyeLoop();
@@ -52,14 +52,14 @@ function wzEyeLoop() {
   requestAnimationFrame(step);
 }
 $('wzNext').onclick = () => {
-  if (wzStep === 0) { cfg.adult = true; cfg.terms = TERMS_V; saveCfg(); if (cfg.wizardDone && (cfg.keyFree || cfg.groqKey || cfg.apiKey)) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
+  if (wzStep === 0) { cfg.adult = true; cfg.terms = TERMS_V; saveCfg(); if (cfg.wizardDone && hasBrain()) { $('wiz').classList.remove('on'); setEmotion('malicieux', 2000); return; } }
   if (wzStep < 3) return wzShow(wzStep + 1);
   cfg.wizardDone = true; saveCfg(); $('wiz').classList.remove('on');
   if (!booted) bootBelze(true); else { setEmotion('content', 2000); say(cfg.name ? `${cfg.name}. Bon. Faudra faire avec.` : 'Bon. Tu m’as réveillé. Tu vas le regretter. Un peu.', 2400); }
 };
 $('wzAgain').onclick = () => { closeSettings(); openWizard(); };
 $('wzTerms').onclick = () => openSettings('conditions');
-if (!cfg.adult || (cfg.terms || 0) < TERMS_V || (!cfg.wizardDone && !cfg.keyFree && !cfg.apiKey && !cfg.groqKey)) openWizard();
+if (!cfg.adult || (cfg.terms || 0) < TERMS_V || (!cfg.wizardDone && !hasBrain())) openWizard();
 const installed = () => matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 let installEvt = null;
 addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; $('installRow').hidden = false; });

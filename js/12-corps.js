@@ -65,9 +65,24 @@ function bleData(txt) {
 function bleSend(cmd) {
   if (bleChar) {
     if (!/^(LED|LEDFX|AMB|TOURNE|INCL) /.test(cmd) || $('bDiag')?.checked) bodyLogAdd('→ ' + cmd);
-    const data = cmd + '\n';
-    if (bleChar.native) bleChain = bleChain.then(() => BLE_NAT().writeWithoutResponse({ deviceId: bleChar.id, service: UART, characteristic: RX, value: hexOf(data) })).catch(() => {});
-    else bleChain = bleChain.then(() => bleChar && (bleChar.writeValueWithoutResponse ? bleChar.writeValueWithoutResponse(new TextEncoder().encode(data)) : bleChar.writeValue(new TextEncoder().encode(data)))).catch(() => {});
+    const bytes = new TextEncoder().encode(cmd + '\n');
+    const CHUNK = 20;
+    bleChain = bleChain.then(async () => {
+      if (!bleChar) return;
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        if (!bleChar) return;
+        const chunk = bytes.slice(i, i + CHUNK);
+        if (bleChar.native) {
+          const hex = [...chunk].map(b => b.toString(16).padStart(2, '0')).join('');
+          await BLE_NAT().writeWithoutResponse({ deviceId: bleChar.id, service: UART, characteristic: RX, value: hex });
+        } else if (bleChar.writeValueWithoutResponse) {
+          await bleChar.writeValueWithoutResponse(chunk);
+        } else {
+          await bleChar.writeValue(chunk);
+        }
+        if (i + CHUNK < bytes.length) await new Promise(r => setTimeout(r, 15));
+      }
+    }).catch(() => {});
     return true;
   }
   if (cfg.bodySim) { bodyLogAdd('→ ' + cmd + '   (virtuel)'); simReply(cmd); return true; }

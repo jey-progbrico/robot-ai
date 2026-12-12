@@ -196,6 +196,8 @@ float phases[8]; int nbPhases = 0, phase = 0; float departRecherche = 0;
 bool allerApresZero = false; float cibleApresZero = 0;
 float dernierPanSauve = 1e9;
 
+bool batCritique = false;
+void arretRot(); void arretInc();
 bool panValide() { return pan.connu || panApprox; }
 float panBrut() { return pan.estimation(micros(), rot.actu != 0); }
 float panFace() { return panBrut() - reg("panOff"); }      // angle vu par l'application (0 = face)
@@ -203,6 +205,7 @@ float normaliser(float a) { while (a > 180) a -= 360; while (a < -180) a += 360;
 
 void arretRot() { consigne(rot, 0); modeRot = R_LIBRE; }
 void lancerRecherche(bool puisAller, float cibleFace) {
+  if (batCritique) { envoyer("BAT faible"); return; }
   allerApresZero = puisAller; cibleApresZero = cibleFace;
   nbPhases = 0;
   float g = panBrut();
@@ -217,6 +220,7 @@ void lancerRecherche(bool puisAller, float cibleFace) {
   envoyer("ZERO recherche");
 }
 void allerRot(float cibleFaceDeg, int vit) {
+  if (batCritique) { envoyer("BAT faible"); return; }
   float lim = reg("panLim");
   if (panValide()) cibleFaceDeg = constrain(cibleFaceDeg, -lim, lim);
   cibleRot = cibleFaceDeg + reg("panOff");
@@ -340,6 +344,7 @@ float inclK() { return reg("inclK") / 100.0f; }
 float inclDeg() { float k = inclK(); if (k == 0) return 0; return reg("inclMin") + (points() - pointsBas) / k; }
 void arretInc() { consigne(inc, 0); modeInc = I_LIBRE; }
 void allerInc(float deg, int vit) {
+  if (batCritique) { envoyer("BAT faible"); return; }
   if (!incOk) { envoyer("ERREUR incl pas etalonnee"); return; }
   cibleInc = constrain(deg, (float)reg("inclMin"), (float)reg("inclMax"));
   vitInc = constrain(vit, reg("inclMinP"), 100);
@@ -515,17 +520,20 @@ unsigned long batFaibleMs = 0;
 const float T[] = {6.40, 6.70, 7.00, 7.20, 7.40, 7.60, 7.80, 8.00, 8.20, 8.40};
 const int P[] = {0, 5, 12, 22, 38, 55, 70, 82, 93, 100};
 void lireBatterie() {
-  if (!reg("bat")) { tensionBat = 0; pctBat = -1; return; }
+  if (!reg("bat")) { tensionBat = 0; pctBat = -1; batCritique = false; return; }
   uint32_t s = 0;
   for (int i = 0; i < 16; i++) s += analogReadMilliVolts(P_BATTERIE);
   float v = s / 16.0f / 1000.0f * reg("pont") / 1000.0f;
   tensionBat = tensionBat == 0 ? v : tensionBat * 0.7f + v * 0.3f;
-  if (tensionBat < 1.0f) { pctBat = -1; return; }          // rien de branché
+  if (tensionBat < 1.0f) { pctBat = -1; batCritique = false; return; }          // rien de branché
   if (tensionBat <= T[0]) pctBat = 0;
   else if (tensionBat >= T[9]) pctBat = 100;
   else for (int i = 0; i < 9; i++) if (tensionBat < T[i + 1]) { pctBat = P[i] + (P[i + 1] - P[i]) * (tensionBat - T[i]) / (T[i + 1] - T[i]); break; }
-  if (tensionBat > 3 && tensionBat < 6.5f && millis() - batFaibleMs > 60000) {
-    batFaibleMs = millis(); arretRot(); arretInc(); envoyer("BAT faible");
+  if (tensionBat > 3.0f && tensionBat < 6.5f) {
+    batCritique = true; arretRot(); arretInc();
+    if (millis() - batFaibleMs > 60000) { batFaibleMs = millis(); envoyer("BAT faible"); }
+  } else if (tensionBat >= 6.8f) {
+    batCritique = false;
   }
 }
 
@@ -535,7 +543,13 @@ void dormir() {
   sauverPan(); sauverInc();
   barre.clear(); barre.show(); ecrire595(0); ledcWrite(P_AMB_ROUGE, 0); ledcWrite(P_AMB_BLEU, 0);
   piloterBroches(rot, 0, false); piloterBroches(inc, 0, false);
-  for (int z = 0; z < 5; z++) touchSleepWakeUpEnable(P_TOUCHE[z], (touch_value_t)(zones[z].base * (1 - reg("seuil") / 100.0f)));
+  float minBase = 1e9;
+  for (int z = 0; z < 5; z++) if (zones[z].base > 10.0f && zones[z].base < minBase) minBase = zones[z].base;
+  if (minBase < 1e8) {
+    // Sur ESP32, un seul seuil tactile global est mémorisé pour le réveil : on prend la base valide la plus basse
+    uint16_t seuilCommun = (uint16_t)max(5.0f, minBase * (1.0f - reg("seuil") / 100.0f));
+    for (int z = 0; z < 5; z++) if (zones[z].base > 10.0f) touchSleepWakeUpEnable(P_TOUCHE[z], seuilCommun);
+  }
   delay(100);
   esp_deep_sleep_start();
 }
@@ -611,29 +625,39 @@ void miseAJour(const String &md5, String url) {
 }
 
 // ---------- Gestes ----------
-struct Pas { char quoi; float val; int ms; };   // 'P' pan relatif, 'I' inclinaison relative, 'L' effet
-Pas geste[12]; int nbGeste = 0, iGeste = 0; unsigned long gesteMs = 0;
+struct Pas { char quoi; float val; int ms; };   // 'P' décalage pan depuis le départ, 'I' décalage inclinaison depuis le départ, 'L' effet
+Pas geste[12]; int nbGeste = 0, iGeste = 0;
+unsigned long gesteMs = 0, gesteDebutPas = 0;
+bool gesteAttenteMoteur = false, gestePanOk = false, gesteIncOk = false;
+float gestePan0 = 0, gesteInc0 = 0;
 void lancerGeste(const String &nom) {
-  nbGeste = 0; iGeste = 0; gesteMs = 0;
+  if (batCritique) { envoyer("BAT faible"); return; }
+  nbGeste = 0; iGeste = 0; gesteMs = 0; gesteDebutPas = 0; gesteAttenteMoteur = false;
+  gestePanOk = panValide(); gestePan0 = gestePanOk ? panFace() : 0;
+  gesteIncOk = incOk; gesteInc0 = gesteIncOk ? inclDeg() : 0;
   auto ajoute = [](char q, float v, int ms) { if (nbGeste < 12) geste[nbGeste++] = {q, v, ms}; };
-  if (nom == "oui") { ajoute('I', 8, 350); ajoute('I', -8, 350); ajoute('I', 8, 350); ajoute('I', -8, 350); }
-  else if (nom == "non") { ajoute('P', 20, 400); ajoute('P', -40, 600); ajoute('P', 40, 600); ajoute('P', -20, 400); }
-  else if (nom == "danse") { ajoute('L', 1, 0); ajoute('P', 30, 500); ajoute('I', 6, 300); ajoute('P', -60, 800); ajoute('I', -6, 300); ajoute('P', 60, 800); ajoute('P', -30, 500); }
-  else if (nom == "boude") { ajoute('P', 120, 1500); ajoute('I', -20, 1000); }
-  else if (nom == "reveil") { ajoute('I', 15, 700); ajoute('P', 15, 400); ajoute('P', -30, 600); ajoute('P', 15, 400); }
-  else if (nom == "colere") { ajoute('L', 2, 0); ajoute('P', 12, 200); ajoute('P', -24, 250); ajoute('P', 24, 250); ajoute('P', -12, 200); }
-  else if (nom == "rire") { ajoute('I', 5, 200); ajoute('I', -5, 200); ajoute('I', 5, 200); ajoute('I', -5, 200); ajoute('I', 5, 200); ajoute('I', -5, 200); }
-  else if (nom == "cherche") { ajoute('P', 60, 1200); ajoute('P', -120, 2200); ajoute('P', 60, 1200); }
+  if (nom == "oui") { ajoute('I', 8, 900); ajoute('I', 0, 900); ajoute('I', 8, 900); ajoute('I', 0, 900); }
+  else if (nom == "non") { ajoute('P', 20, 1200); ajoute('P', -20, 1500); ajoute('P', 20, 1500); ajoute('P', 0, 1200); }
+  else if (nom == "danse") { ajoute('L', 1, 0); ajoute('P', 30, 1200); ajoute('I', 6, 800); ajoute('P', -30, 1600); ajoute('I', 0, 800); ajoute('P', 30, 1600); ajoute('P', 0, 1200); }
+  else if (nom == "boude") { ajoute('P', 120, 2200); ajoute('I', -20, 1600); }
+  else if (nom == "reveil") { ajoute('I', 15, 1400); ajoute('P', 15, 1100); ajoute('P', -15, 1400); ajoute('P', 0, 1100); }
+  else if (nom == "colere") { ajoute('L', 2, 0); ajoute('P', 12, 900); ajoute('P', -12, 1100); ajoute('P', 12, 1100); ajoute('P', 0, 900); }
+  else if (nom == "rire") { ajoute('I', 5, 700); ajoute('I', 0, 700); ajoute('I', 5, 700); ajoute('I', 0, 700); ajoute('I', 5, 700); ajoute('I', 0, 700); }
+  else if (nom == "cherche") { ajoute('P', 60, 2000); ajoute('P', -60, 3000); ajoute('P', 0, 2000); }
   else { envoyer("ERREUR geste inconnu"); return; }
 }
 void boucleGeste() {
   if (iGeste >= nbGeste) return;
   unsigned long now = millis();
-  if (gesteMs && now < gesteMs) return;
+  if (iGeste > 0) {
+    bool moteursLibres = gesteAttenteMoteur && (now - gesteDebutPas > 120) && modeRot == R_LIBRE && modeInc == I_LIBRE;
+    if (!moteursLibres && now < gesteMs) return;
+  }
   Pas &p = geste[iGeste++];
-  if (p.quoi == 'P' && panValide()) allerRot(panFace() + p.val, 80);
-  else if (p.quoi == 'P') { modeRot = R_BRUT; consigne(rot, p.val > 0 ? 60 : -60); finBrutRot = now + p.ms / 2; }
-  else if (p.quoi == 'I' && incOk) allerInc(inclDeg() + p.val, 80);
+  gesteDebutPas = now; gesteAttenteMoteur = false;
+  if (p.quoi == 'P' && gestePanOk) { allerRot(gestePan0 + p.val, 80); gesteAttenteMoteur = true; }
+  else if (p.quoi == 'P') { modeRot = R_BRUT; consigne(rot, p.val > 0 ? 60 : -60); finBrutRot = now + min(p.ms / 2, 400); gesteAttenteMoteur = true; }
+  else if (p.quoi == 'I' && gesteIncOk) { allerInc(gesteInc0 + p.val, 80); gesteAttenteMoteur = true; }
   else if (p.quoi == 'L' && p.val == 1) effetLed("arcenciel");
   else if (p.quoi == 'L' && p.val == 2) { coulR = 255; coulV = 0; coulB = 0; effetLed("clignote"); }
   gesteMs = now + p.ms;
@@ -700,8 +724,9 @@ void executer(String c) {
   else if (cmd == "INCL") allerInc(a1, a2Donne ? (int)a2 : reg("inclVit"));
   else if (cmd == "GESTE") lancerGeste(arg);
   else if (cmd == "DA") lancerGeste("danse");
-  else if (cmd == "MP") { modeRot = R_BRUT; consigne(rot, constrain(a1, -80.0f, 80.0f)); finBrutRot = millis() + constrain((int)a2, 50, 1500); dernierFrontMs = millis(); }
+  else if (cmd == "MP") { if (batCritique) { envoyer("BAT faible"); return; } modeRot = R_BRUT; consigne(rot, constrain(a1, -80.0f, 80.0f)); finBrutRot = millis() + constrain((int)a2, 50, 1500); dernierFrontMs = millis(); }
   else if (cmd == "MI") {
+    if (batCritique) { envoyer("BAT faible"); return; }
     float p = constrain(a1, -70.0f, 70.0f);
     if (incOk && ((p > 0 && inclDeg() >= reg("inclMax") + 1) || (p < 0 && inclDeg() <= reg("inclMin") - 1))) { envoyer("BUTEE incl"); return; }
     modeInc = I_BRUT; consigne(inc, p); finBrutInc = millis() + constrain((int)a2, 50, 800);
