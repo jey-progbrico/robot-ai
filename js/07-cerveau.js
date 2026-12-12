@@ -4,8 +4,8 @@
 const ECO_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
 // Groq gratuit (Llama 3.3 arrêté le 16/08/2026) : 30 requêtes/min et 1 000/jour chacun
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
-// Cerebras gratuit (très rapide, sans carte)
-const CEREBRAS_MODELS = ['llama-3.3-70b', 'qwen-3-32b', 'llama3.1-8b'];
+// OpenRouter gratuit (modèles :free uniquement, 0 $)
+const OPENROUTER_MODELS = ['openrouter/free', 'meta-llama/llama-3.3-70b-instruct:free', 'google/gemma-3-27b-it:free'];
 // Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
 const PRICE = {
   'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
@@ -79,7 +79,7 @@ async function geminiKey(key, models, body, canStream) {
   }
   throw last;
 }
-// Fournisseurs compatibles OpenAI (Groq, Cerebras, serveur perso Colab/Ollama)
+// Fournisseurs compatibles OpenAI (Groq, OpenRouter, serveur perso Colab/Ollama)
 function oaSchema(s) { if (!s || typeof s !== 'object') return s; const o = Array.isArray(s) ? [] : {}; for (const k in s) o[k] = k === 'type' ? String(s[k]).toLowerCase() : oaSchema(s[k]); return o; }
 function toOpenAI(body) {
   const msgs = [{ role: 'system', content: body.systemInstruction.parts[0].text }]; let ids = [], n = 0;
@@ -128,9 +128,9 @@ async function groq(body) {
   const list = cfg.groqModel ? [cfg.groqModel, ...GROQ_MODELS.filter(x => x !== cfg.groqModel)] : GROQ_MODELS;
   return openAIChat('https://api.groq.com/openai/v1/chat/completions', cfg.groqKey, list, body, 20000, m => (m.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}));
 }
-async function cerebras(body) {
-  const list = cfg.cerebrasModel ? [cfg.cerebrasModel, ...CEREBRAS_MODELS.filter(x => x !== cfg.cerebrasModel)] : CEREBRAS_MODELS;
-  return openAIChat('https://api.cerebras.ai/v1/chat/completions', cfg.cerebrasKey, list, body, 15000);
+async function openrouter(body) {
+  const list = cfg.openrouterModel ? [cfg.openrouterModel, ...OPENROUTER_MODELS.filter(x => x !== cfg.openrouterModel)] : OPENROUTER_MODELS;
+  return openAIChat('https://openrouter.ai/api/v1/chat/completions', cfg.openrouterKey, list, body, 20000, null, true);
 }
 async function customAi(body) {
   const url = customChatUrl(cfg.customAiUrl);
@@ -198,7 +198,7 @@ async function brain(body) {
   if (cfg.llm === 'priorite' && !smartNext && store.get('belze.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0, ...(errs.length ? { trail: errs.join(' · ') } : {}) }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
-  if (cfg.cerebrasKey && !smartNext) { try { const { j, model } = await cerebras(body); return { j, who: 'Cerebras gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Cerebras : ' + e.message.slice(0, 80)); } }
+  if (cfg.openrouterKey && !smartNext) { try { const { j, model } = await openrouter(body); return { j, who: 'OpenRouter gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('OpenRouter : ' + e.message.slice(0, 80)); } }
   if (cfg.customAiMode === 'secours' && cfg.customAiUrl) { try { const r = await customAi(body); return { ...r, who: 'Serveur perso', tier: 0, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Serveur perso : ' + String(e.message).slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body), true); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
   if (cfg.llm === 'secours' && store.get('belze.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }

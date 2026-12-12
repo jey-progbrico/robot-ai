@@ -88,8 +88,8 @@ async function syncWakeBg(on) {
 // ---------- js/01-reglages-memoire.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
-const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', cerebrasKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, wakeBg: false, subs: false, half: true, mirror: false, clock: true, 
-  theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', cerebrasModel: '', customAiUrl: '', customAiKey: '', customAiModel: '', customAiMode: 'off', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyFollow: true, bodyFollowInv: false, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
+const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', openrouterKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, wakeBg: false, subs: false, half: true, mirror: false, clock: true, 
+  theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', openrouterModel: '', customAiUrl: '', customAiKey: '', customAiModel: '', customAiMode: 'off', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyFollow: true, bodyFollowInv: false, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 // reprise des données de Louis (l'ancien nom) : copiées une fois vers les clés belze.*
 try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('louis.')) { const n = 'belze.' + k.slice(6); if (localStorage.getItem(n) === null) localStorage.setItem(n, localStorage.getItem(k)); } } } catch {}
@@ -99,9 +99,9 @@ const store = {
 };
 let cfg = { ...DEFAULTS, ...store.get('belze.cfg', {}) };
 const customAiReady = () => !!(cfg.customAiMode && cfg.customAiMode !== 'off' && cfg.customAiUrl);
-const hasBrain = () => !!(cfg.keyFree || cfg.apiKey || cfg.groqKey || cfg.cerebrasKey || customAiReady());
+const hasBrain = () => !!(cfg.keyFree || cfg.apiKey || cfg.groqKey || cfg.openrouterKey || customAiReady());
 // anciens réglages retirés (05/12) : on les efface pour garder un fichier propre
-for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice', 'voices', 'maleVoice', 'maleFixed']) delete cfg[k];
+for (const k of ['droid', 'eyes', 'mouth', 'bips', 'perso', 'bavard', 'needs', 'fetes', 'kid', 'kidBed', 'kidPin', 'voiceEngine', 'mlsSpk', 'voice', 'voices', 'maleVoice', 'maleFixed', 'cerebrasKey', 'cerebrasModel']) delete cfg[k];
 if (cfg.haToken && !cfg.haUrl) cfg.haUrl = location.origin + '/ha'; // ancien réglage : relais personnel
 if ((cfg.v || 0) < 2) { cfg.v = 2; cfg.subs = false; cfg.eco = true; if (/3\.8/.test(cfg.model)) cfg.model = DEFAULTS.model; store.set('belze.cfg', cfg); }
 let memory = store.get('belze.memory', []);
@@ -1605,8 +1605,8 @@ function renderSubs() {
 const ECO_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'];
 // Groq gratuit (Llama 3.3 arrêté le 16/08/2026) : 30 requêtes/min et 1 000/jour chacun
 const GROQ_MODELS = ['openai/gpt-oss-20b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-120b'];
-// Cerebras gratuit (très rapide, sans carte)
-const CEREBRAS_MODELS = ['llama-3.3-70b', 'qwen-3-32b', 'llama3.1-8b'];
+// OpenRouter gratuit (modèles :free uniquement, 0 $)
+const OPENROUTER_MODELS = ['openrouter/free', 'meta-llama/llama-3.3-70b-instruct:free', 'google/gemma-3-27b-it:free'];
 // Tarifs Google en $ par million de jetons (grille officielle, décembre 2026)
 const PRICE = {
   'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 },
@@ -1680,7 +1680,7 @@ async function geminiKey(key, models, body, canStream) {
   }
   throw last;
 }
-// Fournisseurs compatibles OpenAI (Groq, Cerebras, serveur perso Colab/Ollama)
+// Fournisseurs compatibles OpenAI (Groq, OpenRouter, serveur perso Colab/Ollama)
 function oaSchema(s) { if (!s || typeof s !== 'object') return s; const o = Array.isArray(s) ? [] : {}; for (const k in s) o[k] = k === 'type' ? String(s[k]).toLowerCase() : oaSchema(s[k]); return o; }
 function toOpenAI(body) {
   const msgs = [{ role: 'system', content: body.systemInstruction.parts[0].text }]; let ids = [], n = 0;
@@ -1729,9 +1729,9 @@ async function groq(body) {
   const list = cfg.groqModel ? [cfg.groqModel, ...GROQ_MODELS.filter(x => x !== cfg.groqModel)] : GROQ_MODELS;
   return openAIChat('https://api.groq.com/openai/v1/chat/completions', cfg.groqKey, list, body, 20000, m => (m.includes('gpt-oss') ? { reasoning_effort: 'low' } : {}));
 }
-async function cerebras(body) {
-  const list = cfg.cerebrasModel ? [cfg.cerebrasModel, ...CEREBRAS_MODELS.filter(x => x !== cfg.cerebrasModel)] : CEREBRAS_MODELS;
-  return openAIChat('https://api.cerebras.ai/v1/chat/completions', cfg.cerebrasKey, list, body, 15000);
+async function openrouter(body) {
+  const list = cfg.openrouterModel ? [cfg.openrouterModel, ...OPENROUTER_MODELS.filter(x => x !== cfg.openrouterModel)] : OPENROUTER_MODELS;
+  return openAIChat('https://openrouter.ai/api/v1/chat/completions', cfg.openrouterKey, list, body, 20000, null, true);
 }
 async function customAi(body) {
   const url = customChatUrl(cfg.customAiUrl);
@@ -1799,7 +1799,7 @@ async function brain(body) {
   if (cfg.llm === 'priorite' && !smartNext && store.get('belze.llmReady', false)) { try { return await llmChat(body); } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
   if (cfg.keyFree) { try { const { j, model } = await geminiKey(cfg.keyFree, GM, forGemini(body), true); return { j, who: 'Gemini gratuit', tier: 1, model, cost: 0, ...(errs.length ? { trail: errs.join(' · ') } : {}) }; } catch (e) { errs.push('Gemini gratuit : ' + e.message.slice(0, 80)); } }
   if (cfg.groqKey && !smartNext) { try { const { j, model } = await groq(body); return { j, who: 'Groq gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Groq : ' + e.message.slice(0, 80)); } }
-  if (cfg.cerebrasKey && !smartNext) { try { const { j, model } = await cerebras(body); return { j, who: 'Cerebras gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Cerebras : ' + e.message.slice(0, 80)); } }
+  if (cfg.openrouterKey && !smartNext) { try { const { j, model } = await openrouter(body); return { j, who: 'OpenRouter gratuit', tier: 1, model, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('OpenRouter : ' + e.message.slice(0, 80)); } }
   if (cfg.customAiMode === 'secours' && cfg.customAiUrl) { try { const r = await customAi(body); return { ...r, who: 'Serveur perso', tier: 0, cost: 0, trail: errs.join(' · ') }; } catch (e) { errs.push('Serveur perso : ' + String(e.message).slice(0, 80)); } }
   if (cfg.apiKey && budgetLeft() > 0) { const { j, model } = await geminiKey(cfg.apiKey, GM, forGemini(body), true); return { j, who: 'Gemini payant', tier: 2, model, cost: costOf(model, j.usageMetadata) }; }
   if (cfg.llm === 'secours' && store.get('belze.llmReady', false)) { try { const r = await llmChat(body); r.trail = errs.join(' · '); return r; } catch (e) { errs.push('IA locale : ' + String(e.message).slice(0, 80)); } }
@@ -3801,7 +3801,7 @@ function showPage(p) {
   SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
   if (curPage) $('pg-' + curPage).querySelector('.sx-wrap').scrollTop = 0;
   if (curPage === 'aide') helpTheme('');
-  if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey || cfg.cerebrasKey)) fetchModels();
+  if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey || cfg.openrouterKey)) fetchModels();
   refreshSettings();
 }
 function saveCfg(fromFile) { store.set('belze.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
@@ -3841,7 +3841,7 @@ $('apkRow').onclick = async () => {
 function refreshSettings() {
   paintUpd();
   if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
-  const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.cerebrasKey ? 'Cerebras ✓' : customAiReady() ? 'Perso ✓' : cfg.apiKey ? 'payant' : 'à configurer';
+  const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.openrouterKey ? 'OpenRouter ✓' : customAiReady() ? 'Perso ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
   $('vCerveau').textContent = brain + (cfg.eco ? ' · éco' : ' · direct'); $('vDepenses').textContent = usd(mcost) + ' ce mois';
   $('vBelze').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${cfg.sex === 'femme' ? 'femme' : 'homme'}`;
@@ -3860,7 +3860,7 @@ function refreshSettings() {
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = (bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté') + (bodyUpdateReady() ? ' · mise à jour' : ''); paintBody();
   $('heroState').textContent = `${cfg.eco ? 'Mode éco' : 'Mode direct'} · ${cfg.sex === 'femme' ? 'voix de femme' : 'voix d’homme'}`;
   $('welcome').classList.toggle('on', !hasBrain());
-  keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgCerebras', 'cerebrasKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgCustomKey', 'customAiKey', 'clé facultative'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
+  keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgOpenrouter', 'openrouterKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgCustomKey', 'customAiKey', 'clé facultative'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
   if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
   radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
   paintVoices();
@@ -3886,28 +3886,28 @@ function refreshSettings() {
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
 }
-let models = store.get('belze.models', { gemini: [], groq: [], cerebras: [], t: 0 });
+let models = store.get('belze.models', { gemini: [], groq: [], openrouter: [], t: 0 });
 function priceTxt(id) { const p = PRICE[id]; return p ? ` · ${p.in} / ${p.out} $` : ''; }
 function renderModels() {
-  const g = $('cfgGeminiModel'), q = $('cfgGroqModel'), c = $('cfgCerebrasModel');
-  const gl = [...new Set(ECO_MODELS.concat(models.gemini || []))], ql = [...new Set(GROQ_MODELS.concat(models.groq || []))], cl = [...new Set(CEREBRAS_MODELS.concat(models.cerebras || []))];
+  const g = $('cfgGeminiModel'), q = $('cfgGroqModel'), o = $('cfgOpenrouterModel');
+  const gl = [...new Set(ECO_MODELS.concat(models.gemini || []))], ql = [...new Set(GROQ_MODELS.concat(models.groq || []))], ol = [...new Set(OPENROUTER_MODELS.concat(models.openrouter || []))];
   g.innerHTML = '<option value="">Automatique</option>' + gl.map(m => `<option value="${m}">${m.replace('gemini-', '')}${priceTxt(m)}</option>`).join('');
   q.innerHTML = '<option value="">Automatique</option>' + ql.map(m => `<option value="${m}">${m.replace(/^.*\//, '')} · gratuit</option>`).join('');
-  c.innerHTML = '<option value="">Automatique</option>' + cl.map(m => `<option value="${m}">${m} · gratuit</option>`).join('');
-  g.value = gl.includes(cfg.geminiModel) ? cfg.geminiModel : ''; q.value = ql.includes(cfg.groqModel) ? cfg.groqModel : ''; c.value = cl.includes(cfg.cerebrasModel) ? cfg.cerebrasModel : '';
+  o.innerHTML = '<option value="">Automatique</option>' + ol.map(m => `<option value="${m}">${m.replace(/^.*\//, '').replace(/:free$/, '')} · gratuit</option>`).join('');
+  g.value = gl.includes(cfg.geminiModel) ? cfg.geminiModel : ''; q.value = ql.includes(cfg.groqModel) ? cfg.groqModel : ''; o.value = ol.includes(cfg.openrouterModel) ? cfg.openrouterModel : '';
 }
 async function fetchModels() {
-  $('modelsState').textContent = '· chargement…'; const out = { gemini: [], groq: [], cerebras: [], t: Date.now() };
+  $('modelsState').textContent = '· chargement…'; const out = { gemini: [], groq: [], openrouter: [], t: Date.now() };
   const k = cfg.keyFree || cfg.apiKey;
   try { if (k) { const j = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k))).json();
     out.gemini = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
       .filter(n => /^gemini/.test(n) && !/(tts|image|embedding|live|audio|vision|robotics|computer|exp-)/.test(n)).sort(); } } catch {}
   try { if (cfg.groqKey) { const j = await (await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.groqKey } })).json();
     out.groq = (j.data || []).map(m => m.id).filter(n => !/(whisper|tts|guard|playai|orpheus|prompt)/.test(n)).sort(); } } catch {}
-  try { if (cfg.cerebrasKey) { const j = await (await fetch('https://api.cerebras.ai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.cerebrasKey } })).json();
-    out.cerebras = (j.data || []).map(m => m.id).sort(); } } catch {}
+  try { if (cfg.openrouterKey) { const j = await (await fetch('https://openrouter.ai/api/v1/models')).json();
+    out.openrouter = (j.data || []).map(m => m.id).filter(id => id === 'openrouter/free' || id.endsWith(':free')).sort(); } } catch {}
   models = out; store.set('belze.models', models);
-  $('modelsState').textContent = `· ${out.gemini.length + out.groq.length + out.cerebras.length} trouvés`; renderModels();
+  $('modelsState').textContent = `· ${out.gemini.length + out.groq.length + out.openrouter.length} trouvés`; renderModels();
 }
 const memOpen = new Set(['famille']);
 function renderMem() {
@@ -3991,7 +3991,7 @@ document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
 });
 $('cfgGeminiModel').onchange = () => { cfg.geminiModel = $('cfgGeminiModel').value; saveCfg(); };
 $('cfgGroqModel').onchange = () => { cfg.groqModel = $('cfgGroqModel').value; saveCfg(); };
-$('cfgCerebrasModel').onchange = () => { cfg.cerebrasModel = $('cfgCerebrasModel').value; saveCfg(); };
+$('cfgOpenrouterModel').onchange = () => { cfg.openrouterModel = $('cfgOpenrouterModel').value; saveCfg(); };
 $('cfgCustomUrl').oninput = () => { cfg.customAiUrl = $('cfgCustomUrl').value.trim().replace(/\/+$/, ''); saveCfg(); };
 $('cfgCustomModel').oninput = () => { cfg.customAiModel = $('cfgCustomModel').value.trim(); saveCfg(); };
 $('customAiTest').onclick = async () => {
@@ -4082,7 +4082,7 @@ function renderJournal() {
 }
 $('copyReport').onclick = async () => {
   const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
-  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, Cerebras ${!!cfg.cerebrasKey}, perso ${customAiReady()}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, OpenRouter ${!!cfg.openrouterKey}, perso ${customAiReady()}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
 $('clearJournal').onclick = () => { journal = []; store.set('belze.journal', journal); renderJournal(); };

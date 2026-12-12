@@ -38,7 +38,7 @@ function showPage(p) {
   SUBPAGES.forEach(id => $('pg-' + id).classList.toggle('on', id === curPage));
   if (curPage) $('pg-' + curPage).querySelector('.sx-wrap').scrollTop = 0;
   if (curPage === 'aide') helpTheme('');
-  if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey || cfg.cerebrasKey)) fetchModels();
+  if (curPage === 'cerveau' && Date.now() - models.t > 7 * 864e5 && (cfg.keyFree || cfg.apiKey || cfg.groqKey || cfg.openrouterKey)) fetchModels();
   refreshSettings();
 }
 function saveCfg(fromFile) { store.set('belze.cfg', cfg); if (!fromFile) { try { if (memFile) scheduleMemFile(); } catch {} } }
@@ -78,7 +78,7 @@ $('apkRow').onclick = async () => {
 function refreshSettings() {
   paintUpd();
   if ($('wiz').classList.contains('on')) { wzShow(wzStep); }
-  const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.cerebrasKey ? 'Cerebras ✓' : customAiReady() ? 'Perso ✓' : cfg.apiKey ? 'payant' : 'à configurer';
+  const brain = cfg.keyFree ? 'gratuit ✓' : cfg.groqKey ? 'Groq ✓' : cfg.openrouterKey ? 'OpenRouter ✓' : customAiReady() ? 'Perso ✓' : cfg.apiKey ? 'payant' : 'à configurer';
   const m = today().slice(0, 7), mcost = Object.entries(spend).filter(([k]) => k.startsWith(m)).reduce((a, [, x]) => a + x.cost, 0);
   $('vCerveau').textContent = brain + (cfg.eco ? ' · éco' : ' · direct'); $('vDepenses').textContent = usd(mcost) + ' ce mois';
   $('vBelze').innerHTML = `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${themeColor()};vertical-align:-1px"></span> ${cfg.sex === 'femme' ? 'femme' : 'homme'}`;
@@ -97,7 +97,7 @@ function refreshSettings() {
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = (bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté') + (bodyUpdateReady() ? ' · mise à jour' : ''); paintBody();
   $('heroState').textContent = `${cfg.eco ? 'Mode éco' : 'Mode direct'} · ${cfg.sex === 'femme' ? 'voix de femme' : 'voix d’homme'}`;
   $('welcome').classList.toggle('on', !hasBrain());
-  keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgCerebras', 'cerebrasKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgCustomKey', 'customAiKey', 'clé facultative'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
+  keyPlaceholder('cfgKeyFree', 'keyFree', 'clé'); keyPlaceholder('cfgGroq', 'groqKey', 'clé'); keyPlaceholder('cfgOpenrouter', 'openrouterKey', 'clé'); keyPlaceholder('cfgKey', 'apiKey', 'clé'); keyPlaceholder('cfgCustomKey', 'customAiKey', 'clé facultative'); keyPlaceholder('cfgHaToken', 'haToken', 'jeton');
   if (document.activeElement !== $('cfgBudget')) $('cfgBudget').value = cfg.budget;
   radioList($('pauseList'), [['rapide', 'Rapide', 'répond dès une courte pause'], ['normal', 'Normal', 'attend un peu plus d’une seconde'], ['patient', 'Patient', 'attend plus de 2 secondes : pour réfléchir en parlant']], cfg.pause, (v) => { cfg.pause = v; saveCfg(); refreshSettings(); });
   paintVoices();
@@ -123,28 +123,28 @@ function refreshSettings() {
   for (const k in THEMES) { const b = document.createElement('button'); b.style.background = THEMES[k]; b.title = THEME_NAMES[k]; b.setAttribute('aria-label', THEME_NAMES[k]); if (k === cfg.theme) b.className = 'sel'; b.onclick = () => { cfg.theme = k; saveCfg(); applyTheme(); refreshSettings(); }; tl.appendChild(b); }
   renderSpend(); renderJournal(); renderMem(); renderModels();
 }
-let models = store.get('belze.models', { gemini: [], groq: [], cerebras: [], t: 0 });
+let models = store.get('belze.models', { gemini: [], groq: [], openrouter: [], t: 0 });
 function priceTxt(id) { const p = PRICE[id]; return p ? ` · ${p.in} / ${p.out} $` : ''; }
 function renderModels() {
-  const g = $('cfgGeminiModel'), q = $('cfgGroqModel'), c = $('cfgCerebrasModel');
-  const gl = [...new Set(ECO_MODELS.concat(models.gemini || []))], ql = [...new Set(GROQ_MODELS.concat(models.groq || []))], cl = [...new Set(CEREBRAS_MODELS.concat(models.cerebras || []))];
+  const g = $('cfgGeminiModel'), q = $('cfgGroqModel'), o = $('cfgOpenrouterModel');
+  const gl = [...new Set(ECO_MODELS.concat(models.gemini || []))], ql = [...new Set(GROQ_MODELS.concat(models.groq || []))], ol = [...new Set(OPENROUTER_MODELS.concat(models.openrouter || []))];
   g.innerHTML = '<option value="">Automatique</option>' + gl.map(m => `<option value="${m}">${m.replace('gemini-', '')}${priceTxt(m)}</option>`).join('');
   q.innerHTML = '<option value="">Automatique</option>' + ql.map(m => `<option value="${m}">${m.replace(/^.*\//, '')} · gratuit</option>`).join('');
-  c.innerHTML = '<option value="">Automatique</option>' + cl.map(m => `<option value="${m}">${m} · gratuit</option>`).join('');
-  g.value = gl.includes(cfg.geminiModel) ? cfg.geminiModel : ''; q.value = ql.includes(cfg.groqModel) ? cfg.groqModel : ''; c.value = cl.includes(cfg.cerebrasModel) ? cfg.cerebrasModel : '';
+  o.innerHTML = '<option value="">Automatique</option>' + ol.map(m => `<option value="${m}">${m.replace(/^.*\//, '').replace(/:free$/, '')} · gratuit</option>`).join('');
+  g.value = gl.includes(cfg.geminiModel) ? cfg.geminiModel : ''; q.value = ql.includes(cfg.groqModel) ? cfg.groqModel : ''; o.value = ol.includes(cfg.openrouterModel) ? cfg.openrouterModel : '';
 }
 async function fetchModels() {
-  $('modelsState').textContent = '· chargement…'; const out = { gemini: [], groq: [], cerebras: [], t: Date.now() };
+  $('modelsState').textContent = '· chargement…'; const out = { gemini: [], groq: [], openrouter: [], t: Date.now() };
   const k = cfg.keyFree || cfg.apiKey;
   try { if (k) { const j = await (await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k))).json();
     out.gemini = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''))
       .filter(n => /^gemini/.test(n) && !/(tts|image|embedding|live|audio|vision|robotics|computer|exp-)/.test(n)).sort(); } } catch {}
   try { if (cfg.groqKey) { const j = await (await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.groqKey } })).json();
     out.groq = (j.data || []).map(m => m.id).filter(n => !/(whisper|tts|guard|playai|orpheus|prompt)/.test(n)).sort(); } } catch {}
-  try { if (cfg.cerebrasKey) { const j = await (await fetch('https://api.cerebras.ai/v1/models', { headers: { Authorization: 'Bearer ' + cfg.cerebrasKey } })).json();
-    out.cerebras = (j.data || []).map(m => m.id).sort(); } } catch {}
+  try { if (cfg.openrouterKey) { const j = await (await fetch('https://openrouter.ai/api/v1/models')).json();
+    out.openrouter = (j.data || []).map(m => m.id).filter(id => id === 'openrouter/free' || id.endsWith(':free')).sort(); } } catch {}
   models = out; store.set('belze.models', models);
-  $('modelsState').textContent = `· ${out.gemini.length + out.groq.length + out.cerebras.length} trouvés`; renderModels();
+  $('modelsState').textContent = `· ${out.gemini.length + out.groq.length + out.openrouter.length} trouvés`; renderModels();
 }
 const memOpen = new Set(['famille']);
 function renderMem() {
@@ -228,7 +228,7 @@ document.querySelectorAll('.paste').forEach(b => b.onclick = async () => {
 });
 $('cfgGeminiModel').onchange = () => { cfg.geminiModel = $('cfgGeminiModel').value; saveCfg(); };
 $('cfgGroqModel').onchange = () => { cfg.groqModel = $('cfgGroqModel').value; saveCfg(); };
-$('cfgCerebrasModel').onchange = () => { cfg.cerebrasModel = $('cfgCerebrasModel').value; saveCfg(); };
+$('cfgOpenrouterModel').onchange = () => { cfg.openrouterModel = $('cfgOpenrouterModel').value; saveCfg(); };
 $('cfgCustomUrl').oninput = () => { cfg.customAiUrl = $('cfgCustomUrl').value.trim().replace(/\/+$/, ''); saveCfg(); };
 $('cfgCustomModel').oninput = () => { cfg.customAiModel = $('cfgCustomModel').value.trim(); saveCfg(); };
 $('customAiTest').onclick = async () => {
@@ -319,7 +319,7 @@ function renderJournal() {
 }
 $('copyReport').onclick = async () => {
   const lines = journal.slice(0, 40).map(e => `${e.t.slice(5, 16).replace('T', ' ')} | ${TAGS[e.tier || 0]} | ${e.heard || ''} | ${e.who || ''} ${e.model || ''} | ${e.ms || ''} ms | ${e.cost ? e.cost.toFixed(5) + ' $' : ''} | ${e.err || ''} | ${e.note || ''} | ${e.reply || ''}`);
-  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, Cerebras ${!!cfg.cerebrasKey}, perso ${customAiReady()}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
+  const txt = `Rapport robot (${navigator.userAgent})\nVoix ${cfg.sex || 'homme'} / ${JSON.stringify(curVoice())} · éco ${cfg.eco} · clés : gratuite ${!!cfg.keyFree}, Groq ${!!cfg.groqKey}, OpenRouter ${!!cfg.openrouterKey}, perso ${customAiReady()}, payante ${!!cfg.apiKey} · HA ${haReady()}\n` + lines.join('\n');
   try { await navigator.clipboard.writeText(txt); $('copyState').textContent = 'Copié ✓'; } catch { $('copyState').textContent = 'Copie impossible'; }
 };
 $('clearJournal').onclick = () => { journal = []; store.set('belze.journal', journal); renderJournal(); };
