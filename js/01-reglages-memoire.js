@@ -1,6 +1,6 @@
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
-const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', cerebrasKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, 
+const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', cerebrasKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, wakeBg: false, subs: false, half: true, mirror: false, clock: true, 
   theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', cerebrasModel: '', customAiUrl: '', customAiKey: '', customAiModel: '', customAiMode: 'off', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyFollow: true, bodyFollowInv: false, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 // reprise des données de Louis (l'ancien nom) : copiées une fois vers les clés belze.*

@@ -74,6 +74,7 @@ function bootBelze(gesture) {
   resumeMemFile(false);
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say(pick(['Ouais. Je suis réveillé.', 'Quoi encore ?', 'Bon. Me voilà.']).replace('réveillé', gx('réveillé', 'réveillée')), 1800);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
+  if (NATIVE && cfg.wakeBg && plug('Reveil')) syncWakeBg(true).catch(() => {});
   if (!SR) setStatus('Garde le doigt sur mon œil pour me parler');
   // dans l'appli : une fois par jour, regarder si une nouvelle version de la coquille est publiée
   if (NATIVE && store.get('belze.apkCheck', '') !== today()) setTimeout(async () => { store.set('belze.apkCheck', today()); const st = await apkStatus(); if (st && st.nouvelle) { apkSt = st; setStatus('Nouvelle version de l’appli : Réglages › Mettre à jour'); } }, 15000);

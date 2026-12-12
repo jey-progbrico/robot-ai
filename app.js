@@ -69,10 +69,26 @@ function reloadLatest() {
   (async () => { try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {} location.reload(); })();
 }
 
+// ---- Réveil hors ligne (écran éteint, modèle belze.onnx dans l'appli Android) ----
+if (NATIVE && plug('Reveil')) {
+  plug('Reveil').addListener('reveil', () => {
+    if (typeof wake === 'function') wake();
+    setTimeout(() => {
+      if ((typeof ws !== 'undefined' && ws) || (typeof eco !== 'undefined' && eco.on)) return;
+      if (typeof startSession === 'function') startSession();
+    }, 350);
+  });
+}
+async function syncWakeBg(on) {
+  if (!NATIVE || !plug('Reveil')) return { ok: false, erreur: 'mets d’abord l’appli à jour' };
+  try { return await plug('Reveil').activer({ actif: !!on }); }
+  catch (e) { return { ok: false, erreur: String(e && e.message || e).slice(0, 80) }; }
+}
+
 // ---------- js/01-reglages-memoire.js ----------
 // Morceau de l'application (assemblé dans app.js par outils/assembler.mjs)
 // ============ Réglages & mémoire ============
-const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', cerebrasKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, subs: false, half: true, mirror: false, clock: true, 
+const DEFAULTS = { apiKey: '', keyFree: '', groqKey: '', cerebrasKey: '', budget: 2, model: 'gemini-3.1-flash-live-preview', fiche: '', idleSec: 12, wake: true, wakeBg: false, subs: false, half: true, mirror: false, clock: true, 
   theme: 'ambre', city: '', eco: true, geminiModel: '', groqModel: '', cerebrasModel: '', customAiUrl: '', customAiKey: '', customAiModel: '', customAiMode: 'off', name: '', wizardDone: false, bodySim: false, bodyAuto: true, bodyLeds: true, bodyFollow: true, bodyFollowInv: false, camera: true, seeExpr: true, seeGest: true, seeVisit: true, seeMove: true, seeLight: true, seeObj: true, seeAI: false, seeAIMin: 10, pause: 'normal', pMetier: '', pPassions: '', pProjets: '', pTon: '', haUrl: '', haToken: '', morning: true, annivs: '', ear: 'navigateur', llm: 'off', llmSize: 'leger', iris: 'turquoise', lid: 'olive', sex: 'homme' };
 const THEMES = { ambre: '#FFB547', cyan: '#4FE3FF', menthe: '#5CF2B0', lilas: '#C4A0FF', corail: '#FF8A6B', blanc: '#E8F1FF' };
 // reprise des données de Louis (l'ancien nom) : copiées une fois vers les clés belze.*
@@ -3839,7 +3855,7 @@ function refreshSettings() {
   radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('belze.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
   $('llmSizeList').hidden = $('llmGet').parentElement.hidden = (cfg.llm || 'off') === 'off';
   $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('belze.llmReady', false) ? 'téléchargé ✓' : '';
-  $('vComportement').textContent = `${cfg.wake ? 'réveil ✓ · ' : ''}${cfg.idleSec} s`;
+  $('vComportement').textContent = `${cfg.wake ? 'réveil ✓ · ' : ''}${cfg.wakeBg && NATIVE ? 'veille ✓ · ' : ''}${cfg.idleSec} s`;
   $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = (bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté') + (bodyUpdateReady() ? ' · mise à jour' : ''); paintBody();
   $('heroState').textContent = `${cfg.eco ? 'Mode éco' : 'Mode direct'} · ${cfg.sex === 'femme' ? 'voix de femme' : 'voix d’homme'}`;
@@ -3854,6 +3870,14 @@ function refreshSettings() {
   $('vVision').textContent = cfg.camera === false ? 'caméra coupée' : (['seeExpr', 'seeGest', 'seeVisit', 'seeMove', 'seeLight', 'seeObj'].filter(k => cfg[k]).length + ' / 6' + (cfg.seeAI ? ' · IA' : ''));
   $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
   $('cfgWake').checked = cfg.wake; $('cfgHalf').checked = cfg.half; $('cfgSubs').checked = cfg.subs; $('cfgDirect').checked = !cfg.eco;
+  {
+    const wb = $('cfgWakeBg'), wh = $('wakeBgHint'), has = !!(NATIVE && plug('Reveil'));
+    wb.disabled = !has;
+    wb.checked = has && !!cfg.wakeBg;
+    if (!NATIVE) wh.textContent = 'disponible dans l’application Android';
+    else if (!has) wh.textContent = 'mets d’abord l’appli à jour (Réglages › Mettre à jour)';
+    else wh.textContent = 'écoute « Belzé » même écran éteint (notification discrète)';
+  }
   $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
   { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
@@ -3937,6 +3961,17 @@ dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPag
 const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning' };
 for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); if (/^cfgSee(Gest|Obj)$/.test(id)) loadExtraVision(); };
 $('cfgCamera').onchange = () => { cfg.camera = $('cfgCamera').checked; saveCfg(); refreshSettings(); if (cfg.camera) { if (booted) startCamera(); } else stopCamera(); };
+$('cfgWakeBg').onchange = async () => {
+  const on = $('cfgWakeBg').checked;
+  const r = await syncWakeBg(on);
+  if (!r || !r.ok) {
+    $('cfgWakeBg').checked = !on;
+    cfg.wakeBg = !on;
+    $('wakeBgHint').textContent = (r && r.erreur) || 'autorisation micro / notification refusée';
+    return;
+  }
+  cfg.wakeBg = on; saveCfg(); refreshSettings();
+};
 $('llmGet').onclick = async () => {
   if (!navigator.gpu) { alert('Ce téléphone ou ce navigateur ne gère pas WebGPU : le cerveau local ne peut pas fonctionner ici.'); return; }
   const c = navigator.connection; if (c && c.type === 'cellular' && !confirm('Tu es en données mobiles. Télécharger ' + (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[1] + ' quand même ?')) return;
@@ -4153,6 +4188,7 @@ function bootBelze(gesture) {
   resumeMemFile(false);
   keepAwake(); ensurePlay(); initMicCtx(); mode = 'sleep'; awake = true; stim(); setEmotion('content', 1500); say(pick(['Ouais. Je suis réveillé.', 'Quoi encore ?', 'Bon. Me voilà.']).replace('réveillé', gx('réveillé', 'réveillée')), 1800);
   startCamera(); startWake(); initDroid(); preparePiper(); ambientWeather();
+  if (NATIVE && cfg.wakeBg && plug('Reveil')) syncWakeBg(true).catch(() => {});
   if (!SR) setStatus('Garde le doigt sur mon œil pour me parler');
   // dans l'appli : une fois par jour, regarder si une nouvelle version de la coquille est publiée
   if (NATIVE && store.get('belze.apkCheck', '') !== today()) setTimeout(async () => { store.set('belze.apkCheck', today()); const st = await apkStatus(); if (st && st.nouvelle) { apkSt = st; setStatus('Nouvelle version de l’appli : Réglages › Mettre à jour'); } }, 15000);

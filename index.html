@@ -333,7 +333,7 @@
       <button class="sx-row sx-link" id="customAiTest">Tester la connexion<span class="sx-val" id="customAiState"></span></button>
       <button class="sx-row sx-danger" id="customAiClear">Effacer le serveur perso</button>
     </div>
-    <p class="sx-foot">Lance le notebook Colab (ou Ollama sur ton PC), copie l’adresse affichée et colle-la ici. Si Colab s’éteint, Belzé bascule tout seul sur tes clés gratuites. Sa voix reste exactement la même.</p>
+    <p class="sx-foot"><b>Mode d’emploi Colab (4 étapes) :</b><br>1. Choisis « En premier » juste au-dessus.<br>2. Touche « Ouvrir le notebook Google Colab ↗ » puis lance <b>Exécution › Tout exécuter</b>.<br>3. Copie l’adresse <code>https://….trycloudflare.com</code> affichée à la fin.<br>4. Reviens ici, touche « Coller » puis « Tester la connexion ». Si Colab s’éteint, Belzé bascule tout seul sur tes clés gratuites ; sa voix reste exactement la même.</p>
     <div class="sx-gh">Cerveau dans le téléphone · expérimental</div>
     <div class="sx-group" id="llmList"></div>
     <div class="sx-group" id="llmSizeList"></div>
@@ -538,6 +538,7 @@
   <section class="sx-page sx-sub" id="pg-comportement"><div class="sx-bar"><button data-back>‹ Réglages</button><h2>Écoute</h2><button class="sx-done" data-close>Terminé</button></div><div class="sx-wrap">
     <div class="sx-group">
       <label class="sx-row"><span class="sx-lbl">Réveil par son nom<br><span class="hint">« Belzé » ou « Belzébuth »</span></span><input type="checkbox" class="sw" id="cfgWake"></label>
+      <label class="sx-row" id="wakeBgRow"><span class="sx-lbl">Réveil écran éteint (hors ligne)<br><span class="hint" id="wakeBgHint">écoute « Belzé » même écran éteint (notification discrète)</span></span><input type="checkbox" class="sw" id="cfgWakeBg"></label>
       <label class="sx-row"><span class="sx-lbl">Afficher le texte (sous-titres)</span><input type="checkbox" class="sw" id="cfgSubs"></label>
     </div>
     <div class="sx-gh">Son oreille</div>

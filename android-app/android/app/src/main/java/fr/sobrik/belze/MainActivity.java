@@ -3,6 +3,7 @@ package fr.sobrik.belze;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.WindowManager;
@@ -36,6 +37,7 @@ import java.util.List;
 // Si la page s'arrête (manque de mémoire), on la relance au lieu de fermer l'appli.
 public class MainActivity extends BridgeActivity {
 
+    public static volatile boolean appAuPremierPlan = false;
     private static final String TRACE = "belze-plantage.txt";
     private static long relanceA = 0;
     private static int relances = 0;
@@ -86,7 +88,12 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         filetDeSecurite();
         registerPlugin(EcoutePlugin.class); // avant super.onCreate
+        registerPlugin(ReveilPlugin.class);
         super.onCreate(savedInstanceState);
+        if (Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        }
         try {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             pleinEcran();
@@ -115,6 +122,39 @@ public class MainActivity extends BridgeActivity {
             });
         } catch (Throwable t) { noter("Surveillance de la page", t); }
         montrerDernierPlantage();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        verifierReveilIntent(intent);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        appAuPremierPlan = true;
+        if (ReveilPlugin.estActif(this)) {
+            ReveilPlugin.demarrerService(this, ReveilService.ACTION_PAUSE);
+        }
+        verifierReveilIntent(getIntent());
+    }
+
+    @Override
+    public void onPause() {
+        appAuPremierPlan = false;
+        if (ReveilPlugin.estActif(this)) {
+            ReveilPlugin.demarrerService(this, ReveilService.ACTION_RESUME);
+        }
+        super.onPause();
+    }
+
+    private void verifierReveilIntent(Intent it) {
+        if (it != null && it.getBooleanExtra("reveil_auto", false)) {
+            it.removeExtra("reveil_auto");
+            ReveilPlugin.notifierReveil();
+        }
     }
 
     @Override

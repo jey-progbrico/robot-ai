@@ -66,3 +66,19 @@ async function apkStatus() {
 function reloadLatest() {
   (async () => { try { const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch {} location.reload(); })();
 }
+
+// ---- Réveil hors ligne (écran éteint, modèle belze.onnx dans l'appli Android) ----
+if (NATIVE && plug('Reveil')) {
+  plug('Reveil').addListener('reveil', () => {
+    if (typeof wake === 'function') wake();
+    setTimeout(() => {
+      if ((typeof ws !== 'undefined' && ws) || (typeof eco !== 'undefined' && eco.on)) return;
+      if (typeof startSession === 'function') startSession();
+    }, 350);
+  });
+}
+async function syncWakeBg(on) {
+  if (!NATIVE || !plug('Reveil')) return { ok: false, erreur: 'mets d’abord l’appli à jour' };
+  try { return await plug('Reveil').activer({ actif: !!on }); }
+  catch (e) { return { ok: false, erreur: String(e && e.message || e).slice(0, 80) }; }
+}

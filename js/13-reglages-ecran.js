@@ -92,7 +92,7 @@ function refreshSettings() {
   radioList($('llmSizeList'), [['leger', 'Léger', LOCAL_MODELS.leger[1]], ['moyen', 'Moyen', LOCAL_MODELS.moyen[1] + ', plus malin']], cfg.llmSize || 'leger', (v) => { if (v !== cfg.llmSize) { cfg.llmSize = v; store.set('belze.llmReady', false); llm.engine = null; llm.loading = null; } saveCfg(); refreshSettings(); });
   $('llmSizeList').hidden = $('llmGet').parentElement.hidden = (cfg.llm || 'off') === 'off';
   $('llmState').textContent = !navigator.gpu ? 'non compatible' : llm.engine ? 'prêt ✓' : llm.loading ? llm.pct + ' %' : llm.err ? 'échec' : store.get('belze.llmReady', false) ? 'téléchargé ✓' : '';
-  $('vComportement').textContent = `${cfg.wake ? 'réveil ✓ · ' : ''}${cfg.idleSec} s`;
+  $('vComportement').textContent = `${cfg.wake ? 'réveil ✓ · ' : ''}${cfg.wakeBg && NATIVE ? 'veille ✓ · ' : ''}${cfg.idleSec} s`;
   $('vMoi').textContent = (memory.length ? `${memory.length} souvenir${memory.length > 1 ? 's' : ''}` : '') + (memFileState === 'ok' ? ' · fichier ✓' : '');
   $('vMaison').textContent = haReady() ? 'branchée' : 'à configurer'; $('vCorps').textContent = (bleChar ? 'connecté' + (body.pct >= 0 ? ` · ${body.pct} %` : '') : cfg.bodySim ? 'virtuel' : 'non connecté') + (bodyUpdateReady() ? ' · mise à jour' : ''); paintBody();
   $('heroState').textContent = `${cfg.eco ? 'Mode éco' : 'Mode direct'} · ${cfg.sex === 'femme' ? 'voix de femme' : 'voix d’homme'}`;
@@ -107,6 +107,14 @@ function refreshSettings() {
   $('vVision').textContent = cfg.camera === false ? 'caméra coupée' : (['seeExpr', 'seeGest', 'seeVisit', 'seeMove', 'seeLight', 'seeObj'].filter(k => cfg[k]).length + ' / 6' + (cfg.seeAI ? ' · IA' : ''));
   $('cfgClock').checked = cfg.clock; $('cfgMirror').checked = cfg.mirror;
   $('cfgWake').checked = cfg.wake; $('cfgHalf').checked = cfg.half; $('cfgSubs').checked = cfg.subs; $('cfgDirect').checked = !cfg.eco;
+  {
+    const wb = $('cfgWakeBg'), wh = $('wakeBgHint'), has = !!(NATIVE && plug('Reveil'));
+    wb.disabled = !has;
+    wb.checked = has && !!cfg.wakeBg;
+    if (!NATIVE) wh.textContent = 'disponible dans l’application Android';
+    else if (!has) wh.textContent = 'mets d’abord l’appli à jour (Réglages › Mettre à jour)';
+    else wh.textContent = 'écoute « Belzé » même écran éteint (notification discrète)';
+  }
   $('cfgIdle').value = cfg.idleSec; $('idleOut').textContent = cfg.idleSec + ' s';
   { const sel = $('cfgModel'); if (![...sel.options].some(o => o.value === cfg.model)) sel.add(new Option(cfg.model, cfg.model)); sel.value = cfg.model; }
   if (document.activeElement !== $('cfgHaUrl')) $('cfgHaUrl').value = cfg.haUrl;
@@ -190,6 +198,17 @@ dlg.addEventListener('cancel', (e) => { e.preventDefault(); if (curPage) showPag
 const SWITCHES = { cfgSeeExpr: 'seeExpr', cfgSeeGest: 'seeGest', cfgSeeVisit: 'seeVisit', cfgSeeMove: 'seeMove', cfgSeeLight: 'seeLight', cfgSeeObj: 'seeObj', cfgSeeAI: 'seeAI', cfgClock: 'clock', cfgMirror: 'mirror', cfgWake: 'wake', cfgHalf: 'half', cfgSubs: 'subs', cfgMorning: 'morning' };
 for (const id in SWITCHES) $(id).onchange = () => { cfg[SWITCHES[id]] = $(id).checked; saveCfg(); refreshSettings(); if (/^cfgSee(Gest|Obj)$/.test(id)) loadExtraVision(); };
 $('cfgCamera').onchange = () => { cfg.camera = $('cfgCamera').checked; saveCfg(); refreshSettings(); if (cfg.camera) { if (booted) startCamera(); } else stopCamera(); };
+$('cfgWakeBg').onchange = async () => {
+  const on = $('cfgWakeBg').checked;
+  const r = await syncWakeBg(on);
+  if (!r || !r.ok) {
+    $('cfgWakeBg').checked = !on;
+    cfg.wakeBg = !on;
+    $('wakeBgHint').textContent = (r && r.erreur) || 'autorisation micro / notification refusée';
+    return;
+  }
+  cfg.wakeBg = on; saveCfg(); refreshSettings();
+};
 $('llmGet').onclick = async () => {
   if (!navigator.gpu) { alert('Ce téléphone ou ce navigateur ne gère pas WebGPU : le cerveau local ne peut pas fonctionner ici.'); return; }
   const c = navigator.connection; if (c && c.type === 'cellular' && !confirm('Tu es en données mobiles. Télécharger ' + (LOCAL_MODELS[cfg.llmSize] || LOCAL_MODELS.leger)[1] + ' quand même ?')) return;

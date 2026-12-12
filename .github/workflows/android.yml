@@ -42,6 +42,12 @@ jobs:
             echo "PUBLIER=non" >> "$GITHUB_ENV"
           fi
           echo "BELZE_KS_FILE=$RUNNER_TEMP/belze.jks" >> "$GITHUB_ENV"
+      - name: Modèles openWakeWord (réveil écran éteint)
+        run: |
+          mkdir -p android-app/android/app/src/main/assets/wake
+          curl -fsSL -o android-app/android/app/src/main/assets/wake/melspectrogram.onnx https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/melspectrogram.onnx
+          curl -fsSL -o android-app/android/app/src/main/assets/wake/embedding_model.onnx https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/embedding_model.onnx
+          ls -lh android-app/android/app/src/main/assets/wake/
       - name: Fabriquer l'APK
         working-directory: android-app/android
         run: |
