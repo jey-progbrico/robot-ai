@@ -111,7 +111,7 @@ function bodyMsg(line) {
     case 'MAJ': body.maj = rest.join(' '); break;
     case 'WIFI': body.wifi = rest.join(' '); break;
     case 'ZERO': body.zeroMsg = rest.join(' '); break;
-    case 'CAL': body.calMsg = rest.join(' '); bleSend('CFG?'); break;
+    case 'CAL': body.calMsg = rest.join(' '); if (/^touch/i.test(body.calMsg)) body.touchCal = body.calMsg; bleSend('CFG?'); break;
     case 'BAT': setEmotion('fatigue', 3000); break;
   }
   paintBody();
@@ -144,7 +144,7 @@ function bodyPhone(on) {
 }
 
 // ---- Corps virtuel : répond comme le vrai programme, pour tester sans la prison ----
-const simCfg = { lum: 60, panInv: 0, panVit: 70, panMin: 35, panLim: 170, panOff: 0, zone1: 0, zonePas: 72, inclInv: 0, inclK: 0, inclMin: -35, inclMax: 4, inclRepos: -5, inclVeille: -30, telInv: 0, seuil: 12, dodo: 0, bat: 1, auto: 0, reflexe: 1, v: 'virtuel' };
+const simCfg = { lum: 60, panInv: 0, panVit: 70, panMin: 35, panLim: 170, panOff: 0, zone1: 0, zonePas: 72, inclInv: 0, inclK: 0, inclMin: -35, inclMax: 4, inclRepos: -5, inclVeille: -30, telInv: 0, seuil: 12, seuil1: 0, seuil2: 0, seuil3: 0, seuil4: 0, seuil5: 0, dodo: 0, bat: 1, auto: 0, reflexe: 1, v: 'virtuel' };
 const sim = { pan: 0, incl: -5 };
 function simReply(cmd) {
   const [c, a, b] = cmd.split(' ');
@@ -153,6 +153,7 @@ function simReply(cmd) {
   if (c === 'TOURNE') sim.pan = clamp(sim.pan + +a, -170, 170);
   if (c === 'VERS') sim.pan = ((+a - 1) * 72 + 180) % 360 - 180;
   if (c === 'INCL') sim.incl = clamp(+a, -35, 4);
+  if (c === 'CAL' && a === 'TOUCH') setTimeout(() => bodyMsg('CAL touch ok'), 100);
   if (c === 'WIFI' && a === 'TEST') setTimeout(() => bodyMsg('WIFI connecte ip=192.168.1.50 force=-60'), 900);
   else if (c === 'WIFI' && a && a !== 'EFFACE' && a !== '?') setTimeout(() => bodyMsg('WIFI enregistre ' + textOfHex(a)), 100);
   if (c === 'MAJ') { let p = 0; const iv = setInterval(() => { p += 20; bodyMsg(p > 100 ? 'MAJ ok' : 'MAJ ' + p + '%'); if (p > 100) { clearInterval(iv); setTimeout(() => bodyMsg('BONJOUR ' + (body.ota && body.ota.version || 'virtuel') + ' corps=prison'), 1500); } }, 500); }
@@ -265,10 +266,44 @@ function paintBody() {
   document.querySelectorAll('[data-bcfg]').forEach(el => { if (c[el.dataset.bcfg] !== undefined) el.checked = +c[el.dataset.bcfg] === 1; });
   if (c.lum !== undefined && document.activeElement !== $('bLum')) $('bLum').value = c.lum;
   if (c.seuil !== undefined && document.activeElement !== $('bSeuil')) $('bSeuil').value = 44 - c.seuil;   // curseur : à droite = plus sensible
+  if ($('bTouchCalState')) $('bTouchCalState').textContent = body.touchCal ? 'recalibrées ✓' : 'ne rien toucher';
+  const zBox = $('bSeuilZBox');
+  if (zBox) {
+    if (!zBox.dataset.ready) {
+      zBox.dataset.ready = '1';
+      zBox.innerHTML = [1, 2, 3, 4, 5].map(n =>
+        `<div class="sx-row"><span class="sx-lbl" style="min-width:68px">Zone ${n}</span><input type="range" id="bSeuil${n}" min="0" max="37" step="1"><span class="sx-val" id="bSeuil${n}V" style="min-width:52px;text-align:right">auto</span></div>`
+      ).join('') + `<button class="sx-row sx-link" id="bSeuilReset">Tout remettre en auto</button>`;
+      for (const n of [1, 2, 3, 4, 5]) {
+        const el = $('bSeuil' + n);
+        const sendZ = debounce(() => {
+          const sv = +el.value;
+          bleSend(`CFG seuil${n} ${sv > 0 ? 41 - sv : 0}`);
+        });
+        el.oninput = () => {
+          const sv = +el.value;
+          $('bSeuil' + n + 'V').textContent = sv > 0 ? `${41 - sv} %` : 'auto';
+          sendZ();
+        };
+      }
+      $('bSeuilReset').onclick = () => { for (const n of [1, 2, 3, 4, 5]) bleSend(`CFG seuil${n} 0`); };
+    }
+    let customCnt = 0;
+    for (const n of [1, 2, 3, 4, 5]) {
+      const v = +(c['seuil' + n] || 0);
+      if (v > 0) customCnt++;
+      const el = $('bSeuil' + n);
+      if (el && document.activeElement !== el) {
+        el.value = v > 0 ? Math.max(1, Math.min(37, 41 - v)) : 0;
+        $('bSeuil' + n + 'V').textContent = v > 0 ? `${v} %` : 'auto';
+      }
+    }
+    if ($('bSeuilZSum')) $('bSeuilZSum').textContent = customCnt ? `${customCnt} réglée${customCnt > 1 ? 's' : ''}` : 'auto';
+  }
   $('bFollow').checked = !!cfg.bodyFollow; $('bFollowInv').checked = !!cfg.bodyFollowInv; $('cfgBodySim').checked = !!cfg.bodySim; $('cfgBodyAuto').checked = !!cfg.bodyAuto; $('cfgBodyLeds').checked = !!cfg.bodyLeds;
   $('bleBtn').firstChild.textContent = bleChar ? 'Déconnecter le corps' : 'Connecter le corps';
   $('bZeroState').textContent = body.zeroMsg ? ({ recherche: 'recherche…', echec: 'pas trouvé : vérifie la fourche' }[body.zeroMsg] || (/^ok/.test(body.zeroMsg) ? 'trouvé ✓' : body.zeroMsg)) : '';
-  $('bCalState').textContent = body.calMsg ? body.calMsg.replace(/^bas ok.*/, 'bas noté ✓ — monte-le droit').replace(/^droit ok.*/, 'étalonnée ✓').replace(/^face ok.*/, 'face notée ✓').replace(/^erreur/, 'erreur :') : '';
+  $('bCalState').textContent = body.calMsg ? body.calMsg.replace(/^bas ok.*/, 'bas noté ✓ — monte-le droit').replace(/^droit ok.*/, 'étalonnée ✓').replace(/^face ok.*/, 'face notée ✓').replace(/^touch ok.*/, 'zones tactiles recalibrées ✓').replace(/^erreur/, 'erreur :') : '';
   $('bCalState').parentElement.hidden = !body.calMsg;
   if (cfg.bodyWifi && document.activeElement !== $('bWifiNom') && !$('bWifiNom').value) $('bWifiNom').value = cfg.bodyWifi.ssid || '';
   $('bWifiState').textContent = WIFI_TXT(body.wifi);

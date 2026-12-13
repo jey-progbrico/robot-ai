@@ -679,6 +679,11 @@
     <div class="sx-gh">Toucher</div>
     <div class="sx-group">
       <div class="sx-row"><span class="sx-val">peu sensible</span><input type="range" id="bSeuil" min="4" max="40" step="1"><span class="sx-val">très sensible</span></div>
+      <button class="sx-row sx-link" data-bsend="CAL TOUCH">Recalibrer les 5 zones au repos<span class="sx-val" id="bTouchCalState">ne rien toucher</span></button>
+      <details style="border-top:1px solid rgba(255,255,255,.06)">
+        <summary class="sx-row" style="cursor:pointer;list-style:none"><span class="sx-lbl">Sensibilité par zone (1 à 5)</span><span class="sx-val" id="bSeuilZSum">auto</span></summary>
+        <div id="bSeuilZBox" style="padding:2px 0 8px"></div>
+      </details>
       <label class="sx-row"><span class="sx-lbl">Réagir seul sans l’appli<br><span class="hint">sans téléphone connecté, il se tourne vers la zone touchée</span></span><input type="checkbox" class="sw" data-bcfg="reflexe"></label>
       <label class="sx-row"><span class="sx-lbl">Capteur du téléphone inversé<br><span class="hint">si « posé » s’affiche alors qu’il n’y a rien sur le sceau</span></span><input type="checkbox" class="sw" data-bcfg="telInv"></label>
       <label class="sx-row"><span class="sx-lbl">Mesure de la batterie câblée</span><input type="checkbox" class="sw" data-bcfg="bat"></label>

@@ -71,7 +71,12 @@ Reglage REG[] = {
   {"inclVit", 70, 20, 100, 0},
   {"inclMinP", 35, 10, 90, 0},
   {"telInv", 0, 0, 1, 0},          // inverser le capteur du téléphone
-  {"seuil", 12, 3, 60, 0},         // sensibilité des zones tactiles (% de baisse)
+  {"seuil", 12, 3, 60, 0},         // sensibilité globale des zones tactiles (% de baisse)
+  {"seuil1", 0, 0, 60, 0},         // seuil individuel zone 1 (0 = utilise seuil global)
+  {"seuil2", 0, 0, 60, 0},         // seuil individuel zone 2
+  {"seuil3", 0, 0, 60, 0},         // seuil individuel zone 3
+  {"seuil4", 0, 0, 60, 0},         // seuil individuel zone 4
+  {"seuil5", 0, 0, 60, 0},         // seuil individuel zone 5
   {"dodo", 0, 0, 240, 0},          // minutes sans téléphone ni appli avant le sommeil profond (0 = jamais)
   {"pont", 3128, 1000, 6000, 0},   // rapport du pont de la batterie × 1000
   {"bat", 1, 0, 1, 0},             // mesure de batterie câblée
@@ -390,7 +395,7 @@ void boucleInclinaison() {   // toutes les 10 ms
 }
 
 // ---------- Zones tactiles ----------
-struct Zone { float base; bool touche; unsigned long debut, fin; int tapes; bool longEnvoye; uint16_t val; };
+struct Zone { float base; bool touche; unsigned long debut, fin; int tapes; bool longEnvoye; uint16_t val; uint8_t cAppui, cRelache; };
 Zone zones[5];
 int derniereZoneLachee = -1; unsigned long lacheeMs = 0;
 unsigned long dernierToucherMs = 0;
@@ -398,33 +403,50 @@ void initTouches() {
   for (int z = 0; z < 5; z++) {
     uint32_t s = 0;
     for (int i = 0; i < 16; i++) { s += touchRead(P_TOUCHE[z]); delay(2); }
-    zones[z] = {s / 16.0f, false, 0, 0, 0, false, 0};
+    zones[z] = {s / 16.0f, false, 0, 0, 0, false, 0, 0, 0};
   }
 }
 void evenementTouche(const char *quoi, int z) { envoyer(String(quoi) + " " + (z + 1)); }
 void reflexeZone(int z);
 void boucleTouches() {   // toutes les 20 ms
   unsigned long now = millis();
-  float seuil = reg("seuil") / 100.0f;
+  static const char *SEUIL_Z[5] = {"seuil1", "seuil2", "seuil3", "seuil4", "seuil5"};
   for (int z = 0; z < 5; z++) {
     Zone &Z = zones[z];
-    uint16_t v = touchRead(P_TOUCHE[z]);
+    int sz = reg(SEUIL_Z[z]);
+    float seuil = (sz > 0 ? sz : reg("seuil")) / 100.0f;
+    uint32_t acc = 0;
+    for (int k = 0; k < 4; k++) acc += touchRead(P_TOUCHE[z]);
+    uint16_t v = acc / 4;
     Z.val = v;
     bool appui = v < Z.base * (1 - seuil);
     bool relache = v > Z.base * (1 - seuil / 2);
-    if (!Z.touche && appui) {
-      Z.touche = true; Z.debut = now; Z.longEnvoye = false; dernierToucherMs = now;
-      evenementTouche("TOUCHE", z);
-      if (derniereZoneLachee >= 0 && derniereZoneLachee != z && now - lacheeMs < 400) envoyer(String("GLISSE ") + (derniereZoneLachee + 1) + " " + (z + 1));
-      for (int o = 0; o < 5; o++) if (o != z && zones[o].touche) envoyer(String("GLISSE ") + (o + 1) + " " + (z + 1));
-    } else if (Z.touche && relache) {
-      Z.touche = false; Z.fin = now;
-      unsigned long duree = now - Z.debut;
-      envoyer(String("LACHE ") + (z + 1) + " " + duree);
-      derniereZoneLachee = z; lacheeMs = now;
-      if (duree < 400) Z.tapes++;
-    } else if (!Z.touche) {
-      Z.base = Z.base * 0.995f + v * 0.005f;          // la valeur de repos dérive doucement (humidité, température)
+    if (!Z.touche) {
+      if (appui) {
+        if (++Z.cAppui >= 2) {   // 40 ms confirmés : filtre bruit et vibrations
+          Z.cAppui = 0; Z.cRelache = 0;
+          Z.touche = true; Z.debut = now; Z.longEnvoye = false; dernierToucherMs = now;
+          evenementTouche("TOUCHE", z);
+          if (derniereZoneLachee >= 0 && derniereZoneLachee != z && now - lacheeMs < 400) envoyer(String("GLISSE ") + (derniereZoneLachee + 1) + " " + (z + 1));
+          for (int o = 0; o < 5; o++) if (o != z && zones[o].touche) envoyer(String("GLISSE ") + (o + 1) + " " + (z + 1));
+        }
+      } else {
+        Z.cAppui = 0;
+        Z.base = Z.base * 0.995f + v * 0.005f;          // la valeur de repos dérive doucement (humidité, température)
+      }
+    } else {
+      if (relache) {
+        if (++Z.cRelache >= 3) {   // 60 ms confirmés : supprime le grésillement au maintien du doigt
+          Z.cRelache = 0; Z.cAppui = 0;
+          Z.touche = false; Z.fin = now;
+          unsigned long duree = now - Z.debut;
+          envoyer(String("LACHE ") + (z + 1) + " " + duree);
+          derniereZoneLachee = z; lacheeMs = now;
+          if (duree < 400) Z.tapes++;
+        }
+      } else {
+        Z.cRelache = 0;
+      }
     }
     if (Z.touche && !Z.longEnvoye && now - Z.debut > 800) { Z.longEnvoye = true; Z.tapes = 0; evenementTouche("LONG", z); }
     if (!Z.touche && Z.tapes > 0 && now - Z.fin > 300) {
@@ -752,6 +774,7 @@ void executer(String c) {
       Reglage *r = trouverReglage("panOff"); r->val = (int)lroundf(panBrut()); ecrireReglage(r);
       envoyer(String("CAL face ok panOff=") + r->val);
     }
+    else if (q == "TOUCH") { initTouches(); envoyer("CAL touch ok"); }
     else if (q == "ANNULE") { calBasFait = false; envoyer("CAL annule"); }
     else envoyer("ERREUR cal");
   }
