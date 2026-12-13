@@ -501,6 +501,7 @@ void boucleLumieres() {   // toutes les 20 ms
   ambR += (ambCibleR - ambR) * 0.08f; ambB += (ambCibleB - ambB) * 0.08f;
   ledcWrite(P_AMB_ROUGE, (int)ambR * 4); ledcWrite(P_AMB_BLEU, (int)ambB * 4);
   // petites LED (74HC595) : zones 1 à 5 = bits 0 à 4, décor = bits 5 à 7
+  static const uint8_t BIT_ZL[8] = {1, 4, 2, 3, 0, 5, 6, 7};
   uint8_t v = 0;
   for (int i = 0; i < 8; i++) {
     bool on = false;
@@ -511,7 +512,7 @@ void boucleLumieres() {   // toutes les 20 ms
     }
     if (now < eclairZL[i]) on = !on;               // éclair bref (zone touchée…)
     if (i < 5 && zones[i].touche) on = true;       // une zone touchée s'allume tant qu'on appuie
-    if (on) v |= 1 << i;
+    if (on) v |= 1 << BIT_ZL[i];
   }
   ecrire595(v);
 }
