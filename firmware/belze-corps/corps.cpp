@@ -78,6 +78,7 @@ Reglage REG[] = {
   {"bloc", 1200, 300, 5000, 0},    // ms sans mouvement = moteur bloqué
   {"auto", 0, 0, 1, 0},            // chercher le zéro tout seul au démarrage
   {"reflexe", 1, 0, 1, 0},         // réflexes sans l'appli (se tourner vers la zone touchée…)
+  {"zlInv", 1, 0, 1, 0},           // inverser les sorties du 74HC595 (1 = LED en + commun)
 };
 const int NB_REG = sizeof(REG) / sizeof(REG[0]);
 Preferences prefs;
@@ -458,14 +459,15 @@ unsigned long effetDepuis = 0;
 float ambR = 0, ambB = 0, ambCibleR = 0, ambCibleB = 0;
 uint8_t modeZL[8] = {0};       // 0 éteinte, 1 allumée, 2 clignote vite, 3 clignote lentement, 4 éclair
 unsigned long eclairZL[8] = {0};
-uint8_t octet595 = 0xFF;
+int16_t octet595 = -1;
 int progressionMaj = -1;
 
 void ecrire595(uint8_t v) {
-  if (v == octet595) return;
-  octet595 = v;
+  uint8_t out = reg("zlInv") ? (uint8_t)(~v) : v;
+  if (out == octet595) return;
+  octet595 = out;
   digitalWrite(P_595_VERROU, LOW);
-  shiftOut(P_595_DONNEES, P_595_HORLOGE, MSBFIRST, v);
+  shiftOut(P_595_DONNEES, P_595_HORLOGE, MSBFIRST, out);
   digitalWrite(P_595_VERROU, HIGH);
 }
 void effetLed(const String &e) { effet = e; effetDepuis = millis(); }
