@@ -150,7 +150,7 @@ class RappelsReception : public NimBLECharacteristicCallbacks {
 };
 
 // ---------- Moteurs (L9110S : une entrée en PWM, l'autre à 0) ----------
-const int PWM_FREQ = 20000, PWM_BITS = 10, PWM_MAX = (1 << PWM_BITS) - 1;
+const int PWM_FREQ = 1000, PWM_BITS = 10, PWM_MAX = (1 << PWM_BITS) - 1;
 struct Moteur { int a, b; float cible, actu; unsigned long depuis; };   // vitesses -100..100 (sens physique)
 Moteur rot = {P_ROT_A, P_ROT_B, 0, 0, 0};
 Moteur inc = {P_INC_A, P_INC_B, 0, 0, 0};
