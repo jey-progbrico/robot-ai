@@ -115,7 +115,7 @@
   .pad-row { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
   .blog { margin: 0; padding: 12px 14px; font: 12.5px/1.5 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap; min-height: 40px; }
   #bodyPanel.off { opacity: .45; pointer-events: none; }
-  .bzones { display: flex; gap: 6px; } .bzones i { width: 12px; height: 12px; border-radius: 50%; background: #2B3038; } .bzones i.on { background: var(--eye); }
+  .bzones { display: flex; gap: 6px; } .bzones i { min-width: 24px; height: 24px; border-radius: 6px; background: #2B3038; color: #9aa4ba; font-style: normal; font-size: .92rem; display: inline-flex; align-items: center; justify-content: center; } .bzones i.on { background: var(--eye); color: #111; font-weight: 700; }
   #bMajBtn.hot { color: var(--eye); font-weight: 600; }
   #memCats .mem-cat { margin-bottom: 8px; } #memCats { margin-bottom: 22px; }
   .mem-cat > summary { list-style: none; } .mem-cat > summary::-webkit-details-marker { display: none; }
@@ -642,7 +642,7 @@
       <div class="sx-row"><span class="sx-lbl">Téléphone</span><span class="sx-val" id="bTel">–</span></div>
       <div class="sx-row"><span class="sx-lbl">Rotation</span><span class="sx-val" id="bPan">–</span></div>
       <div class="sx-row"><span class="sx-lbl">Inclinaison</span><span class="sx-val" id="bIncl">–</span></div>
-      <div class="sx-row"><span class="sx-lbl">Zones tactiles</span><span class="sx-val bzones" id="bZones"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="sx-row"><span class="sx-lbl">Zones tactiles</span><span class="sx-val bzones" id="bZones"><i>ᛏ</i><i>ᛋ</i><i>ᛉ</i><i>ᚠ</i><i>ᛇ</i></span></div>
       <div class="sx-row"><span class="sx-lbl">Programme</span><span class="sx-val" id="bVer">–</span></div>
     </div>
 
@@ -674,6 +674,9 @@
       <label class="sx-row"><span class="sx-lbl">2. Inverser l’inclinaison<br><span class="hint">si ▲ baisse le sceau au lieu de le lever</span></span><input type="checkbox" class="sw" data-bcfg="inclInv"></label>
       <div class="sx-row"><span class="sx-lbl">3. Trouver le repère de rotation<br><span class="hint">il tourne doucement jusqu’à la grande fente du disque</span></span><button class="sx-pill" data-bsend="ZERO">Chercher</button><span class="sx-val" id="bZeroState"></span></div>
       <div class="sx-row"><span class="sx-lbl">4. La face<br><span class="hint">avec ◀ ▶, tourne-le jusqu’à ce qu’il te regarde</span></span><button class="sx-pill" data-bsend="CAL FACE">C’est la face</button></div>
+      <div class="sx-row"><span class="sx-lbl">4b. Pierres-runes (rotation)<br><span class="hint">tourne Belzé face à ᛏ (flèche) puis mémorise, et teste les 5 pierres</span></span><button class="sx-pill" id="bZone1Set">Ici c’est ᛏ</button><span class="sx-val" id="bZone1Val"></span></div>
+      <div class="sx-row" style="gap:6px;flex-wrap:wrap"><button class="sx-pill" data-bsend="VERS 1">ᛏ</button><button class="sx-pill" data-bsend="VERS 2">ᛋ</button><button class="sx-pill" data-bsend="VERS 3">ᛉ</button><button class="sx-pill" data-bsend="VERS 4">ᚠ</button><button class="sx-pill" data-bsend="VERS 5">ᛇ</button></div>
+      <label class="sx-row"><span class="sx-lbl">Inverser l’ordre des pierres-runes<br><span class="hint">s’il tourne dans le mauvais sens entre ᛏ et ᛋ</span></span><input type="checkbox" class="sw" id="bZoneInv"></label>
       <div class="sx-row"><span class="sx-lbl">5. Inclinaison<br><span class="hint">avec ▼, descends le sceau tout en bas sans forcer, puis avec ▲ monte-le bien droit</span></span><button class="sx-pill" data-bsend="CAL BAS">Il est en bas</button><button class="sx-pill" data-bsend="CAL DROIT">Il est droit</button></div>
       <div class="sx-row"><span class="sx-val" id="bCalState"></span></div>
       <label class="sx-row"><span class="sx-lbl">6. Chercher le repère tout seul à l’allumage</span><input type="checkbox" class="sw" data-bcfg="auto"></label>
@@ -684,7 +687,7 @@
       <div class="sx-row"><span class="sx-val">peu sensible</span><input type="range" id="bSeuil" min="4" max="40" step="1"><span class="sx-val">très sensible</span></div>
       <button class="sx-row sx-link" data-bsend="CAL TOUCH">Recalibrer les 5 zones au repos<span class="sx-val" id="bTouchCalState">ne rien toucher</span></button>
       <details style="border-top:1px solid rgba(255,255,255,.06)">
-        <summary class="sx-row" style="cursor:pointer;list-style:none"><span class="sx-lbl">Sensibilité par zone (1 à 5)</span><span class="sx-val" id="bSeuilZSum">auto</span></summary>
+        <summary class="sx-row" style="cursor:pointer;list-style:none"><span class="sx-lbl">Sensibilité par pierre-rune (ᛏ ᛋ ᛉ ᚠ ᛇ)</span><span class="sx-val" id="bSeuilZSum">auto</span></summary>
         <div id="bSeuilZBox" style="padding:2px 0 8px"></div>
       </details>
       <label class="sx-row"><span class="sx-lbl">Réagir seul sans l’appli<br><span class="hint">sans téléphone connecté, il se tourne vers la zone touchée</span></span><input type="checkbox" class="sw" data-bcfg="reflexe"></label>

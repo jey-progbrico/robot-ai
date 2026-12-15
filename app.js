@@ -3552,10 +3552,17 @@ function bleSend(cmd) {
 
 // ---- Messages du corps ----
 let hungryAt = 0;
+const batHist = [];
 function bodyMsg(line) {
   const [w, ...rest] = line.split(' '), kv = {}; rest.join(' ').replace(/(\w+)=(\S+)/g, (_, k, v) => kv[k] = v);
   if (w === 'ETAT') {
-    Object.assign(body, { bat: +kv.bat || 0, pct: kv.pct !== undefined ? +kv.pct : -1, pan: kv.pan === '?' ? null : +kv.pan, incl: kv.incl === '?' ? null : +kv.incl, tel: +kv.tel || 0, z: kv.z || '00000', zero: +kv.zero || 0, cal: +kv.cal || 0, at: Date.now() });
+    const now = Date.now();
+    Object.assign(body, { bat: +kv.bat || 0, pct: kv.pct !== undefined ? +kv.pct : -1, pan: kv.pan === '?' ? null : +kv.pan, incl: kv.incl === '?' ? null : +kv.incl, tel: +kv.tel || 0, z: kv.z || '00000', zero: +kv.zero || 0, cal: +kv.cal || 0, at: now });
+    if (body.bat > 0) {
+      batHist.push({ t: now, v: body.bat });
+      while (batHist.length && now - batHist[0].t > 30000) batHist.shift();
+      body.chg = batHist.length >= 2 && (body.bat - batHist[0].v >= 0.08 || body.bat >= 8.35);
+    }
     paintBody();
     if (body.pct >= 0 && body.pct < 15 && Date.now() - hungryAt > 600000) { hungryAt = Date.now(); setEmotion('fatigue', 3500); if (mode === 'sleep') speakAny('Ma prison crève la dalle. Recharge-la, bourreau.'); }
     return;
@@ -3717,15 +3724,16 @@ const MAJ_TXT = (m) => !m ? '' : m === 'verif' ? 'vérification…' : m === 'dej
 const WIFI_TXT = (m) => !m ? '' : m === 'envoi' ? 'envoi…' : m === 'essai' ? 'essai en cours…' : /^connecte/.test(m) ? 'il se connecte ✓' : /^enregistre/.test(m) ? 'enregistré dans le corps ✓' : /^echec/.test(m) ? 'échec : ' + m.replace(/^echec ?/, '') : m === 'efface' ? 'effacé' : m === 'aucun' ? 'aucun Wi-Fi dans le corps' : m;
 
 // ---- Page Corps des réglages ----
+const RUNES = ['ᛏ', 'ᛋ', 'ᛉ', 'ᚠ', 'ᛇ'], RUNE_NAMES = ['Flèche', 'Éclair', 'Fourche', 'F', 'Double crochet'];
 function paintBody() {
   if (!$('bBat')) return;
   const on = bodyOn(), c = body.cfg;
   $('bodyPanel').classList.toggle('off', !on);
-  $('bBat').textContent = !on ? '–' : body.pct >= 0 ? `${body.pct} % · ${body.bat.toFixed(2)} V` : 'non mesurée';
+  $('bBat').textContent = !on ? '–' : body.pct >= 0 ? `${body.pct} % · ${body.bat.toFixed(2)} V${body.chg ? ' ⚡' : ''}` : 'non mesurée';
   $('bTel').textContent = !on ? '–' : body.tel ? 'posé sur le sceau' : 'pas posé';
   $('bPan').textContent = !on ? '–' : body.pan === null ? 'repère pas encore trouvé' : `${Math.round(body.pan)}°` + (body.zero === 2 ? ' (de mémoire)' : '');
   $('bIncl').textContent = !on ? '–' : body.incl === null ? 'pas étalonnée' : `${body.incl.toFixed(1)}°`;
-  if ($('bPadInfo')) $('bPadInfo').textContent = !on ? '–' : `${body.pct >= 0 ? body.bat.toFixed(2) + ' V' : '–'} · rot ${body.pan === null ? '?' : Math.round(body.pan) + '°'} · incl ${body.incl === null ? '?' : body.incl.toFixed(0) + '°'} · tél ${body.tel ? 'oui' : 'non'}`;
+  if ($('bPadInfo')) $('bPadInfo').textContent = !on ? '–' : `${body.pct >= 0 ? body.bat.toFixed(2) + ' V' + (body.chg ? ' ⚡' : '') : '–'} · rot ${body.pan === null ? '?' : Math.round(body.pan) + '°'} · incl ${body.incl === null ? '?' : body.incl.toFixed(0) + '°'} · tél ${body.tel ? 'oui' : 'non'}`;
   $('bVer').textContent = !on ? '–' : (body.ver || c.v || '…') + (bodyUpdateReady() ? ` → ${body.ota.version} disponible` : body.ota && body.ver ? ' (à jour)' : '');
   [...document.querySelectorAll('#bZones i')].forEach((el, i) => el.classList.toggle('on', body.z[i] === '1'));
   document.querySelectorAll('[data-bcfg]').forEach(el => { if (c[el.dataset.bcfg] !== undefined) el.checked = +c[el.dataset.bcfg] === 1; });
@@ -3739,7 +3747,7 @@ function paintBody() {
     if (!zBox.dataset.ready) {
       zBox.dataset.ready = '1';
       zBox.innerHTML = [1, 2, 3, 4, 5].map(n =>
-        `<div class="sx-row"><span class="sx-lbl" style="min-width:68px">Zone ${n}</span><input type="range" id="bSeuil${n}" min="0" max="37" step="1"><span class="sx-val" id="bSeuil${n}V" style="min-width:52px;text-align:right">auto</span></div>`
+        `<div class="sx-row"><span class="sx-lbl" style="min-width:118px">${RUNES[n - 1]} ${RUNE_NAMES[n - 1]}</span><input type="range" id="bSeuil${n}" min="0" max="37" step="1"><span class="sx-val" id="bSeuil${n}V" style="min-width:52px;text-align:right">auto</span></div>`
       ).join('') + `<button class="sx-row sx-link" id="bSeuilReset">Tout remettre en auto</button>`;
       for (const n of [1, 2, 3, 4, 5]) {
         const el = $('bSeuil' + n);
@@ -3768,6 +3776,8 @@ function paintBody() {
     if ($('bSeuilZSum')) $('bSeuilZSum').textContent = customCnt ? `${customCnt} réglée${customCnt > 1 ? 's' : ''}` : 'auto';
   }
   $('bFollow').checked = !!cfg.bodyFollow; $('bFollowInv').checked = !!cfg.bodyFollowInv; $('cfgBodySim').checked = !!cfg.bodySim; $('cfgBodyAuto').checked = !!cfg.bodyAuto; $('cfgBodyLeds').checked = !!cfg.bodyLeds;
+  if ($('bZoneInv')) $('bZoneInv').checked = +(c.zonePas ?? 72) < 0;
+  if ($('bZone1Val') && document.activeElement !== $('bZone1Set')) $('bZone1Val').textContent = c.zone1 !== undefined ? `${c.zone1}°` : '';
   $('bleBtn').firstChild.textContent = bleChar ? 'Déconnecter le corps' : 'Connecter le corps';
   $('bZeroState').textContent = body.zeroMsg ? ({ recherche: 'recherche…', echec: 'pas trouvé : vérifie la fourche' }[body.zeroMsg] || (/^ok/.test(body.zeroMsg) ? 'trouvé ✓' : body.zeroMsg)) : '';
   $('bCalState').textContent = body.calMsg ? body.calMsg.replace(/^bas ok.*/, 'bas noté ✓ — monte-le droit').replace(/^droit ok.*/, 'étalonnée ✓').replace(/^face ok.*/, 'face notée ✓').replace(/^touch ok.*/, 'zones tactiles recalibrées ✓').replace(/^erreur/, 'erreur :') : '';
@@ -3790,6 +3800,19 @@ $('bFollow').onchange = () => { cfg.bodyFollow = $('bFollow').checked; saveCfg()
 $('bFollowInv').onchange = () => { cfg.bodyFollowInv = $('bFollowInv').checked; saveCfg(); };
 $('bDiag').onchange = () => { bleSend('DIAG ' + ($('bDiag').checked ? 1 : 0)); $('bDiagOut').hidden = !$('bDiag').checked; };
 document.querySelectorAll('[data-bsend]').forEach(b => b.onclick = () => { buzz(10); bleSend(b.dataset.bsend); });
+$('bZone1Set').onclick = () => {
+  buzz(10);
+  if (body.pan === null) { $('bZone1Val').textContent = 'cherche le zéro d’abord'; return; }
+  const a = Math.round(body.pan);
+  body.cfg.zone1 = a;
+  bleSend('CFG zone1 ' + a);
+  $('bZone1Val').textContent = a + '° ✓';
+};
+$('bZoneInv').onchange = () => {
+  const pas = $('bZoneInv').checked ? -72 : 72;
+  body.cfg.zonePas = pas;
+  bleSend('CFG zonePas ' + pas);
+};
 $('bWifiSend').onclick = bodyWifiSend;
 $('bWifiTest').onclick = () => { body.wifi = 'essai'; paintBody(); bleSend('WIFI TEST'); };
 $('bMajBtn').onclick = bodyUpdate;
