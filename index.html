@@ -657,12 +657,15 @@
 
     <div class="sx-gh">Essayer (garde le doigt appuyé)</div>
     <div class="sx-group pad">
+      <div class="sx-row" style="justify-content:center;font-size:.82rem;opacity:.85" id="bPadInfo">–</div>
       <div class="pad-grid">
         <span></span><button data-pad="h" aria-label="Lever le sceau">▲</button><span></span>
         <button data-pad="g" aria-label="Tourner vers ta gauche">◀</button><button data-pad="st" aria-label="Stop">■</button><button data-pad="d" aria-label="Tourner vers ta droite">▶</button>
         <span></span><button data-pad="b" aria-label="Baisser le sceau">▼</button><span></span>
       </div>
       <div class="pad-row"><button class="sx-pill" data-bsend="PAN 0">Face</button><button class="sx-pill" data-bsend="GESTE oui">Oui</button><button class="sx-pill" data-bsend="GESTE non">Non</button><button class="sx-pill" data-bsend="GESTE danse">Danser</button><button class="sx-pill" data-bsend="GESTE boude">Bouder</button></div>
+      <div class="sx-row"><span class="sx-lbl" style="min-width:110px">Puissance ◀ ▶</span><input type="range" id="bPanVit" min="30" max="100" step="5"><span class="sx-val" id="bPanVitV" style="min-width:44px;text-align:right">70 %</span></div>
+      <div class="sx-row"><span class="sx-lbl" style="min-width:110px">Puissance ▲ ▼</span><input type="range" id="bInclVit" min="40" max="100" step="5"><span class="sx-val" id="bInclVitV" style="min-width:44px;text-align:right">100 %</span></div>
     </div>
 
     <div class="sx-gh">Étalonnage (une fois, après le montage)</div>

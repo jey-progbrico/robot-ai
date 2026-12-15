@@ -231,13 +231,16 @@ setInterval(() => bodyLights(), 700);
 // Le site publie flash/ota.json (version, empreinte MD5) à chaque nouvelle version compilée par GitHub.
 const verNum = (v) => String(v || '0').split('.').map(n => parseInt(n) || 0).reduce((a, n) => a * 1000 + n, 0);
 async function checkBodyUpdate() {
-  try { const r = await fetch('/flash/ota.json', { cache: 'no-store' }); if (r.ok) body.ota = await r.json(); } catch {}
+  try { const r = await fetch('/flash/ota.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) body.ota = await r.json(); } catch {}
   paintBody();
 }
 const bodyUpdateReady = () => !!(body.ota && body.ver && body.ver !== 'virtuel' && verNum(body.ota.version) > verNum(body.ver));
-function bodyUpdate() {
-  if (!body.ota) { body.maj = 'echec pas de version en ligne'; paintBody(); return; }
+async function bodyUpdate() {
   if (!(cfg.bodyWifi && cfg.bodyWifi.ssid)) { body.maj = 'echec entre d’abord le Wi-Fi'; paintBody(); return; }
+  body.maj = 'verif'; paintBody();
+  await checkBodyUpdate();
+  if (!body.ota) { body.maj = 'echec pas de version en ligne'; paintBody(); return; }
+  if (!bodyUpdateReady()) { body.maj = 'deja'; paintBody(); return; }
   body.maj = 'demande'; paintBody();
   const url = /belzebuth\.vercel\.app|louis-robot\.vercel\.app/.test(location.host) ? ` ${location.origin}/flash/${body.ota.fichier}` : '';
   bleSend(`MAJ ${body.ota.md5}${url}`);
@@ -249,7 +252,7 @@ function bodyWifiSend() {
   body.wifi = 'envoi'; paintBody();
   bleSend(`WIFI ${hexOf(ssid)} ${hexOf(pass)}`);
 }
-const MAJ_TXT = (m) => !m ? '' : m === 'demande' ? 'demande envoyée…' : m === 'wifi' ? 'connexion au Wi-Fi…' : m === 'telechargement' ? 'téléchargement…' : /^\d+%$/.test(m) ? 'téléchargement ' + m : m === 'ok' ? 'installé, il redémarre…' : m === 'fini' ? 'à jour ✓' : /^echec/.test(m) ? 'échec : ' + m.replace(/^echec ?/, '') : m;
+const MAJ_TXT = (m) => !m ? '' : m === 'verif' ? 'vérification…' : m === 'deja' ? `déjà à jour (${body.ver || '–'}) ✓` : m === 'demande' ? 'demande envoyée…' : m === 'wifi' ? 'connexion au Wi-Fi…' : m === 'telechargement' ? 'téléchargement…' : /^\d+%$/.test(m) ? 'téléchargement ' + m : m === 'ok' ? 'installé, il redémarre…' : m === 'fini' ? 'à jour ✓' : /^echec/.test(m) ? 'échec : ' + m.replace(/^echec ?/, '') : m;
 const WIFI_TXT = (m) => !m ? '' : m === 'envoi' ? 'envoi…' : m === 'essai' ? 'essai en cours…' : /^connecte/.test(m) ? 'il se connecte ✓' : /^enregistre/.test(m) ? 'enregistré dans le corps ✓' : /^echec/.test(m) ? 'échec : ' + m.replace(/^echec ?/, '') : m === 'efface' ? 'effacé' : m === 'aucun' ? 'aucun Wi-Fi dans le corps' : m;
 
 // ---- Page Corps des réglages ----
@@ -261,9 +264,12 @@ function paintBody() {
   $('bTel').textContent = !on ? '–' : body.tel ? 'posé sur le sceau' : 'pas posé';
   $('bPan').textContent = !on ? '–' : body.pan === null ? 'repère pas encore trouvé' : `${Math.round(body.pan)}°` + (body.zero === 2 ? ' (de mémoire)' : '');
   $('bIncl').textContent = !on ? '–' : body.incl === null ? 'pas étalonnée' : `${body.incl.toFixed(1)}°`;
+  if ($('bPadInfo')) $('bPadInfo').textContent = !on ? '–' : `${body.pct >= 0 ? body.bat.toFixed(2) + ' V' : '–'} · rot ${body.pan === null ? '?' : Math.round(body.pan) + '°'} · incl ${body.incl === null ? '?' : body.incl.toFixed(0) + '°'} · tél ${body.tel ? 'oui' : 'non'}`;
   $('bVer').textContent = !on ? '–' : (body.ver || c.v || '…') + (bodyUpdateReady() ? ` → ${body.ota.version} disponible` : body.ota && body.ver ? ' (à jour)' : '');
   [...document.querySelectorAll('#bZones i')].forEach((el, i) => el.classList.toggle('on', body.z[i] === '1'));
   document.querySelectorAll('[data-bcfg]').forEach(el => { if (c[el.dataset.bcfg] !== undefined) el.checked = +c[el.dataset.bcfg] === 1; });
+  if ($('bPanVit') && document.activeElement !== $('bPanVit')) { const v = +(c.panVit || 70); $('bPanVit').value = v; $('bPanVitV').textContent = v + ' %'; }
+  if ($('bInclVit') && document.activeElement !== $('bInclVit')) { const v = +(c.inclVit || 100); $('bInclVit').value = v; $('bInclVitV').textContent = v + ' %'; }
   if (c.lum !== undefined && document.activeElement !== $('bLum')) $('bLum').value = c.lum;
   if (c.seuil !== undefined && document.activeElement !== $('bSeuil')) $('bSeuil').value = 44 - c.seuil;   // curseur : à droite = plus sensible
   if ($('bTouchCalState')) $('bTouchCalState').textContent = body.touchCal ? 'recalibrées ✓' : 'ne rien toucher';
@@ -313,6 +319,8 @@ function paintBody() {
 const debounce = (fn, ms = 250) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 document.querySelectorAll('[data-bcfg]').forEach(el => el.onchange = () => bleSend(`CFG ${el.dataset.bcfg} ${el.checked ? 1 : 0}`));
 $('bLum').oninput = debounce(() => bleSend('CFG lum ' + $('bLum').value));
+$('bPanVit').oninput = (() => { const send = debounce(() => bleSend('CFG panVit ' + $('bPanVit').value)); return () => { const v = +$('bPanVit').value; body.cfg.panVit = v; $('bPanVitV').textContent = v + ' %'; send(); }; })();
+$('bInclVit').oninput = (() => { const send = debounce(() => bleSend('CFG inclVit ' + $('bInclVit').value)); return () => { const v = +$('bInclVit').value; body.cfg.inclVit = v; $('bInclVitV').textContent = v + ' %'; send(); }; })();
 $('bSeuil').oninput = debounce(() => bleSend('CFG seuil ' + (44 - $('bSeuil').value)));
 $('cfgBodySim').onchange = () => { cfg.bodySim = $('cfgBodySim').checked; saveCfg(); if (cfg.bodySim) { body.ver = 'virtuel'; bleSend('CFG?'); bodyLights(true); checkBodyUpdate(); } refreshSettings(); };
 $('cfgBodyAuto').onchange = () => { cfg.bodyAuto = $('cfgBodyAuto').checked; saveCfg(); };
@@ -328,7 +336,7 @@ $('bMajBtn').onclick = bodyUpdate;
 let padTimer = null;
 const PAD = { g: ['MP', 1], d: ['MP', -1], h: ['MI', 1], b: ['MI', -1] };
 document.querySelectorAll('[data-pad]').forEach(btn => {
-  const go = () => { const p = PAD[btn.dataset.pad]; if (!p) { bleSend('ST'); return; } bleSend(`${p[0]} ${p[1] * (p[0] === 'MP' ? 55 : 60)} 350`); };
+  const go = () => { const p = PAD[btn.dataset.pad]; if (!p) { bleSend('ST'); return; } const pwr = p[0] === 'MP' ? +(body.cfg.panVit || 55) : +(body.cfg.inclVit || 100); bleSend(`${p[0]} ${p[1] * pwr} 350`); };
   btn.onpointerdown = (e) => { e.preventDefault(); btn.classList.add('on'); go(); clearInterval(padTimer); if (btn.dataset.pad !== 'st') padTimer = setInterval(go, 250); };
   const end = () => { if (!btn.classList.contains('on')) return; btn.classList.remove('on'); clearInterval(padTimer); if (btn.dataset.pad !== 'st') bleSend('ST'); };
   btn.onpointerup = end; btn.onpointerleave = end; btn.onpointercancel = end;

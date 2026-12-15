@@ -68,8 +68,8 @@ Reglage REG[] = {
   {"inclMax", 4, 0, 40, 0},        // inclinaison la plus haute
   {"inclRepos", -5, -60, 40, 0},   // position quand le téléphone est posé
   {"inclVeille", -30, -60, 40, 0}, // position sans téléphone
-  {"inclVit", 70, 20, 100, 0},
-  {"inclMinP", 35, 10, 90, 0},
+  {"inclVit", 100, 20, 100, 0},
+  {"inclMinP", 70, 10, 100, 0},
   {"telInv", 0, 0, 1, 0},          // inverser le capteur du téléphone
   {"seuil", 12, 3, 60, 0},         // sensibilité globale des zones tactiles (% de baisse)
   {"seuil1", 0, 0, 60, 0},         // seuil individuel zone 1 (0 = utilise seuil global)
@@ -749,10 +749,10 @@ void executer(String c) {
   else if (cmd == "INCL") allerInc(a1, a2Donne ? (int)a2 : reg("inclVit"));
   else if (cmd == "GESTE") lancerGeste(arg);
   else if (cmd == "DA") lancerGeste("danse");
-  else if (cmd == "MP") { if (batCritique) { envoyer("BAT faible"); return; } modeRot = R_BRUT; consigne(rot, constrain(a1, -80.0f, 80.0f)); finBrutRot = millis() + constrain((int)a2, 50, 1500); dernierFrontMs = millis(); }
+  else if (cmd == "MP") { if (batCritique) { envoyer("BAT faible"); return; } modeRot = R_BRUT; consigne(rot, constrain(a1, -100.0f, 100.0f)); finBrutRot = millis() + constrain((int)a2, 50, 1500); dernierFrontMs = millis(); }
   else if (cmd == "MI") {
     if (batCritique) { envoyer("BAT faible"); return; }
-    float p = constrain(a1, -70.0f, 70.0f);
+    float p = constrain(a1, -100.0f, 100.0f);
     if (incOk && ((p > 0 && inclDeg() >= reg("inclMax") + 1) || (p < 0 && inclDeg() <= reg("inclMin") - 1))) { envoyer("BUTEE incl"); return; }
     modeInc = I_BRUT; consigne(inc, p); finBrutInc = millis() + constrain((int)a2, 50, 800);
   }
