@@ -57,7 +57,7 @@ Reglage REG[] = {
   {"lum", 60, 0, 255, 0},          // luminosité de la barrette
   {"panInv", 0, 0, 1, 0},          // inverser le moteur de rotation
   {"panVit", 70, 20, 100, 0},      // vitesse maxi de rotation (%)
-  {"panMin", 35, 10, 90, 0},       // puissance mini pour que la rotation démarre (%)
+  {"panMin", 60, 10, 90, 0},       // puissance mini pour que la rotation démarre (%)
   {"panLim", 170, 30, 180, 0},     // butée logicielle de rotation (± degrés depuis la face)
   {"panOff", 0, -180, 180, 0},     // angle de la face par rapport au repère du zéro
   {"zone1", 0, -180, 180, 0},      // angle de la zone tactile 1 (depuis la face)
@@ -284,11 +284,11 @@ void boucleRotation() {   // toutes les 10 ms
     }
     case R_CIBLE: {
       float e = cibleRot - panBrut();
-      if (fabsf(e) <= 3) {
+      if (fabsf(e) <= 5) {
         if (rot.cible != 0) { consigne(rot, 0); posePrecedente = now; }
         else if (now - posePrecedente > 250) {           // on laisse l'élan finir, puis on vérifie
           float e2 = cibleRot - panBrut();
-          if (fabsf(e2) > 4 && essaisRot < 2) { essaisRot++; consigne(rot, (e2 > 0 ? 1 : -1) * reg("panMin")); }
+          if (fabsf(e2) > 6 && essaisRot < 1) { essaisRot++; consigne(rot, (e2 > 0 ? 1 : -1) * reg("panMin")); }
           else { modeRot = R_LIBRE; envoyer(String("ARRIVE pan ") + String(panFace(), 0)); }
         }
       } else {
@@ -509,10 +509,9 @@ void boucleLumieres() {   // toutes les 20 ms
   } else if (effet == "eteint") barre.clear();
   else if (effet == "fixe") for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(1));
   else if (effet == "respire") { float k = 0.25f + 0.75f * (0.5f + 0.5f * sinf(tt * 2.2f)); for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(k)); }
-  else if (effet == "clignote") for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle((t / 250) % 2 ? 0 : 1));
+  else if (effet == "clignote" || effet == "flamme") { float k = 0.55f + 0.45f * (0.5f + 0.5f * sinf(tt * 2.0f)); for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(k)); }
   else if (effet == "charge") for (int i = 0; i < NB_LED; i++) { int p = (t / 90) % NB_LED; int d = (i - p + NB_LED) % NB_LED; barre.setPixelColor(i, couleurEchelle(d == 0 ? 1 : d == NB_LED - 1 ? 0.35f : 0.05f)); }
-  else if (effet == "flamme") for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(0.45f + 0.55f * random(0, 100) / 100.0f));
-  else if (effet == "braise") for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(0.06f + 0.06f * sinf(tt * 0.9f + i) + 0.03f * random(0, 100) / 100.0f));
+  else if (effet == "braise") { float k = 0.30f + 0.25f * (0.5f + 0.5f * sinf(tt * 1.1f)); for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(k)); }
   else if (effet == "invocation") {                 // la lueur monte d'un bout à l'autre, puis vacille
     float avance = tt / 1.6f * NB_LED;
     for (int i = 0; i < NB_LED; i++) barre.setPixelColor(i, couleurEchelle(i < avance ? (0.6f + 0.4f * random(0, 100) / 100.0f) : 0.02f));
@@ -691,11 +690,19 @@ void boucleGeste() {
 
 // ---------- Réflexes sans l'application ----------
 bool appliPresente() { return connecte; }
-float angleZone(int z) { return normaliser(reg("zone1") + z * reg("zonePas")); }
+static const uint8_t POS_ZONE[5] = {0, 1, 2, 4, 3};   // ordre physique autour du socle : ᛏ(1), ᛋ(2), ᛉ(3), ᛇ(5), ᚠ(4)
+static const uint8_t COUL_ZONE[5][3] = {
+  {255, 255, 255}, // 1 ᛏ Flèche = blanc
+  {30, 130, 255},  // 2 ᛋ Éclair = bleu
+  {255, 20, 0},    // 3 ᛉ Fourche = rouge
+  {255, 110, 0},   // 4 ᚠ F = orange
+  {30, 230, 60}    // 5 ᛇ Double crochet = vert
+};
+float angleZone(int z) { return normaliser(reg("zone1") + POS_ZONE[z] * reg("zonePas")); }
 void reflexeZone(int z) {
   eclairZL[z] = millis() + 150;
+  coulR = COUL_ZONE[z][0]; coulV = COUL_ZONE[z][1]; coulB = COUL_ZONE[z][2]; effetLed("fixe");
   if (appliPresente() || !reg("reflexe")) return;    // avec l'appli, c'est elle qui décide
-  coulR = 255; coulV = 10; coulB = 0; effetLed("flamme");
   if (panValide()) allerRot(angleZone(z), 70);
 }
 

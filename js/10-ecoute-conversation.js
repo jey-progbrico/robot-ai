@@ -149,6 +149,13 @@ function bodyVoice(t) {
   if (/^(fais|fait|dis) (oui|non) (de la tete|avec la tete)/.test(t)) { bodyMove(/non/.test(t) ? 'non' : 'oui'); return ok(1, ''); }
   if (/^(boude|fais la tete|fais la gueule)$/.test(t)) { bodyMove('boude'); return ok(1, 'Voilà. Je boude. Content ?'); }
   if (/^(cherche.moi|ou suis.je|tu me vois)$/.test(t)) { bodyMove('chercher'); return ok(1, ''); }
+  if (/(va|vais|tourne|pivote|regarde|mets.toi|face|vers|bouton|pierre|rune)/.test(t)) {
+    if (/\b(fleche|blanc|blanche)\b/.test(t)) { bodyMove('vers_zone', 0, 1); return ok(1, ''); }
+    if (/\b(eclair|bleu|bleue)\b/.test(t)) { bodyMove('vers_zone', 0, 2); return ok(1, ''); }
+    if (/\b(fourche|trident|rouge)\b/.test(t)) { bodyMove('vers_zone', 0, 3); return ok(1, ''); }
+    if (/\b(orange|lettre f|bouton f|pierre f|rune f)\b|\bf\b/.test(t)) { bodyMove('vers_zone', 0, 4); return ok(1, ''); }
+    if (/\b(double crochet|crochet|crochets|vert|verte)\b/.test(t)) { bodyMove('vers_zone', 0, 5); return ok(1, ''); }
+  }
   return null;
 }
 

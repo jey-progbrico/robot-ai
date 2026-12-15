@@ -127,10 +127,21 @@ function bodyMsg(line) {
 
 // ---- Les zones tactiles : réactions par défaut (un jeu peut les prendre pour lui) ----
 // Zones 1 à 5 autour du socle. Un jeu peut définir game.onBody(type, zone) : il reçoit tout et rien d'autre ne se passe.
-let lastTouchSay = 0;
+let lastTouchSay = 0, runeLedUntil = 0;
+const RUNE_RGB = [[255, 255, 255], [30, 130, 255], [255, 20, 0], [255, 110, 0], [30, 230, 60]];
+function bodyRuneColor(z) {
+  const rgb = RUNE_RGB[(+z || 1) - 1];
+  if (!rgb || !bodyOn()) return;
+  runeLedUntil = performance.now() + 3500;
+  lastLed = 'LED ' + rgb.join(' ');
+  lastFx = 'fixe';
+  bleSend(lastLed);
+  bleSend('LEDFX fixe');
+}
 function bodyTouch(type, zone, zone2) {
   stim();
   if (type === 'TOUCHE' && !awake) wake();
+  if (type === 'TOUCHE' || type === 'TAPE') bodyRuneColor(zone);
   if (game && game.onBody) { try { game.onBody(type, zone, zone2); } catch {} return; }
   if (type === 'TOUCHE' || type === 'LACHE') return;
   const canTalk = performance.now() - lastTouchSay > 6000;
@@ -187,6 +198,7 @@ async function bodyMove(action, ms, deg) {
     case 'non': bleSend('GESTE non'); break;
     case 'boude': bleSend('GESTE boude'); break;
     case 'danser': bleSend('GESTE danse'); break;
+    case 'vers_zone': bleSend('VERS ' + (+deg || 1)); bodyRuneColor(+deg || 1); break;
     case 'stop': bleSend('ST'); break;
     case 'me_suivre': following = true; followUntil = Date.now() + 120000; return 'je te suis du regard pendant deux minutes';
     default: return 'mouvement inconnu';
@@ -223,10 +235,11 @@ function bodyEmotion(name) {
 }
 function bodyLights(force) {
   if (!bodyOn() || !cfg.bodyLeds) return;
+  if (!force && performance.now() < runeLedUntil) return;
   const hex = themeColor().replace('#', ''), th = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
   const emo = performance.now() < eye.emoUntil ? eye.emo : '';
   const rgb = EMO_RGB[emo] || th;
-  const fx = (!awake || mode === 'off') ? 'braise' : mode === 'think' || mode === 'connecting' ? 'charge' : mode === 'listen' ? 'fixe' : mode === 'speak' ? 'flamme' : 'respire';
+  const fx = (!awake || mode === 'off') ? 'braise' : (mode === 'think' || mode === 'connecting') ? 'respire' : 'fixe';
   const amb = !awake || mode === 'off' ? [0, 0] : EMO_AMB[emo] || [120, 40];
   const led = 'LED ' + rgb.join(' '), ab = 'AMB ' + amb.join(' ');
   if (force || led !== lastLed) { lastLed = led; bleSend(led); }
