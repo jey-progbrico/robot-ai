@@ -63,6 +63,7 @@ function bleData(txt) {
   while ((i = bleBuf.indexOf('\n')) >= 0) { const line = bleBuf.slice(0, i).trim(); bleBuf = bleBuf.slice(i + 1); if (line) bodyMsg(line); }
 }
 function bleSend(cmd) {
+  if (cfg.bodyLockIncl && /^(MI|INCL)\b/.test(cmd)) return false;
   if (bleChar) {
     if (!/^(LED|LEDFX|AMB|TOURNE|INCL) /.test(cmd) || $('bDiag')?.checked) bodyLogAdd('→ ' + cmd);
     const bytes = new TextEncoder().encode(cmd + '\n');
@@ -315,6 +316,8 @@ function paintBody() {
     if ($('bSeuilZSum')) $('bSeuilZSum').textContent = customCnt ? `${customCnt} réglée${customCnt > 1 ? 's' : ''}` : 'auto';
   }
   $('bFollow').checked = !!cfg.bodyFollow; $('bFollowInv').checked = !!cfg.bodyFollowInv; $('cfgBodySim').checked = !!cfg.bodySim; $('cfgBodyAuto').checked = !!cfg.bodyAuto; $('cfgBodyLeds').checked = !!cfg.bodyLeds;
+  if ($('bLockIncl')) $('bLockIncl').checked = !!cfg.bodyLockIncl;
+  document.querySelectorAll('[data-pad="h"],[data-pad="b"]').forEach(el => { el.disabled = !!cfg.bodyLockIncl; el.style.opacity = cfg.bodyLockIncl ? '0.3' : ''; });
   if ($('bZoneInv')) $('bZoneInv').checked = +(c.zonePas ?? 72) < 0;
   if ($('bZone1Val') && document.activeElement !== $('bZone1Set')) $('bZone1Val').textContent = c.zone1 !== undefined ? `${c.zone1}°` : '';
   $('bleBtn').firstChild.textContent = bleChar ? 'Déconnecter le corps' : 'Connecter le corps';
@@ -351,6 +354,12 @@ $('bZoneInv').onchange = () => {
   const pas = $('bZoneInv').checked ? -72 : 72;
   body.cfg.zonePas = pas;
   bleSend('CFG zonePas ' + pas);
+};
+$('bLockIncl').onchange = () => {
+  cfg.bodyLockIncl = $('bLockIncl').checked;
+  saveCfg();
+  if (cfg.bodyLockIncl) { bleSend('ST'); bleSend('CFG inclK 0'); }
+  paintBody();
 };
 $('bWifiSend').onclick = bodyWifiSend;
 $('bWifiTest').onclick = () => { body.wifi = 'essai'; paintBody(); bleSend('WIFI TEST'); };
