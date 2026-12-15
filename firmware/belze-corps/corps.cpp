@@ -40,8 +40,8 @@
 // ---------- Broches (voir CABLAGE.md) ----------
 const int P_TCRT = 23;            // téléphone posé (TCRT5000, sortie numérique)
 const int P_AMB_BLEU = 22, P_AMB_ROUGE = 21;   // ruban d'ambiance (par transistors)
-const int P_INC_A = 18, P_INC_B = 19;          // L9110S voie B : moteur d'inclinaison C0007
-const int P_ROT_A = 25, P_ROT_B = 26;          // L9110S voie A : moteur de rotation N20
+const int P_INC_A = 25, P_INC_B = 26;          // L9110S voie B : moteur d'inclinaison C0007
+const int P_ROT_A = 18, P_ROT_B = 19;          // L9110S voie A : moteur de rotation N20
 const int P_595_HORLOGE = 5, P_595_DONNEES = 17, P_595_VERROU = 15;
 const int P_BARRE = 16;           // barrette de 8 LED WS2812
 const int P_COD_A = 36, P_COD_B = 39;          // codeur du moteur d'inclinaison (entrées seules)
