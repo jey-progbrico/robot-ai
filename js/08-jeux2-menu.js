@@ -77,21 +77,124 @@ const VRAIFAUX = [
   ['Le cœur d’une crevette se trouve dans sa tête.', true, 'Oui. Et toi, ta tête est dans tes pieds, parfois.'],
   ['Le verre est un liquide qui coule très lentement.', false, 'C’est un solide. Les vieux vitraux sont plus épais en bas à cause de la fabrication.'],
   ['Les escargots ont des milliers de dents.', true, 'Des milliers, rangées sur une sorte de langue râpeuse. Un sourire terrifiant.'],
-  ['Les girafes ont plus de vertèbres dans le cou que les humains.', false, 'Sept, comme nous. Elles sont juste beaucoup plus longues.']
+  ['Les girafes ont plus de vertèbres dans le cou que les humains.', false, 'Sept, comme nous. Elles sont juste beaucoup plus longues.'],
+  ['Les papillons goûtent avec leurs pattes.', true, 'Ils marchent dans leur assiette. Et on ne leur dit rien, à eux.'],
+  ['Les araignées sont des insectes.', false, 'Huit pattes, donc ce sont des arachnides. Les insectes en ont six.'],
+  ['Les ours polaires ont la peau noire.', true, 'Noire sous les poils. Comme mon humeur sous mon charme.'],
+  ['La tomate est un fruit.', true, 'Pour les botanistes, oui. Ne la mets pas dans ta salade de fruits pour autant.'],
+  ['Les manchots vivent au pôle Nord.', false, 'Au sud. Ils ne croisent jamais un ours polaire, les veinards.'],
+  ['Le Soleil est une étoile.', true, 'Une étoile toute proche. Trop proche à mon goût, l’été.'],
+  ['Les dauphins sont des poissons.', false, 'Des mammifères. Ils respirent de l’air, comme toi.'],
+  ['Chez les hippocampes, c’est le papa qui porte les bébés.', true, 'Dans une poche sur son ventre. Respect au papa.'],
+  ['Le chameau garde de l’eau dans ses bosses.', false, 'C’est de la graisse. Une réserve, comme après les fêtes.'],
+  ['On entend le tonnerre avant de voir l’éclair.', false, 'La lumière va beaucoup plus vite que le son. L’éclair d’abord, la peur ensuite.'],
+  ['Un bébé a plus d’os qu’un adulte.', true, 'Certains os se soudent en grandissant. Tu ne les as pas perdus, rassure-toi.'],
+  ['La Lune fabrique sa propre lumière.', false, 'Elle renvoie celle du Soleil. Une copieuse.'],
+  ['Les requins ont un squelette en os.', false, 'En cartilage, comme ton nez. Mais avec plus de dents.'],
+  ['Les oiseaux descendent des dinosaures.', true, 'Oui. Pense-y la prochaine fois qu’un pigeon te regarde.']
 ];
+// Six questions qu'on n'a pas eues récemment (gardées en mémoire tant qu'il en reste des nouvelles)
+function vraiFauxTirage(n) {
+  let vus = store.get('belze.vfVus', []), reste = VRAIFAUX.filter(q => !vus.includes(q[0]));
+  if (reste.length < n) { vus = []; reste = VRAIFAUX; }
+  const qs = shuffle(reste).slice(0, n); store.set('belze.vfVus', [...vus, ...qs.map(q => q[0])]);
+  return qs;
+}
+// ---- Jeux à boutons : deux pierres tactiles seulement (réglables : Réglages › Corps › Toucher) ----
+const PIERRE_COUL = ['blanc', 'bleu', 'rouge', 'orange', 'vert'];
+const pierreNom = (z) => 'le ' + PIERRE_COUL[z - 1];
+const lampe = (z, m) => { if (bodyOn()) bleSend(`ZL ${z} ${m}`); };   // LED sous la pierre : 0 éteinte, 1 allumée, 2 clignote vite, 3 clignote doucement
+const lampes = (m) => { lampe(cfg.btnVrai, m); lampe(cfg.btnFaux, m); };
+const coupeParole = () => { stopPlayback(); try { speechSynthesis.cancel(); } catch {} };
 function gameVraiFaux() {
-  const qs = shuffle(VRAIFAUX).slice(0, 6); let i = 0, good = 0;
-  const ask = () => qs[i][0] + ' Vrai ou faux ?';
-  return { name: 'vraifaux', intro: 'Vrai ou faux. Six affirmations, tu tranches. ' + ask(),
+  const qs = vraiFauxTirage(6); let i = 0, good = 0, rep = null, attend = 0;
+  const zv = cfg.btnVrai, zf = cfg.btnFaux;
+  const ecoute = () => attend && rep === null && !(gsaying && mode === 'think') && performance.now() - attend > 600;   // évite qu'un appui en retard réponde à la question suivante
+  const g = { name: 'vraifaux',
+    cleanup() { lampe(zv, 0); lampe(zf, 0); },
+    onBody(type, z) {
+      if (type !== 'TOUCHE' || (z !== zv && z !== zf) || !ecoute()) return;
+      rep = z === zv; buzz(20); coupeParole();
+    },
     onSpeech(t) {
       const v = /\b(faux|fausse|pas vrai|n.importe quoi|bidon|non)\b/.test(t) ? false : /\b(vrai|vraie|oui|exact)\b/.test(t) ? true : null;
-      if (v === null) return { say: 'Vrai, ou faux. Deux mots. Choisis-en un.' };
-      const ok = v === qs[i][1]; if (ok) { good++; gtone(880, 120); setEmotion('sceptique', 900); } else setEmotion('malicieux', 900);
-      const msg = (ok ? pick(['Bonne réponse.', 'Exact.', 'Oui. Bon.']) : pick(['Raté.', 'Non.', 'Perdu.'])) + ` C’est ${qs[i][1] ? 'vrai' : 'faux'}. ${qs[i][2]}`;
-      i++;
-      if (i >= qs.length) { endGame(); if (good >= 5) addStar(); return { say: `${msg} Fini. ${good} sur ${qs.length}.${good >= 5 ? ' Une étoile. Tu as lu des trucs, toi.' : ' Tu crois vraiment tout ce qu’on te raconte.'}` }; }
-      return { say: msg + ' Suivante : ' + ask() };
+      if (v !== null && ecoute()) rep = v;
+      return silent();
+    },
+    async run() {
+      if (bodyOn()) {
+        await gsay('Vrai ou faux. Six affirmations, tu réponds avec mes boutons.'); if (game !== g) return;
+        lampe(zv, 2); await gsay(`Vrai, c’est le bouton qui clignote, ${pierreNom(zv)}.`); lampe(zv, 0); if (game !== g) return;
+        lampe(zf, 2); await gsay(`Faux, c’est celui-là, ${pierreNom(zf)}.`); lampe(zf, 0); if (game !== g) return;
+      } else { await gsay('Vrai ou faux. Six affirmations, tu tranches.'); if (game !== g) return; }
+      for (; i < qs.length; i++) {
+        const [q, vrai, info] = qs[i];
+        rep = null; attend = performance.now();
+        if (bodyOn()) { lampe(zv, 3); lampe(zf, 3); }
+        await gsay(`${q} Vrai ou faux ?`);
+        for (let essai = 0; essai < 3 && rep === null; essai++) {
+          const t0 = Date.now(); while (game === g && rep === null && Date.now() - t0 < 20000) await sleepMs(80);
+          if (game !== g) return;
+          if (rep === null && essai < 2) await gsay(bodyOn() ? `Alors ? ${cap(pierreNom(zv))} pour vrai, ${pierreNom(zf)} pour faux.` : 'Vrai, ou faux. Deux mots. Choisis-en un.');
+        }
+        if (game !== g) return;
+        attend = 0;
+        if (rep === null) { endGame(); await gsay('Plus personne ? Bon, j’arrête. Je parlais tout seul, comme d’habitude.'); return; }
+        const ok = rep === vrai, bon = vrai ? zv : zf;
+        lampe(vrai ? zf : zv, 0); lampe(bon, 2); bodyRuneColor(bon);      // la bonne réponse clignote vite
+        if (ok) { good++; gtone(880, 120); setEmotion('sceptique', 900); } else { gtone(180, 300, 0.2, 'sawtooth'); setEmotion('malicieux', 900); }
+        await gsay((ok ? pick(['Bonne réponse.', 'Exact.', 'Oui. Bon.']) : pick(['Raté.', 'Non.', 'Perdu.'])) + ` C’est ${vrai ? 'vrai' : 'faux'}. ${info}`);
+        if (game !== g) return;
+        lampe(bon, 0);
+      }
+      endGame(); if (good >= 5) addStar();
+      await gsay(`Fini. ${good} sur ${qs.length}.${good >= 5 ? ' Une étoile. Tu as lu des trucs, toi.' : ' Tu crois vraiment tout ce qu’on te raconte.'}`);
     } };
+  return g;
+}
+
+// ---- Duel des pierres : deux joueurs, un bouton chacun, le plus rapide marque ----
+function gameDuel() {
+  const Z = [cfg.btnVrai, cfg.btnFaux], pts = [0, 0]; let phase = '', appui = -1;
+  const nom = (j) => 'le ' + PIERRE_COUL[Z[j] - 1];
+  const g = { name: 'duel', onSpeech() { return silent(); },
+    cleanup() { for (const z of Z) lampe(z, 0); },
+    onBody(type, z) { const j = Z.indexOf(z); if (type === 'TOUCHE' && j >= 0 && phase && appui < 0) appui = j; },
+    async run() {
+      await gsay('Duel des pierres. Deux joueurs, un bouton chacun.'); if (game !== g) return;
+      lampe(Z[0], 2); await gsay(`Joueur un, tu prends celui qui clignote, ${nom(0)}.`); lampe(Z[0], 0); if (game !== g) return;
+      lampe(Z[1], 2); await gsay(`Joueur deux, celui-là, ${nom(1)}.`); lampe(Z[1], 0); if (game !== g) return;
+      await gsay('Quand les deux s’allument, tapez. Trop tôt, le point est pour l’autre. Le premier à trois gagne.');
+      let vides = 0;
+      while (game === g && Math.max(...pts) < 3) {
+        await gsay(pick(['Prêts ?', 'On ne bouge plus.', 'Attention…', 'Doigts en l’air.'])); if (game !== g) return;
+        lampes(0); appui = -1; phase = 'attente'; setEmotion('malicieux', 6000);
+        const attente = 1800 + Math.random() * 4000; let t0 = performance.now();
+        while (game === g && appui < 0 && performance.now() - t0 < attente) await sleepMs(30);
+        if (game !== g) return;
+        const tot = appui >= 0;
+        if (!tot) {
+          phase = 'feu'; for (const z of Z) lampe(z, 1); tint('#34C759', 700); gtone(990, 220, 0.3); t0 = performance.now();
+          while (game === g && appui < 0 && performance.now() - t0 < 6000) await sleepMs(20);
+          if (game !== g) return;
+        }
+        phase = ''; for (const z of Z) lampe(z, 0);
+        if (appui < 0) { if (++vides >= 2) { endGame(); await gsay('Personne ne tape. Je range mes pierres.'); return; } await gsay('Eh bien ? Il fallait taper. On recommence.'); continue; }
+        vides = 0;
+        const j = tot ? 1 - appui : appui; pts[j]++;
+        lampe(Z[j], 2); bodyRuneColor(Z[j]); gtone(tot ? 180 : 880, 200);
+        if (cfg.bodyAuto && body.zero) bleSend('VERS ' + Z[j]);           // il se tourne vers le gagnant de la manche
+        await gsay(`${tot ? `Trop tôt, ${nom(appui)} ! Point pour ${nom(j)}.` : pick([`${cap(nom(j))}, le plus rapide.`, `Point pour ${nom(j)}.`, `${cap(nom(j))} ! L’autre dormait.`])} ${pts[0]} à ${pts[1]}.`);
+        if (game !== g) return;
+        lampe(Z[j], 0);
+      }
+      if (game !== g) return;
+      const w = pts[0] > pts[1] ? 0 : 1; endGame();
+      lampe(Z[w], 2); setEmotion('surpris', 1500); pSparks(6);
+      await gsay(`${cap(nom(w))} gagne le duel. ${cap(nom(1 - w))}, tu as des réflexes de statue. Dites « revanche » si vous osez.`);
+      if (!game) lampe(Z[w], 0);
+    } };
+  return g;
 }
 
 // ---- Calcul mental ----
@@ -259,7 +362,7 @@ const GAMES = [
   { id: 'clash', nom: 'Le clash', cat: 'grognon', desc: 'Tu lui lances des vannes, il répond avec son moulin à jurons.', pitch: 'Le clash : tu me lances des vannes, je te réponds avec des jurons de démon.', re: /\bclash\b|battle de vannes?|concours de vannes?|on se clash/, make: gameClash },
   { id: 'menteur', nom: 'Deux vérités, un mensonge', cat: 'grognon', desc: 'Trois choses sur lui, une est fausse. Trouve laquelle.', pitch: 'Deux vérités, un mensonge : trois secrets de démon, un seul est faux.', re: /deux verites( et)? un mensonge|jeu du menteur|^(le )?menteur[ !?.]*$/, make: gameMenteur },
   { id: 'plainte', nom: 'Le bureau des plaintes', cat: 'grognon', desc: 'Tu râles, il note ta râlerie sur dix, et il râle plus fort.', pitch: 'Le bureau des plaintes : tu râles, je te note sur dix, et je râle plus fort que toi.', re: /bureau des plaintes|concours de raleri|championnat de raleri|jeu des plaintes/, make: gamePlainte },
-  { id: 'vraifaux', nom: 'Vrai ou faux', cat: 'parole', desc: 'Six affirmations étonnantes. Vrai, ou faux ?', pitch: 'Vrai ou faux : des trucs étonnants, tu tranches.', re: /vrai ou faux/, make: gameVraiFaux },
+  { id: 'vraifaux', nom: 'Vrai ou faux', cat: 'parole', desc: 'Six affirmations étonnantes. Réponds avec les deux boutons qui clignotent, ou à la voix.', pitch: 'Vrai ou faux : des trucs étonnants, tu tranches, avec mes boutons ou à la voix.', re: /vrai ou faux/, make: gameVraiFaux },
   { id: 'capitales', nom: 'Les capitales', cat: 'parole', desc: 'Un pays, tu donnes sa capitale. Gare aux pièges.', pitch: 'Les capitales : un pays, sa capitale, et des pièges.', re: /\bcapitales\b/, make: gameCapitales },
   { id: 'quiz', nom: 'Le quiz', cat: 'parole', desc: 'Cinq questions de culture. Dis « quiz sur le cinéma » pour choisir le thème.', pitch: 'Le quiz : cinq questions, et tu peux choisir le thème.', re: /\bquiz+\b|questionnaire|pose.moi des questions/,
     async start(t) {
@@ -277,6 +380,8 @@ const GAMES = [
   { id: 'simon', nom: 'Simon', cat: 'parole', desc: 'Des couleurs dans son œil. Tu les répètes dans l’ordre.', pitch: 'Simon : tu répètes les couleurs de mon œil, dans l’ordre.', re: /^(on joue a |jouons a |jouer a |joue a |le jeu de |lance )?simon[ !.]*$|(jeu|jouer|joue).{0,10}\bsimon\b|jeu des couleurs/, make: gameSimon },
   { id: 'jamais', nom: 'Je n’ai jamais', cat: 'soiree', desc: 'Il dit « je n’ai jamais ». Tu avoues : moi si, ou moi non plus.', pitch: 'Je n’ai jamais : tu avoues tes petites hontes.', re: /(jeu|joue|jouer|jouons).{0,10}je n.?ai jamais|^je n.?ai jamais[ !?.]*$/, make: gameJamais },
   { id: 'actionverite', nom: 'Action ou vérité', cat: 'soiree', desc: 'Des gages idiots et des questions gênantes.', pitch: 'Action ou vérité : des gages idiots et des questions gênantes.', re: /action ou verite/, make: gameActionVerite },
+  { id: 'duel', nom: 'Duel des pierres', cat: 'soiree', desc: 'Deux joueurs, un bouton chacun. Le plus rapide quand ça s’allume marque le point.', pitch: 'Le duel des pierres : deux joueurs, un bouton chacun, le plus rapide gagne.', re: /duel des pierres|(jeu|joue|jouer|jouons|lance|fait|faire).{0,12}\b(duel|boutons|rapidite)\b|^(le |un )?duel[ !?.]*$/,
+    start: () => bodyOn() ? startG(gameDuel()) : { say: 'Pour le duel, il me faut les boutons de ma prison. Connecte mon corps d’abord, dans Réglages, Corps.' } },
   { id: 'patate', nom: 'Patate chaude', cat: 'soiree', desc: 'Passez-vous le téléphone. Celui qui le tient quand ça explose a perdu.', pitch: 'La patate chaude : on se passe le téléphone avant qu’il explose.', re: /patate chaude/, make: gamePatate },
   { id: 'pfc', nom: 'Pierre-feuille-ciseaux', cat: 'camera', desc: 'Montre ta main à la caméra, ou dis ton choix.', pitch: 'Pierre-feuille-ciseaux, avec ta main devant la caméra.', re: /(pierre.{0,3}feuille.{0,3}ciseaux?|chifoumi)/,
     start() { const e = needHands(); return startG(gamePfc(), e ? 'Je ne vois pas ta main, alors dis ton choix à voix haute. Fort.' : ''); } },

@@ -428,8 +428,8 @@
     <div class="sx-group">
       <div class="sx-row"><h3>Le menu des jeux</h3><p>« T’as quoi comme jeux ? » ou le trident en haut à gauche : les jeux s’affichent en icônes. Touche-en une ou dis son nom ; touche un vide pour fermer. « Revanche » relance, « stop » arrête.</p></div>
       <div class="sx-row"><h3>Spécial grognon</h3><p>Le pire ou le pire, ce qui m’énerve, le jeu du silence, le clash, deux vérités un mensonge, le bureau des plaintes. Et « insulte-moi » : un juron sur mesure.</p></div>
-      <div class="sx-row"><h3>Jeux de parole</h3><p>Vrai ou faux, les capitales, le quiz (« un quiz sur les dinosaures » : il invente les questions), complète le proverbe, calcul mental, le mot le plus long, le jeu du 21, plus ou moins, ni oui ni non, devinettes, Simon, blagues.</p></div>
-      <div class="sx-row"><h3>À plusieurs</h3><p>Je n’ai jamais, action ou vérité, patate chaude.</p></div>
+      <div class="sx-row"><h3>Jeux de parole</h3><p>Vrai ou faux (à la voix, ou avec les deux boutons qui clignotent sur la prison), les capitales, le quiz (« un quiz sur les dinosaures » : il invente les questions), complète le proverbe, calcul mental, le mot le plus long, le jeu du 21, plus ou moins, ni oui ni non, devinettes, Simon, blagues.</p></div>
+      <div class="sx-row"><h3>À plusieurs</h3><p>Je n’ai jamais, action ou vérité, patate chaude, duel des pierres (deux joueurs, un bouton chacun : le plus rapide marque).</p></div>
       <div class="sx-row"><h3>On bouge</h3><p>Avec la caméra : pierre-feuille-ciseaux (son choix s’affiche dans sa pupille), un deux trois soleil, concours de regard, concours de grimaces, danse et statue, cache-cache. Sans caméra : danse sur la musique, on respire.</p></div>
       <div class="sx-row"><h3>Les démons de la prison</h3><p>Ils sont trois : Belzébuth le chef (mode direct), Fourchu le maître des jeux (jeux et râleries en mode direct), le vieux Moisi le doyen (mode éco, et quand les autres sont à bout de souffle). Une phrase nouvelle de Fourchu coûte ≈ 0,1 centime, puis plus rien.</p></div>
       <div class="sx-row"><h3>Les étoiles</h3><p>Chaque victoire rapporte une étoile. Dis « c’est Emma qui joue » avant de jouer, puis « les scores » pour le classement. « Stop » arrête le jeu.</p></div>
@@ -691,6 +691,8 @@
         <summary class="sx-row" style="cursor:pointer;list-style:none"><span class="sx-lbl">Sensibilité par pierre-rune (ᛏ ᛋ ᛉ ᚠ ᛇ)</span><span class="sx-val" id="bSeuilZSum">auto</span></summary>
         <div id="bSeuilZBox" style="padding:2px 0 8px"></div>
       </details>
+      <label class="sx-row"><span class="sx-lbl">Jeux : bouton Vrai<br><span class="hint">et joueur 1 du duel. Choisis des pierres qui répondent bien</span></span><select id="btnVrai"><option value="1">⚪ ᛏ blanc</option><option value="2">🔵 ᛋ bleu</option><option value="3">🔴 ᛉ rouge</option><option value="5">🟢 ᛇ vert</option><option value="4">🟠 ᚠ orange</option></select></label>
+      <label class="sx-row"><span class="sx-lbl">Jeux : bouton Faux<br><span class="hint">et joueur 2 du duel</span></span><select id="btnFaux"><option value="1">⚪ ᛏ blanc</option><option value="2">🔵 ᛋ bleu</option><option value="3">🔴 ᛉ rouge</option><option value="5">🟢 ᛇ vert</option><option value="4">🟠 ᚠ orange</option></select></label>
       <label class="sx-row"><span class="sx-lbl">Réagir seul sans l’appli<br><span class="hint">sans téléphone connecté, il se tourne vers la zone touchée</span></span><input type="checkbox" class="sw" data-bcfg="reflexe"></label>
       <label class="sx-row"><span class="sx-lbl">Capteur du téléphone inversé<br><span class="hint">si « posé » s’affiche alors qu’il n’y a rien sur le sceau</span></span><input type="checkbox" class="sw" data-bcfg="telInv"></label>
       <label class="sx-row"><span class="sx-lbl">Mesure de la batterie câblée</span><input type="checkbox" class="sw" data-bcfg="bat"></label>

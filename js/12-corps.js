@@ -329,6 +329,7 @@ function paintBody() {
     if ($('bSeuilZSum')) $('bSeuilZSum').textContent = customCnt ? `${customCnt} réglée${customCnt > 1 ? 's' : ''}` : 'auto';
   }
   $('bFollow').checked = !!cfg.bodyFollow; $('bFollowInv').checked = !!cfg.bodyFollowInv; $('cfgBodySim').checked = !!cfg.bodySim; $('cfgBodyAuto').checked = !!cfg.bodyAuto; $('cfgBodyLeds').checked = !!cfg.bodyLeds;
+  for (const k of ['btnVrai', 'btnFaux']) if (document.activeElement !== $(k) || +$(k).value !== cfg[k]) $(k).value = cfg[k];
   if ($('bLockIncl')) $('bLockIncl').checked = !!cfg.bodyLockIncl;
   document.querySelectorAll('[data-pad="h"],[data-pad="b"]').forEach(el => { el.disabled = !!cfg.bodyLockIncl; el.style.opacity = cfg.bodyLockIncl ? '0.3' : ''; });
   if ($('bZoneInv')) $('bZoneInv').checked = +(c.zonePas ?? 72) < 0;
@@ -355,6 +356,11 @@ $('bFollow').onchange = () => { cfg.bodyFollow = $('bFollow').checked; saveCfg()
 $('bFollowInv').onchange = () => { cfg.bodyFollowInv = $('bFollowInv').checked; saveCfg(); };
 $('bDiag').onchange = () => { bleSend('DIAG ' + ($('bDiag').checked ? 1 : 0)); $('bDiagOut').hidden = !$('bDiag').checked; };
 document.querySelectorAll('[data-bsend]').forEach(b => b.onclick = () => { buzz(10); bleSend(b.dataset.bsend); });
+// boutons des jeux (Vrai / Faux, joueur 1 / joueur 2) : si on choisit deux fois la même pierre, on les échange
+for (const [k, autre] of [['btnVrai', 'btnFaux'], ['btnFaux', 'btnVrai']]) $(k).onchange = () => {
+  const z = +$(k).value; if (z === cfg[autre]) cfg[autre] = cfg[k];
+  cfg[k] = z; saveCfg(); paintBody(); bleSend(`ZL ${z} 4`);
+};
 $('bZone1Set').onclick = () => {
   buzz(10);
   if (body.pan === null) { $('bZone1Val').textContent = 'cherche le zéro d’abord'; return; }
