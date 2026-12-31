@@ -1,0 +1,7 @@
+{
+ "belze": 1,
+ "date": "2026-01-01T00:00:00.000Z",
+ "data": {
+  "belze.cfg": "{\"v\": 2, \"keyFree\": \"\", \"groqKey\": \"\", \"openrouterKey\": \"\", \"apiKey\": \"\", \"budget\": 2, \"customAiMode\": \"off\", \"customAiUrl\": \"\", \"customAiKey\": \"\", \"customAiModel\": \"\", \"name\": \"\", \"city\": \"\", \"haUrl\": \"\", \"haToken\": \"\"}"
+ }
+}

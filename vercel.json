@@ -25,7 +25,7 @@
   "redirects": [
     {
       "source": "/apk",
-      "destination": "https://github.com/jey-progbrico/robot-ai/releases/latest/download/Belze.apk",
+      "destination": "https://github.com/jey-progbrico/belzebuth/releases/latest/download/Belze.apk",
       "permanent": false
     }
   ]

@@ -1,69 +1,79 @@
-# Belzé (dépôt robot-ai)
+# Belzébuth
 
-Belzé (Belzébuth) : un démon grognon enfermé dans tes appareils. Compagnon de bureau open source français.
+🇫🇷 Français · [🇬🇧 English](README.en.md)
 
-Un smartphone posé devant un corps imprimé en 3D devient un compagnon de bureau grognon : un gros œil de dessin animé à l'écran, conversation à la voix, maison connectée, caméra. Tout tient dans une page web ouverte dans Chrome sur Android.
+**Un démon grognon enfermé dans ton téléphone, et sa prison à imprimer en 3D.** Pose un téléphone Android devant un corps imprimé : tu obtiens un compagnon de bureau qui parle, râle, joue, te regarde et se tourne vers toi. Tout est ouvert : les pièces, le câblage, le programme et l'application.
+
+<p align="center">
+  <img src="docs/images/belzebuth-face.jpg" width="45%" alt="Belzébuth vu de face : une stèle à cornes qui porte un téléphone, sur une cage ronde en pierre et barreaux">
+  <img src="docs/images/belzebuth-dos.jpg" width="45%" alt="Belzébuth vu de dos, avec son nom gravé sur la stèle">
+</p>
+
+*Images 3D du modèle à imprimer.*
+
+> 🔞 **Application pour adultes, en français uniquement** : humour gras, gros mots, aucun mode enfant.
+
+## Essayer tout de suite, sans rien construire
+
+Un téléphone Android suffit : **[installe l'application](https://belzebuth.vercel.app/apk)** ou ouvre **[belzebuth.vercel.app](https://belzebuth.vercel.app)** dans Chrome. Une clé Gemini gratuite lui donne un cerveau, l'assistant de départ explique comment. Le reste est dans [6. L'application](docs/fr/6-application.md).
+
+## Le construire
+
+| Étape | Page |
+|---|---|
+| 1. Réunir le matériel | [Matériel et visserie](docs/fr/1-materiel.md) |
+| 2. Imprimer les pièces | [Impression 3D](docs/fr/2-impression.md) : 16 plateaux, environ 1,5 kg, sans supports |
+| 3. Comprendre les fils | [Câblage broche par broche](docs/fr/3-cablage.md) |
+| 4. Assembler | [Montage en 32 étapes](docs/fr/4-montage.md) · [notice à imprimer (PDF)](docs/notice-de-montage-fr.pdf) |
+| 5. Installer le programme | [Programme du corps](docs/fr/5-programme.md), en un clic depuis le navigateur |
+| 6. Installer l'appli et régler | [Application, clés et étalonnage](docs/fr/6-application.md) |
+| 7. En cas de souci | [Pannes courantes](docs/fr/7-pannes.md) |
+
+Il faut une imprimante 3D avec un plateau de 256 mm, savoir souder, et être à l'aise avec des accus lithium.
+
+## Ce qui marche, ce qui ne marche pas
+
+| | État sur le prototype |
+|---|---|
+| Conversation, jeux, visage animé, maison connectée | ✅ marche, même sans le corps |
+| Rotation de la tête | ✅ marche |
+| 5 pierres-runes : toucher et lumières | ✅ marche, sensibilité à régler pierre par pierre |
+| Détection du téléphone posé | ⚠️ câblée et programmée, à régler sur ton exemplaire |
+| **Inclinaison motorisée** | ❌ **jamais aboutie** : le cou se bloque avec deux cales imprimées |
+| Pièces corrigées après le montage (plancher et plaque haute) | ⚠️ vérifiées à l'ordinateur, pas encore réimprimées |
+| Fourche optique | ⚠️ pièce de récupération, [équivalent du commerce](docs/fr/1-materiel.md#pièces-de-récupération) pas essayé |
+
+C'est un prototype unique, pas un produit fini. Tu es le bienvenu pour l'améliorer.
 
 ## Ce qu'il sait faire
 
-- **Conversation à la voix**, réveil par « Belzébuth » ou « Belzé », ou appui long sur l'œil.
-- **Moteur en cascade, le moins cher d'abord** :
-  1. le téléphone seul, sans IA (heure, date, minuteur, météo, commandes simples de la maison, salutations) : gratuit et instantané ;
-  2. une IA gratuite (clé Gemini d'un projet sans facturation, puis Groq en secours) ;
-  3. une clé Gemini payante en dernier recours, sous un plafond mensuel choisi.
-- **Voix et personnages** : trois démons partagent la prison. Mode direct (Gemini Live) : Belzébuth, voix Algenib ou Gacrux. Jeux et phrases spontanées en mode direct : Fourchu, voix Gemini TTS dirigée et gardée dans le téléphone. Mode éco : le vieux Moisi, voix Piper calculée sur le téléphone (Pierre ou Siwis en grave), gratuite et hors ligne.
-- **Transparence** : écran Dépenses (jour, mois, plafond) et journal de chaque échange (qui a répondu, temps, coût), copiable en un appui.
-- **Maison** : Home Assistant (lumières, prises, volets, chauffage, médias, capteurs). Serrures et alarme bloquées.
-- **Écran** : un œil unique (iris et peau aux couleurs au choix), cartes (recettes, listes, étapes), météo animée sur 7 jours, minuteur, horloge.
-- **Caméra** : suivi du visage sur le téléphone, photo décrite par l'IA.
-- **Corps** : commandes Bluetooth (service UART Nordic) vers un ESP32.
-- **29 jeux sans IA, avec un menu** : « t'as quoi comme jeux ? » (ou le bouton JEUX) affiche les jeux en icônes (sceaux de démon), l'œil en petit ; on touche une icône ou on dit le nom, en mode éco comme en mode direct. Spécial grognon (le pire ou le pire, ce qui m'énerve, jeu du silence, clash, deux vérités un mensonge, bureau des plaintes), jeux de parole (vrai ou faux, capitales, quiz, proverbes, calcul mental, mot le plus long, jeu du 21, plus ou moins, ni oui ni non, devinettes, Simon), à plusieurs (je n'ai jamais, action ou vérité, patate chaude), et on bouge (pierre-feuille-ciseaux, un deux trois soleil, regard, grimaces, statue, cache-cache, danse, respiration). Tableau d'étoiles par joueur.
-- **Quotidien** : rappels à heure fixe, liste de courses (Home Assistant ou téléphone), radio (Radio France), lecture d'un texte montré à la caméra, bonjour du matin avec la météo, anniversaires.
-- **Caractère** : un seul personnage, au masculin ou au féminin : toujours grognon, humour gras, un peu poète, bavard, qui réclame ses besoins (énergie, attention, jeux) et sait être touchant. Application pour adultes.
-- **Batterie** : dessin plafonné à 2 pixels par point, cadence selon l'activité, lumière baissée quand personne n'est là.
-- **Conditions** : avertissement 18+ et « ce que j'engage » au premier lancement, page Conditions complète dans l'Aide.
-- **Options** : oreille Whisper (Groq, gratuit) et petit cerveau local dans le téléphone (WebGPU, expérimental).
+- **Parler** : il se réveille à « Belzébuth » ou « Belzé », ou d'un appui long sur l'écran.
+- **Coûter le moins possible** : d'abord le téléphone seul, puis une IA gratuite (Gemini, Groq, OpenRouter), et une clé payante seulement si tu en mets une, sous le plafond que tu choisis. Un journal dit qui a répondu et combien ça a coûté.
+- **Jouer** : 29 jeux sans IA, à la voix ou au toucher.
+- **Voir** : il suit ton visage, reconnaît tes gestes et décrit ce que tu lui montres. L'image reste dans le téléphone, sauf si tu lui demandes de regarder.
+- **Piloter la maison** avec Home Assistant. Serrures et alarmes sont bloquées.
+- **Aider** : minuteurs, rappels, courses, météo, radio, actualités.
+- **Bouger** : il hoche, boude, danse, et se tourne vers la pierre que tu touches.
 
-## Installation
+Tes clés, tes souvenirs et tes réglages restent dans le téléphone.
 
-### Sur Android : l'application (conseillé)
+## Ce qu'il y a dans le dépôt
 
-**📲 [Télécharger Belzé pour Android](https://belzebuth.vercel.app/apk)** (lien court à partager : `belzebuth.vercel.app/apk`)
-
-1. Ouvre le lien sur le téléphone, puis touche le fichier `Belze.apk` téléchargé.
-2. Android demande d'autoriser Chrome à installer des applications : accepte (une seule fois). Play Protect peut afficher un avertissement : l'appli n'est pas sur le Play Store, c'est normal.
-3. Ouvre Belzé, accepte le micro et la caméra, puis suis l'assistant (une clé Gemini gratuite suffit, le lien pour la créer est dans l'appli).
-
-Les mises à jour se font toutes seules : le code de Belzé se recharge depuis le site, et Réglages › Mettre à jour propose la nouvelle version de l'appli quand il y en a une. Pas besoin de désinstaller.
-
-### Sans installer : dans le navigateur
-
-Ouvre **https://belzebuth.vercel.app** dans Chrome (Android ou ordinateur), puis « Ajouter à l'écran d'accueil » si tu veux.
-
-### Ensuite
-
-- Les clés (Gemini gratuite, Groq si tu veux) se collent dans l'assistant de départ ou dans Réglages › Cerveau et clés.
-- Pour la maison : l'adresse de ton Home Assistant (ou d'un relais) et un jeton d'accès longue durée.
-
-Les clés, le jeton et la mémoire restent **uniquement sur le téléphone**. Rien n'est envoyé ailleurs qu'aux services choisis (détail dans l'appli : Aide › Voir toutes les conditions). Application réservée aux adultes.
-
-## Fichiers
-
-- `index.html` : la page (HTML et CSS).
-- `js/` : le code, rangé par thème ; `app.js` : ces morceaux assemblés (`node outils/assembler.mjs`).
-- `api/` : relais Home Assistant et actualités ; `tests/` : phrases types vérifiées à chaque modification.
-- `sw.js` : garde l'app sur le téléphone pour démarrer vite et marcher sans Internet.
-- `manifest.webmanifest`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png` : installation comme une app.
-- `vercel.json` : en-têtes (caméra, micro, Bluetooth, calcul multi-cœurs).
+| Dossier | Contenu |
+|---|---|
+| [`hardware/`](hardware/) | pièces 3D : fichiers prêts à imprimer (3MF, STL) et programme qui les dessine |
+| [`firmware/`](firmware/) | programme de l'ESP32 |
+| `index.html`, [`js/`](js/), `app.js` | l'application. On modifie `js/`, puis `node outils/assembler.mjs` fabrique `app.js` |
+| [`api/`](api/) | relais Home Assistant et actualités |
+| [`android-app/`](android-app/) | la coquille Android |
+| [`flash/`](flash/) | page d'installation du programme dans l'ESP32 |
+| [`docs/`](docs/) | les guides, en français et en anglais |
+| [`tests/`](tests/), [`outils/`](outils/) | phrases de test, assemblage, notebooks Colab |
 
 ## Licence
 
-MIT © 2026 SOBRIK
+- **Code** : [MIT](LICENSE).
+- **Pièces 3D, notices et images** : [CC BY-SA 4.0](hardware/LICENSE.md). Tu peux les imprimer, les modifier et les partager, même pour vendre, en citant le projet et en gardant la même licence.
+- **Modèles de réveil vocal, voix et bibliothèques** : chacun a sa licence, et certains **interdisent l'usage commercial**. La liste est dans [CREDITS.md](CREDITS.md).
 
-## Corps (ESP32)
-
-- Corps actuel : **la prison** (V8, socle de table) : rotation sur elle-même (N20 + disque à fenêtres), sceau qui s'incline (moteur à vis sans fin avec codeur), 5 zones tactiles, téléphone posé détecté, barrette de 8 LED, ambiance rouge et bleue, petites LED par 74HC595.
-- Programme : `firmware/belze-corps/corps.cpp` (version dans `version.h`), compilé automatiquement par GitHub à chaque modification ; le suivi de la rotation (`pan.h`) est testé sur ordinateur (`firmware/tests/test_pan.cpp`).
-- Première installation depuis un ordinateur avec Chrome ou Edge : **https://belzebuth.vercel.app/flash/**
-- Mises à jour suivantes **par le Wi-Fi** : Réglages › Corps › « Mettre à jour le corps » (le site publie `flash/ota.json` avec la version et l'empreinte MD5 ; le corps télécharge `flash/belze-corps-ota.bin` et vérifie l'empreinte).
-- Câblage : `firmware/CABLAGE.md`.
+Fourni sans garantie. Un montage avec des accus lithium et des moteurs se fait sous ta responsabilité. © 2026 SOBRIK

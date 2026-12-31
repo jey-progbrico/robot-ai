@@ -47,7 +47,7 @@ if (NATIVE && !(window.SpeechRecognition || window.webkitSpeechRecognition) && p
 // ---- Mises à jour ----
 // Le code de Belzé vient de belzebuth.vercel.app : il est à jour à chaque ouverture. Seule la coquille (modules natifs)
 // demande de télécharger une nouvelle APK, publiée par GitHub dans les « Releases » du dépôt.
-const APK_REPO = 'jey-progbrico/robot-ai';
+const APK_REPO = 'jey-progbrico/belzebuth';
 async function appInfo() { try { return await plug('App').getInfo(); } catch { return null; } }
 async function latestApk() {
   const r = await fetch(`https://api.github.com/repos/${APK_REPO}/releases?per_page=15`, { headers: { Accept: 'application/vnd.github+json' } });

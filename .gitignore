@@ -1,0 +1,22 @@
+# fabriqué par les programmes de dessin et de notice
+__pycache__/
+hardware/source/out/
+hardware/source/notice/out/
+hardware/source/notice/essai/
+hardware/source/notice/img/
+hardware/source/notice/chrome-*/
+hardware/source/notice/pieces.npz
+hardware/source/notice/bbox.json
+hardware/source/notice/notice.*.html
+hardware/source/notice/cablage.*.svg
+
+# jamais dans le dépôt : clés, mots de passe, sauvegardes personnelles
+*.jks
+*.keystore
+.env
+.env.*
+belze-sauvegarde-*.json
+belze-memoire-*.md
+reglages.json
+
+node_modules/
